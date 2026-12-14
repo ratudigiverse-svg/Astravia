@@ -1,0 +1,112 @@
+/* ASTRAVIA save + economy system */
+const KEY = 'astravia.save.v1';
+
+export const OUTFITS = [
+  { id: 'casual', name: 'Casual Outfit', price: 0, icon: '☕' },
+  { id: 'futuristic', name: 'Futuristic Outfit', price: 180, icon: '✧' },
+  { id: 'astronaut', name: 'Astronaut Outfit', price: 260, icon: '✦' },
+  { id: 'fantasy', name: 'Fantasy Outfit', price: 220, icon: '✧' },
+  { id: 'explorer', name: 'Explorer Outfit', price: 160, icon: '⛰' },
+  { id: 'elegant', name: 'Elegant Outfit', price: 300, icon: '♛' }
+];
+
+export const CATALOG = [
+  { id: 'glasses', name: 'Kacamata Astral', kind: 'accessory', price: 90, icon: '⌐■' },
+  { id: 'headphones', name: 'Headphone Nebula', kind: 'accessory', price: 120, icon: '🎧' },
+  { id: 'bag', name: 'Tas Penjelajah', kind: 'accessory', price: 110, icon: '🎒' },
+  { id: 'hat', name: 'Topi Bintang', kind: 'accessory', price: 80, icon: '★' },
+  { id: 'jewelry', name: 'Kalung Kristal', kind: 'accessory', price: 150, icon: '◇' },
+  { id: 'wings', name: 'Sayap Kosmik', kind: 'hybrid', price: 240, icon: '❦' },
+  { id: 'horns_crystal', name: 'Tanduk Kristal', kind: 'hybrid', price: 190, icon: '⛏' },
+  { id: 'deco_lamp', name: 'Lampu Nebula', kind: 'decoration', price: 140, icon: '✦' },
+  { id: 'deco_plant', name: 'Tanaman Glass', kind: 'decoration', price: 100, icon: '❀' },
+  { id: 'deco_star', name: 'Miniatur Galaksi', kind: 'decoration', price: 180, icon: '✧' }
+];
+
+const DEFAULT_CHARACTER = null;
+
+function freshState() {
+  return {
+    version: 1,
+    name: 'Explorer',
+    coins: 500,
+    character: DEFAULT_CHARACTER,
+    inventory: [],
+    achievements: [],
+    wishes: [],
+    quizDone: [],
+    shifts: 0,
+    stickers: [],
+    cafeItems: [],
+    lastLoc: 'city',
+    totals: { coinsEarned: 0, wishesMade: 0, meteorFound: 0 }
+  };
+}
+
+let state = freshState();
+const listeners = new Set();
+
+export function onSaveChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+export function emitChange() { listeners.forEach((f) => { try { f(state); } catch (e) { console.warn(e); } }); }
+
+export function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = { ...freshState(), ...parsed, totals: { ...freshState().totals, ...(parsed.totals || {}) } };
+    }
+  } catch (e) { console.warn('Save load failed', e); }
+  return state;
+}
+export function getState() { return state; }
+export function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.warn('Save failed', e); }
+}
+export function commit() { save(); emitChange(); }
+
+export function addCoins(n, silent = false) {
+  state.coins = Math.max(0, state.coins + n);
+  if (n > 0) state.totals.coinsEarned = (state.totals.coinsEarned || 0) + n;
+  commit();
+  return state.coins;
+}
+export function spendCoins(n) {
+  if (state.coins < n) return false;
+  state.coins -= n; commit(); return true;
+}
+export function ownsItem(id) {
+  return state.inventory.includes(id) || ['casual'].includes(id);
+}
+export function grantItem(id) {
+  if (!state.inventory.includes(id)) { state.inventory.push(id); commit(); return true; }
+  return false;
+}
+export function buyItem(item) {
+  if (ownsItem(item.id)) return { ok: true, owned: true };
+  if (state.coins < item.price) return { ok: false, reason: 'koin' };
+  state.coins -= item.price;
+  state.inventory.push(item.id);
+  commit();
+  return { ok: true, owned: false };
+}
+export function addAchievement(id, label) {
+  if (state.achievements.some((a) => a.id === id)) return false;
+  state.achievements.push({ id, label, at: Date.now() });
+  commit(); return true;
+}
+export function resetProgress() {
+  const name = state.name;
+  state = freshState();
+  state.name = name;
+  commit();
+}
+export function exportSave() { return JSON.stringify(state); }
+export function importSave(json) {
+  try {
+    const parsed = JSON.parse(json);
+    if (!parsed || typeof parsed !== 'object') return false;
+    state = { ...freshState(), ...parsed };
+    commit(); return true;
+  } catch { return false; }
+}

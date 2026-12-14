@@ -1,0 +1,5 @@
+# test screenshots and local tools
+shots/
+node_modules/
+.DS_Store
+*.log

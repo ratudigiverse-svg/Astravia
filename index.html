@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ASTRAVIA — A Universe of Endless Wonders</title>
+<meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/style.css?v=34" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body class="bg-[#0b1020] text-[#f7f1e4]">
+<canvas id="game"></canvas>
+<div class="vignette"></div>
+
+<!-- ============ LOADING ============ -->
+<div id="loading" class="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#0b1020]">
+  <div class="stars-mini"></div>
+  <div class="relative z-10 text-center px-6">
+    <div class="brand-mark mx-auto mb-5"></div>
+    <h1 class="title-font text-4xl md:text-6xl tracking-[0.35em] text-[#f7f1e4]">ASTRAVIA</h1>
+    <p class="mt-3 text-[#cbb98a] tracking-[0.25em] text-[10px] md:text-xs uppercase">A Universe of Endless Wonders</p>
+    <div class="loadbar mt-8"><span id="loadFill"></span></div>
+    <p id="loadText" class="mt-3 text-xs text-[#9aa0b8]">Menyiapkan galaksi…</p>
+  </div>
+</div>
+
+<!-- ============ FADE / TRANSITION ============ -->
+<div id="fade" class="pointer-events-none fixed inset-0 z-[80] bg-[#060a16] opacity-0 transition-opacity duration-500"></div>
+
+<!-- ============ CHARACTER CREATION ============ -->
+<div id="cc" class="fixed inset-0 z-[70] hidden">
+  <div class="absolute inset-0 bg-gradient-to-b from-[#0b1020]/70 via-[#0b1020]/30 to-[#0b1020]/90"></div>
+  <div class="relative h-full w-full flex flex-col">
+    <div class="flex items-center justify-between gap-2 px-3 md:px-8 pt-3 md:pt-4">
+      <div class="min-w-0">
+        <h2 class="title-font text-[15px] md:text-2xl tracking-[0.12em] md:tracking-[0.25em] whitespace-nowrap">CHARACTER CREATION</h2>
+        <p class="text-[9px] md:text-xs text-[#cbb98a] tracking-[0.16em] md:tracking-[0.2em] uppercase truncate">Bentuk dirimu untuk ASTRAVIA</p>
+      </div>
+      <div class="flex gap-1.5 md:gap-2 shrink-0">
+        <button id="ccRandom" class="chip">Acak</button>
+        <button id="ccReset" class="chip">Reset</button>
+      </div>
+    </div>
+    <div class="flex-1 flex flex-col md:flex-row gap-2 md:gap-3 p-2 md:p-6 min-h-0">
+      <!-- options -->
+      <div id="ccPanel" class="glass panel-scroll w-full md:w-[360px] lg:w-[420px] rounded-2xl p-3 md:p-4 overflow-y-auto order-2 md:order-1 max-h-[40vh] md:max-h-none"></div>
+      <!-- preview -->
+      <div id="ccPreview" class="preview-stage flex-1 relative order-1 md:order-2 min-h-0">
+        <div id="ccAnimBar" class="absolute top-1 left-0 right-0 z-10 flex gap-1.5 px-2 overflow-x-auto no-scrollbar justify-start md:top-2 md:justify-center md:flex-wrap">
+          <button class="chip cc-anim shrink-0" data-anim="Idle">Idle</button>
+          <button class="chip cc-anim shrink-0" data-anim="Walk">Walk</button>
+          <button class="chip cc-anim shrink-0" data-anim="Run">Run</button>
+          <button class="chip cc-anim shrink-0" data-anim="Jump">Jump</button>
+          <button class="chip cc-anim shrink-0" data-anim="Sit">Sit</button>
+          <button class="chip cc-anim shrink-0" data-anim="Wave">Wave</button>
+          <button class="chip cc-anim shrink-0" data-anim="Dance">Dance</button>
+        </div>
+        <div class="preview-floor"></div>
+        <div class="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-[#9aa0b8] tracking-[0.2em] uppercase hidden md:block whitespace-nowrap">Geser untuk memutar · Cubit / scroll untuk zoom</div>
+        <div class="absolute top-14 right-3 id-card hidden md:block">
+          <p class="text-[8px] tracking-[0.3em] text-[#cbb98a]">ASTRAVIA</p>
+          <p id="ccName" class="text-sm">Explorer</p>
+          <p id="ccType" class="text-[9px] text-[#9aa0b8]">Human</p>
+        </div>
+      </div>
+    </div>
+    <div class="cc-bottom p-2 md:p-5 flex flex-col md:flex-row gap-2 md:gap-3 items-stretch md:items-center justify-between">
+      <input id="ccNameInput" maxlength="16" placeholder="Nama pemain" enterkeyhint="done" class="glass rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-1 ring-[#e8c46a] w-full md:w-72" />
+      <button id="ccCreate" class="btn-gold w-full md:w-auto">CREATE MY CHARACTER</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="fixed inset-0 z-40 pointer-events-none hidden">
+  <!-- top left -->
+  <div class="absolute top-0 left-0 p-3 md:p-5 flex items-start gap-2 md:gap-3 pointer-events-auto">
+    <div class="glass rounded-2xl px-3 py-2 md:px-4">
+      <p class="title-font text-sm md:text-lg tracking-[0.3em] leading-none">ASTRAVIA</p>
+      <p class="text-[8px] md:text-[9px] text-[#cbb98a] tracking-[0.22em] uppercase mt-1">Endless Wonders</p>
+    </div>
+    <div class="glass rounded-2xl px-3 py-2 flex items-center gap-2">
+      <span class="coin-dot"></span>
+      <span id="hudCoins" class="text-sm md:text-base font-semibold tabular-nums">500</span>
+    </div>
+    <div id="hudLoc" class="glass rounded-2xl px-3 py-2 hidden sm:block">
+      <p class="text-[8px] text-[#cbb98a] tracking-[0.22em] uppercase">Lokasi</p>
+      <p class="text-[11px] leading-tight">Kota Astravia</p>
+    </div>
+  </div>
+
+  <!-- stamina -->
+  <div class="stamina-hud">
+    <span class="stamina-bolt">⚡</span>
+    <div class="stamina-track"><span id="staminaFill"></span></div>
+  </div>
+
+  <!-- top right buttons -->
+  <div class="absolute top-0 right-0 p-3 md:p-5 flex flex-col gap-2 pointer-events-auto">
+    <button class="hud-btn" data-panel="avatar"><span>◍</span><em>Avatar</em></button>
+    <button class="hud-btn" data-panel="inventory"><span>▤</span><em>Inventaris</em></button>
+    <button class="hud-btn" data-panel="emote"><span>☺</span><em>Emote</em></button>
+    <button class="hud-btn" data-panel="mabar"><span>◌</span><em>Mabar</em></button>
+    <button class="hud-btn" data-panel="help"><span>?</span><em>Bantuan</em></button>
+  </div>
+
+  <!-- quick travel -->
+  <div class="absolute left-0 right-0 bottom-0 px-2 pb-2 md:px-5 md:pb-5 flex flex-col items-center gap-2 pointer-events-none">
+    <div id="prompt" class="prompt hidden pointer-events-auto">
+      <span class="key">E</span><span id="promptText">Interaksi</span>
+    </div>
+    <div id="tpBar" class="tp-bar glass rounded-2xl p-1.5 flex gap-1 pointer-events-auto overflow-x-auto max-w-full no-scrollbar"></div>
+  </div>
+
+  <!-- joystick (touch screens) -->
+  <div id="stickZone" class="touch-only absolute left-3 bottom-[7.5rem] w-32 h-32 pointer-events-auto">
+    <div class="stick-base"><div id="stickKnob" class="stick-knob"></div></div>
+  </div>
+
+  <!-- action (touch screens) -->
+  <div id="touchActions" class="touch-only absolute right-3 bottom-[7.5rem] flex flex-col gap-2 pointer-events-auto">
+    <button id="touchAction" class="touch-btn">Aksi</button>
+    <button id="touchRun" class="touch-btn">Lari</button>
+    <button id="touchJump" class="touch-btn">Lompat</button>
+  </div>
+</div>
+
+<!-- ============ DIALOG ============ -->
+<div id="dialog" class="fixed inset-0 z-[60] hidden items-end md:items-center justify-center p-0 md:p-6">
+  <div class="glass-strong w-full max-w-2xl rounded-t-2xl md:rounded-2xl p-4 md:p-6 pointer-events-auto max-h-[88dvh] flex flex-col">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="npcmark" id="dlgIcon">✦</div>
+        <div>
+          <p id="dlgWho" class="title-font text-base md:text-lg">ASTRAVIA</p>
+          <p id="dlgSub" class="text-[10px] text-[#cbb98a] tracking-[0.2em] uppercase"></p>
+        </div>
+      </div>
+      <button id="dlgClose" class="chip">Tutup</button>
+    </div>
+    <div id="dlgBody" class="mt-4 text-sm md:text-[15px] leading-relaxed text-[#eae4d4] panel-scroll overflow-y-auto max-h-[52vh]"></div>
+    <div id="dlgActions" class="mt-4 flex flex-wrap gap-2"></div>
+  </div>
+</div>
+
+<!-- ============ MODAL ============ -->
+<div id="modal" class="fixed inset-0 z-[65] hidden items-end md:items-center justify-center p-0 md:p-6">
+  <div id="modalCard" class="glass-strong relative w-full max-w-3xl rounded-t-2xl md:rounded-2xl p-4 md:p-6 panel-scroll overflow-y-auto max-h-[90dvh]">
+    <div class="flex items-center justify-between mb-3">
+      <h3 id="modalTitle" class="title-font text-lg md:text-2xl tracking-[0.15em]">PANEL</h3>
+      <button id="modalClose" class="chip">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ============ MINIGAME ============ -->
+<div id="mini" class="fixed inset-0 z-[68] hidden items-end md:items-center justify-center p-0 md:p-6">
+  <div class="mini-card glass-strong w-full max-w-3xl rounded-t-2xl md:rounded-2xl p-4 md:p-6 max-h-[90dvh] overflow-y-auto panel-scroll">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <p id="miniSub" class="text-[10px] tracking-[0.25em] uppercase text-[#cbb98a]">Shift Kerja</p>
+        <h3 id="miniTitle" class="title-font text-lg md:text-2xl">Mini Game</h3>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="text-right"><p class="text-[9px] text-[#cbb98a] uppercase tracking-[0.2em]">Waktu</p><p id="miniTime" class="text-xl tabular-nums">30</p></div>
+        <button id="miniQuit" class="chip">Keluar</button>
+      </div>
+    </div>
+    <div id="miniBody" class="mt-4"></div>
+  </div>
+</div>
+
+<!-- toast -->
+<div id="toastWrap" class="fixed top-20 md:top-24 left-1/2 -translate-x-1/2 z-[75] flex flex-col gap-2 items-center pointer-events-none"></div>
+<div id="emoteLayer" class="fixed inset-0 z-[45] pointer-events-none"></div>
+
+<script type="module" src="js/main.js?v=34"></script>
+</body>
+</html>

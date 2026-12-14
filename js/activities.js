@@ -1,0 +1,982 @@
+import * as THREE from 'three';
+import { ui } from './ui.js?v=34';
+import {
+  getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
+} from './store.js?v=34';
+
+/* ============================================================
+   ASTRAVIA activities: wishes, astronomy, stories, learning,
+   shop, cafe, fashion shift, moonwalk
+   ============================================================ */
+
+export const CAFE_MENU = [
+  { id: 'latte', name: 'Nebula Latte', price: 35, icon: '☕', desc: 'Latte lembut dengan foam ungu dan taburan bintang gula.' },
+  { id: 'mocha', name: 'Star Mocha', price: 40, icon: '🍫', desc: 'Cokelat hangat, espresso, dan krim vanila.' },
+  { id: 'croissant', name: 'Honey Croissant', price: 28, icon: '🥐', desc: 'Croissant mentega dengan madu bunga.' },
+  { id: 'cake', name: 'Galaxy Cake', price: 45, icon: '🍰', desc: 'Kue lapis warna nebula dengan glaze cermin.' },
+  { id: 'matcha', name: 'Matcha Cloud', price: 38, icon: '🍵', desc: 'Matcha creamy dengan awan susu.' },
+  { id: 'tart', name: 'Moon Tart', price: 30, icon: '🥧', desc: 'Tart krim lembut bertabur remah emas.' }
+];
+
+const PLANETS = [
+  {
+    id: 'moon', name: 'Bulan', css: 'radial-gradient(circle at 34% 30%, #f4f0e6, #d9d4c8 45%, #8f8a80 78%, #5a564f)', ring: false,
+    facts: ['Jarak dari Bumi sekitar 384.400 km.', 'Gravitasi hanya 1/6 gravitasi Bumi.', 'Permukaannya dipenuhi kawah dan regolith.']
+  },
+  {
+    id: 'jupiter', name: 'Jupiter', css: 'repeating-linear-gradient(8deg, #e6d2b4 0 8%, #c9a87c 8% 16%, #e3cba9 16% 24%, #b98f63 24% 30%)', ring: false,
+    facts: ['Planet terbesar di Tata Surya.', 'Bintik Merah Besar adalah badai raksasa.', 'Memiliki lebih dari 90 satelit alami.']
+  },
+  {
+    id: 'saturn', name: 'Saturnus', css: 'repeating-linear-gradient(6deg, #f0e3c4 0 10%, #dcc9a0 10% 20%, #f6ecd6 20% 28%)', ring: true,
+    facts: ['Cincinnya terbuat dari es dan batuan.', 'Kepadatan rata-ratanya lebih ringan dari air.', 'Satelit Titan memiliki atmosfer tebal.']
+  },
+  {
+    id: 'mars', name: 'Mars', css: 'radial-gradient(circle at 35% 30%, #e9a184, #c56a4b 55%, #8a3f2c 85%)', ring: false,
+    facts: ['Dijuluki Planet Merah karena besi oksida.', 'Memiliki gunung tertinggi, Olympus Mons.', 'Kutubnya menyimpan es air.']
+  },
+  {
+    id: 'nebula', name: 'Nebula Astravia', css: 'radial-gradient(circle at 30% 30%, #f7f1e4, #d9a7c7 30%, #8f7bd6 55%, #2b3a6b 85%)', ring: true,
+    facts: ['Nebula adalah awan gas dan debu antar bintang.', 'Di dalamnya lahir bintang-bintang baru.', 'Warnanya berasal dari gas yang memancarkan cahaya.']
+  }
+];
+
+const METEOR_CARDS = [
+  { name: 'Kondrit', fact: 'Meteor batu yang paling sering ditemukan di Bumi. Umurnya lebih tua dari Bumi.' },
+  { name: 'Besi-Nikel', fact: 'Meteor logam ini berasal dari inti planet kecil yang hancur.' },
+  { name: 'Karbonaseus', fact: 'Mengandung senyawa karbon dan air, petunjuk asal kehidupan.' },
+  { name: 'Akhondrit', fact: 'Berasal dari kerak planet atau asteroid yang pernah mencair.' }
+];
+
+const STORIES = {
+  story_hist: {
+    title: 'Sejarah Peradaban Dunia', icon: '📜', book: 'your book of civilizations',
+    start: 'start',
+    nodes: {
+      start: {
+        title: 'Gerbang Peradaban', text: 'Kamu berdiri di persimpangan zaman. Di kejauhan, sungai membelah tanah subur dan kota-kota kuno mulai berdiri. Seorang penulis duduk di dekat obelisk, mencatat cerita manusia.',
+        choices: [
+          { label: 'Dekati penulis', next: 'scribe' },
+          { label: 'Periksa piramida', next: 'pyramid' }
+        ]
+      },
+      scribe: {
+        title: 'Tukang Tulis', text: 'Sang penulis menunjukkan lempengan tanah liat. "Tulisan lahir dari kebutuhan menghitung dan mencatat. Dari sini kita belajar tentang masa lalu." Ia menyerahkan sebuah segel kuno.',
+        choices: [{ label: 'Lanjutkan perjalanan', next: 'end' }]
+      },
+      pyramid: {
+        title: 'Piramida & Geometri', text: 'Piramida dibangun dengan perhitungan matematika yang cermat. Ratusan pekerja bekerja dengan alat sederhana, memakai prinsip bidang miring dan tuas.',
+        choices: [{ label: 'Lanjutkan perjalanan', next: 'end' }]
+      },
+      end: {
+        title: 'Penemuan Yang Mengubah Dunia', text: 'Dari roda, tulisan, hingga mesin cetak, setiap penemuan bertumpu pada penemuan sebelumnya. Peradaban tumbuh karena rasa ingin tahu dan kerja sama.',
+        ending: true,
+        choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }]
+      }
+    }
+  },
+  story_atom: {
+    title: 'Fabel Sains: Petualangan Atom', icon: '⚛', book: 'the atom adventure',
+    start: 'start',
+    nodes: {
+      start: {
+        title: 'Turun ke Skala Atom', text: 'Kamu mengecil hingga bisa melihat inti atom. Proton dan neutron bergetar di tengah, sementara elektron menari di orbitnya.',
+        choices: [
+          { label: 'Sentuh inti atom', next: 'nucleus' },
+          { label: 'Ikuti elektron', next: 'electron' }
+        ]
+      },
+      nucleus: {
+        title: 'Inti Atom', text: 'Inti atom menyimpan hampir seluruh massa. Proton bermuatan positif, neutron netral, dan gaya kuat nuklir mengikat mereka bersama.',
+        choices: [{ label: 'Lanjutkan petualangan', next: 'end' }]
+      },
+      electron: {
+        title: 'Awan Elektron', text: 'Elektron bergerak dalam awan probabilitas, bukan jalur yang pasti. Perpindahan elektron menghasilkan cahaya dan arus listrik.',
+        choices: [{ label: 'Lanjutkan petualangan', next: 'end' }]
+      },
+      end: {
+        title: 'Energi Yang Menyala', text: 'Atom menjelaskan materi, cahaya, dan energi. Ilmu pengetahuan tumbuh saat kita mengamati, bertanya, lalu menguji.',
+        ending: true,
+        choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }]
+      }
+    }
+  },
+  story_nusa: {
+    title: 'Misteri Nusantara', icon: '⛰', book: 'the Nusantara mystery',
+    start: 'start',
+    nodes: {
+      start: {
+        title: 'Pulau di Antara Cincin Api', text: 'Pulau-pulau Nusantara terbentuk dari pertemuan lempeng bumi. Gunung, laut, dan hutan menjadi rumah bagi ribuan cerita.',
+        choices: [
+          { label: 'Dengar cerita rakyat', next: 'elder' },
+          { label: 'Amati gunung berapi', next: 'volcano' }
+        ]
+      },
+      elder: {
+        title: 'Penjaga Cerita', text: '"Cerita rakyat mengajarkan keberanian dan kebijaksanaan," kata sesepuh. Kisah-kisah ini diwariskan lewat tutur, wayang, dan kesenian daerah.',
+        choices: [{ label: 'Naik perahu', next: 'boat' }]
+      },
+      volcano: {
+        title: 'Tanah Vulkanik', text: 'Lava mendingin menjadi tanah subur. Petani memanfaatkannya untuk sawah bertingkat, berdamai dengan alam yang bergerak.',
+        choices: [{ label: 'Naik perahu', next: 'boat' }]
+      },
+      boat: {
+        title: 'Perahu & Perdagangan', text: 'Sejak dahulu, laut menghubungkan pulau-pulau. Rempah dan budaya bertemu di pelabuhan, membentuk keanekaragaman Nusantara.',
+        choices: [{ label: 'Selesaikan cerita', next: 'end' }]
+      },
+      end: {
+        title: 'Satu Nusantara, Banyak Warna', text: 'Budaya Nusantara kaya karena beragam. Kita menjaganya dengan mengenal, menghargai, dan merawat warisan bersama.',
+        ending: true,
+        choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }]
+      }
+    }
+  }
+};
+
+const QUIZ = {
+  informatika: {
+    name: 'Informatika', icon: '💻', desc: 'Algoritma, data, dan cara komputer berpikir.',
+    questions: [
+      { q: 'Apa yang dimaksud dengan algoritma?', o: ['Urutan langkah untuk menyelesaikan masalah', 'Bahasa pemrograman', 'Perangkat keras komputer', 'Berkas gambar'], a: 0, f: 'Algoritma adalah urutan langkah logis dan terbatas.' },
+      { q: 'Satuan terkecil data digital adalah…', o: ['Byte', 'Bit', 'Pixel', 'Hertz'], a: 1, f: 'Bit adalah 0 atau 1, satu byte berisi 8 bit.' },
+      { q: 'Apa fungsi cache pada komputer?', o: ['Menyimpan data sementara agar cepat diakses', 'Mencetak dokumen', 'Menghubungkan internet', 'Mendinginkan prosesor'], a: 0, f: 'Cache mempercepat akses data yang sering dipakai.' }
+    ]
+  },
+  sains: {
+    name: 'Sains', icon: '🔬', desc: 'Fisika, biologi, dan kimia dasar.',
+    questions: [
+      { q: 'Gravitasi Bumi menarik benda menuju…', o: ['Pusat Bumi', 'Kutub Utara', 'Matahari', 'Bulan'], a: 0, f: 'Gravitasi menarik massa menuju pusat massa Bumi.' },
+      { q: 'Proses tumbuhan membuat makanan disebut…', o: ['Respirasi', 'Fotosintesis', 'Fermentasi', 'Difusi'], a: 1, f: 'Fotosintesis memakai cahaya, air, dan karbon dioksida.' },
+      { q: 'Air mendidih pada suhu sekitar…', o: ['50 °C', '75 °C', '100 °C', '150 °C'], a: 2, f: 'Pada tekanan 1 atmosfer, air mendidih di 100 °C.' }
+    ]
+  },
+  teknologi: {
+    name: 'Teknologi', icon: '🚀', desc: 'Energi, mesin, dan inovasi.',
+    questions: [
+      { q: 'Panel surya mengubah apa menjadi listrik?', o: ['Cahaya matahari', 'Suara', 'Air', 'Angin'], a: 0, f: 'Sel fotovoltaik mengubah cahaya menjadi listrik.' },
+      { q: 'Apa kepanjangan dari AI?', o: ['Automatic Input', 'Artificial Intelligence', 'Advanced Internet', 'Astral Interface'], a: 1, f: 'AI adalah kecerdasan buatan.' },
+      { q: 'Satelit buatan biasanya mengorbit pada ketinggian…', o: ['Lebih rendah dari gunung', 'Ratusan hingga ribuan km', 'Di dalam laut', 'Di inti Bumi'], a: 1, f: 'Satelit mengorbit jauh di atas atmosfer Bumi.' }
+    ]
+  },
+  umum: {
+    name: 'Pengetahuan Umum', icon: '🌍', desc: 'Dunia, budaya, dan alam.',
+    questions: [
+      { q: 'Benua terluas di Bumi adalah…', o: ['Afrika', 'Asia', 'Eropa', 'Amerika Selatan'], a: 1, f: 'Asia adalah benua terluas dan terpadat.' },
+      { q: 'Alat musik angklung berasal dari…', o: ['Jawa Barat', 'Bali', 'Sumatra Utara', 'Papua'], a: 0, f: 'Angklung adalah alat musik bambu dari Jawa Barat.' },
+      { q: 'Lapisan atmosfer tempat cuaca terjadi adalah…', o: ['Stratosfer', 'Troposfer', 'Mesosfer', 'Termosfer'], a: 1, f: 'Hampir semua cuaca terjadi di troposfer.' }
+    ]
+  },
+  kreatif: {
+    name: 'Kreativitas & Pemecahan Masalah', icon: '💡', desc: 'Berpikir kreatif dan kerja sama.',
+    questions: [
+      { q: 'Langkah pertama memecahkan masalah adalah…', o: ['Menebak jawaban', 'Memahami masalahnya', 'Menghindari masalah', 'Menyalahkan orang lain'], a: 1, f: 'Pahami dulu masalah sebelum mencari solusi.' },
+      { q: 'Ide kreatif paling baik lahir dari…', o: ['Menutup diri', 'Banyak mencoba dan berbagi ide', 'Menyalin tanpa berpikir', 'Menunggu tanpa bertindak'], a: 1, f: 'Eksplorasi dan kolaborasi melahirkan ide baru.' },
+      { q: 'Menguji solusi setelah dicoba disebut…', o: ['Evaluasi', 'Dekorasi', 'Isolasi', 'Abstraksi'], a: 0, f: 'Evaluasi membantu memperbaiki solusi.' }
+    ]
+  }
+};
+
+const INGREDIENTS = [
+  { id: 'espresso', name: 'Espresso', icon: '☕' },
+  { id: 'milk', name: 'Susu', icon: '🥛' },
+  { id: 'foam', name: 'Foam', icon: '☁' },
+  { id: 'matcha', name: 'Matcha', icon: '🍵' },
+  { id: 'choco', name: 'Cokelat', icon: '🍫' },
+  { id: 'honey', name: 'Madu', icon: '🍯' },
+  { id: 'vanilla', name: 'Vanila', icon: '🌼' },
+  { id: 'berry', name: 'Beri', icon: '🍓' }
+];
+const RECIPES = [
+  { name: 'Nebula Latte', icon: '☕', steps: ['espresso', 'milk', 'foam'] },
+  { name: 'Star Mocha', icon: '🍫', steps: ['espresso', 'choco', 'milk'] },
+  { name: 'Matcha Cloud', icon: '🍵', steps: ['matcha', 'milk', 'foam'] },
+  { name: 'Honey Berry Tea', icon: '🍯', steps: ['berry', 'honey', 'vanilla'] }
+];
+
+const FASHION_ITEMS = [
+  { icon: '👕', name: 'Kaos Nebula', color: 'Lavender', cat: 'Atasan' },
+  { icon: '👗', name: 'Gaun Champagne', color: 'Champagne Gold', cat: 'Bawahan' },
+  { icon: '🧥', name: 'Jaket Midnight', color: 'Midnight Blue', cat: 'Atasan' },
+  { icon: '👖', name: 'Celana Pearl', color: 'Pearl White', cat: 'Bawahan' },
+  { icon: '🧣', name: 'Syal Nebula', color: 'Nebula Pink', cat: 'Aksesori' },
+  { icon: '🥾', name: 'Boot Cosmic', color: 'Cosmic Purple', cat: 'Sepatu' },
+  { icon: '👒', name: 'Topi Silver', color: 'Silver Blue', cat: 'Aksesori' },
+  { icon: '👟', name: 'Sneaker Lavender', color: 'Lavender', cat: 'Sepatu' }
+];
+
+/* ---------------- helpers ---------------- */
+const el = (tag, cls = '', html = '') => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html) n.innerHTML = html;
+  return n;
+};
+const btn = (label, cls = 'btn-soft', onClick = () => {}) => {
+  const b = el('button', cls, label);
+  b.addEventListener('click', onClick);
+  return b;
+};
+function makeStar(geometryColor = 0xfff0c0) {
+  const star = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({
+    color: geometryColor, emissive: geometryColor, emissiveIntensity: 1.8, roughness: 0.3
+  }));
+  star.add(core);
+  const spriteMat = new THREE.SpriteMaterial({
+    map: (() => {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, 'rgba(255,246,214,1)'); g.addColorStop(0.35, 'rgba(232,196,106,.65)'); g.addColorStop(1, 'rgba(232,196,106,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })(),
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const halo = new THREE.Sprite(spriteMat);
+  halo.scale.set(1.8, 1.8, 1); star.add(halo);
+  star.userData.core = core;
+  return star;
+}
+const dateStr = (ts) => new Date(ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/* ============================================================ */
+export function createActivities(ctx) {
+  const libraryGroup = ctx.world.locations.library;
+  const wishStars = [];
+  const flights = [];
+
+  /* ---------- wish stars ---------- */
+  function starPosition(id) {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 100000;
+    const x = -10 + (h % 20);
+    const y = 3.4 + ((h >> 3) % 5);
+    return new THREE.Vector3(x, y, -11.2);
+  }
+  function addWishStar(wish, animate = false) {
+    const g = makeStar(wish.done ? 0xffd76a : 0xfff0c0);
+    const pos = starPosition(wish.id);
+    g.position.copy(pos);
+    g.userData.wishId = wish.id;
+    g.userData.baseY = pos.y;
+    g.userData.phase = Math.random() * 6;
+    if (animate) g.scale.setScalar(0.01);
+    libraryGroup.add(g);
+    wishStars.push(g);
+    if (wish.done) markStarGold(g);
+    return g;
+  }
+  function markStarGold(star) {
+    const core = star.userData.core;
+    if (core) {
+      core.material.color.set(0xffcf5a);
+      core.material.emissive.set(0xffcf5a);
+      core.material.emissiveIntensity = 2.4;
+    }
+    if (!star.userData.particles) {
+      const count = 22;
+      const geo = new THREE.BufferGeometry();
+      const arr = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        arr[i * 3] = Math.cos(a) * 0.55;
+        arr[i * 3 + 1] = Math.sin(a) * 0.55;
+        arr[i * 3 + 2] = Math.sin(a * 2) * 0.2;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffe6a0, size: 0.09, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+      star.add(pts);
+      star.userData.particles = pts;
+    }
+  }
+  function rebuildWishStars() {
+    wishStars.forEach((s) => { s.parent && s.parent.remove(s); });
+    wishStars.length = 0;
+    (getState().wishes || []).forEach((w) => addWishStar(w));
+  }
+  function clearStar(id) {
+    const idx = wishStars.findIndex((s) => s.userData.wishId === id);
+    if (idx >= 0) { libraryGroup.remove(wishStars[idx]); wishStars.splice(idx, 1); }
+  }
+  rebuildWishStars();
+
+  /* ---------- wish panel ---------- */
+  function openStarWish() {
+    const box = el('div', 'space-y-4');
+    const draw = () => {
+      box.innerHTML = '';
+      const state = getState();
+      const done = (state.wishes || []).filter((w) => w.done).length;
+      const head = el('div', 'flex flex-wrap items-center gap-3 justify-between');
+      head.appendChild(el('p', 'text-sm text-[#cbb98a]', `Harapanmu bersinar di jendela galaksi. ${done}/${(state.wishes || []).length} tercapai.`));
+      box.appendChild(head);
+
+      const write = el('div', 'glass rounded-xl p-3 space-y-2');
+      write.appendChild(el('p', 'text-xs tracking-[0.2em] uppercase text-[#cbb98a]', 'Tulis harapan, impian, atau target belajar'));
+      const ta = el('textarea', 'w-full rounded-lg bg-black/30 border border-[#e8c46a]/25 p-3 text-sm outline-none focus:ring-1 ring-[#e8c46a] resize-none');
+      ta.rows = 3; ta.maxLength = 180; ta.placeholder = 'Contoh: Aku ingin membaca 10 buku tahun ini…';
+      write.appendChild(ta);
+      const send = btn('✦ Terbangkan', 'btn-gold', () => {
+        const text = ta.value.trim();
+        if (text.length < 3) { ui.toast('Tulis harapanmu dulu (min. 3 huruf).'); return; }
+        flyWish(text);
+        ui.closeModal();
+      });
+      write.appendChild(send);
+      box.appendChild(write);
+
+      const list = el('div', 'space-y-2');
+      if (!(state.wishes || []).length) list.appendChild(el('p', 'text-xs text-[#9aa0b8]', 'Belum ada harapan. Bintang pertama menunggumu.'));
+      (state.wishes || []).slice().reverse().forEach((w) => {
+        const row = el('div', 'card-item flex items-center gap-3');
+        row.appendChild(el('div', 'text-lg', w.done ? '★' : '✦'));
+        const txt = el('div', 'flex-1 min-w-0');
+        txt.appendChild(el('p', 'text-sm truncate', w.text));
+        txt.appendChild(el('p', 'text-[10px] text-[#9aa0b8]', `${dateStr(w.at)} · ${w.done ? 'Tercapai' : 'Berjalan'}`));
+        row.appendChild(txt);
+        row.appendChild(btn('Baca', 'chip', () => readWish(w.id)));
+        list.appendChild(row);
+      });
+      box.appendChild(list);
+    };
+    draw();
+    ui.modal({ title: 'STARWISH CORNER', content: box });
+  }
+
+  function flyWish(text) {
+    const state = getState();
+    const wish = { id: 'w' + Date.now().toString(36) + Math.floor(Math.random() * 99), text, done: false, at: Date.now() };
+    state.wishes.push(wish);
+    state.totals.wishesMade = (state.totals.wishesMade || 0) + 1;
+    commit();
+    addAchievement('wish_first', 'Bintang pertama: menulis harapan di StarWish');
+    ui.toast('Harapanmu terbang menjadi bintang ✦');
+    /* origami plane animation */
+    const paper = new THREE.Group();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 0, 0.35, 0.5, 0, -0.2, 0, 0.16, -0.2,
+      0, 0, 0.35, -0.5, 0, -0.2, 0, 0.16, -0.2
+    ], 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xfdf8ea, emissive: 0xfff0c0, emissiveIntensity: 0.35, side: THREE.DoubleSide, roughness: 0.8 }));
+    paper.add(mesh);
+    const start = new THREE.Vector3(-7, 1.5, -3.6);
+    const end = starPosition(wish.id);
+    paper.position.copy(start);
+    paper.scale.setScalar(0.7);
+    libraryGroup.add(paper);
+    flights.push({ obj: paper, t: 0, dur: 2.6, start, end, wish });
+    ctx.addAchievement?.('wish_first');
+  }
+
+  function readWish(id) {
+    const state = getState();
+    const wish = state.wishes.find((w) => w.id === id);
+    if (!wish) return;
+    ui.dialog({
+      who: wish.done ? 'Bintang Tercapai' : 'Bintang Harapan',
+      sub: dateStr(wish.at), icon: wish.done ? '★' : '✦',
+      body: `<p class="text-lg leading-relaxed">“${wish.text.replace(/</g, '&lt;')}”</p>
+        <p class="mt-3 text-xs text-[#cbb98a]">${wish.done ? 'Harapan ini sudah kamu tandai tercapai. Bintangnya bersinar emas.' : 'Bintang ini menunggu kamu wujudkan.'}</p>`,
+      actions: [
+        wish.done ? { label: 'Tutup', primary: true } : {
+          label: 'Tandai Tercapai', primary: true, onClick: () => {
+            wish.done = true;
+            commit();
+            const star = wishStars.find((s) => s.userData.wishId === id);
+            if (star) { markStarGold(star); addCoins(20); ui.toast('Bintangmu berubah emas · +20 koin'); }
+            addAchievement('wish_achieved', 'Mewujudkan harapan pertama');
+            ui.closeDialog();
+          }
+        },
+        { label: 'Tutup', onClick: () => ui.closeDialog() }
+      ]
+    });
+  }
+
+  /* ---------- astrowalk ---------- */
+  function openAstroWalk() {
+    const box = el('div', 'space-y-4');
+    const tabs = el('div', 'flex gap-2 flex-wrap');
+    const body = el('div', 'space-y-3');
+    box.appendChild(tabs); box.appendChild(body);
+    let active = 'telescope';
+    const draw = () => {
+      tabs.innerHTML = ''; body.innerHTML = '';
+      [['telescope', '🔭 Teleskop'], ['moon', '🌙 Moonwalk'], ['meteor', '☄ Koleksi Meteor']].forEach(([id, label]) => {
+        tabs.appendChild(btn(label, 'chip' + (active === id ? ' active' : ''), () => { active = id; draw(); }));
+      });
+      if (active === 'telescope') drawTelescope(body);
+      if (active === 'moon') drawMoon(body);
+      if (active === 'meteor') drawMeteor(body);
+    };
+    draw();
+    ui.modal({ title: 'ASTROWALK', content: box, wide: true });
+  }
+
+  function drawTelescope(body) {
+    let current = PLANETS[0], zoom = 1;
+    const row = el('div', 'flex flex-wrap gap-2');
+    PLANETS.forEach((p) => row.appendChild(btn(p.name, 'chip' + (p.id === current.id ? ' active' : ''), () => { current = p; redraw(); })));
+    /* telescope viewport */
+    const viewport = el('div', 'relative mx-auto rounded-full overflow-hidden border-2 border-[#e8c46a]/60');
+    viewport.style.width = 'min(320px, 72vw)'; viewport.style.height = 'min(320px, 72vw)';
+    viewport.style.background = 'radial-gradient(circle at 50% 50%, #0b1020 60%, #05070f 100%)';
+    const planet = el('div', 'absolute');
+    planet.style.inset = '18%'; planet.style.borderRadius = '50%'; planet.style.background = current.css;
+    planet.style.boxShadow = 'inset -18px -14px 40px rgba(0,0,0,.6), 0 0 46px rgba(201,176,232,.35)';
+    planet.style.transition = 'transform .3s ease';
+    if (current.ring) {
+      const ring = el('div', 'absolute');
+      ring.style.cssText = 'inset:-6% -18%; border-radius:50%; border:9px solid rgba(232,196,106,.55); transform:rotate(-22deg) scaleY(.32);';
+      planet.appendChild(ring);
+    }
+    viewport.appendChild(planet);
+    const stars = el('div', 'absolute inset-0 pointer-events-none');
+    stars.innerHTML = Array.from({ length: 26 }, () => `<span style="position:absolute;left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:2px;height:2px;background:#fff;opacity:${Math.random() * 0.8 + 0.2};border-radius:50%"></span>`).join('');
+    viewport.appendChild(stars);
+    const zoomWrap = el('div', 'flex items-center gap-3');
+    const label = el('span', 'text-xs text-[#cbb98a]', 'Zoom');
+    const range = document.createElement('input');
+    range.type = 'range'; range.min = '1'; range.max = '2.4'; range.step = '0.05'; range.value = '1';
+    range.className = 'flex-1 accent-[#e8c46a]';
+    range.addEventListener('input', () => { zoom = parseFloat(range.value); planet.style.transform = `scale(${zoom})`; });
+    zoomWrap.appendChild(label); zoomWrap.appendChild(range);
+    const facts = el('div', 'space-y-2');
+    facts.appendChild(el('p', 'text-sm gold', current.name));
+    current.facts.forEach((f) => facts.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', '✦ ' + f)));
+    const redraw = () => {
+      body.innerHTML = '';
+      body.appendChild(row); body.appendChild(viewport); body.appendChild(zoomWrap); body.appendChild(facts);
+      body.appendChild(el('div', 'line'));
+      body.appendChild(el('p', 'text-xs text-[#9aa0b8]', 'Gunakan penggeser untuk memperbesar planet dan bulan.'));
+    };
+    redraw();
+  }
+
+  function drawMoon(body) {
+    body.appendChild(el('p', 'text-sm leading-relaxed', 'Moonwalk Station adalah simulasi permukaan bulan dengan gravitasi rendah. Lompatanmu akan melayang lebih lama.'));
+    const list = el('div', 'space-y-2');
+    [['Gravitasi rendah', 'Lompatan terasa ringan dan melayang.'],
+    ['Tanam bendera', 'Tandai kehadiranmu di permukaan bulan.'],
+    ['Batu meteor', 'Kumpulkan 4 batuan untuk membuka kartu pengetahuan.']].forEach(([t, d]) => {
+      const c = el('div', 'card-item');
+      c.appendChild(el('p', 'text-sm gold', t));
+      c.appendChild(el('p', 'text-xs text-[#9aa0b8]', d));
+      list.appendChild(c);
+    });
+    body.appendChild(list);
+    body.appendChild(btn('🌙 Berangkat ke Moonwalk', 'btn-gold', () => { ui.closeModal(); ctx.goto('moon'); }));
+  }
+
+  function drawMeteor(body) {
+    const state = getState();
+    const found = state.meteorFound || [];
+    body.appendChild(el('p', 'text-sm', `Koleksi meteor: ${found.length}/4`));
+    METEOR_CARDS.forEach((c, i) => {
+      const unlocked = found.includes(i);
+      const card = el('div', 'card-item');
+      card.appendChild(el('p', 'text-sm gold', unlocked ? c.name : '???'));
+      card.appendChild(el('p', 'text-xs text-[#9aa0b8]', unlocked ? c.fact : 'Temukan batu meteor di Moonwalk untuk membuka kartu ini.'));
+      body.appendChild(card);
+    });
+    if (found.length >= 4) {
+      body.appendChild(btn('✦ Klaim hadiah koleksi (+100 koin)', 'btn-gold', () => {
+        if (state.meteorReward) { ui.toast('Hadiah sudah diklaim.'); return; }
+        state.meteorReward = true; addCoins(100); commit();
+        ui.toast('Koleksi lengkap! +100 koin'); addAchievement('meteor_4', 'Mengumpulkan 4 batu meteor');
+        ui.closeModal();
+      }));
+    }
+    body.appendChild(btn('Berangkat ke Moonwalk', 'btn-soft', () => { ui.closeModal(); ctx.goto('moon'); }));
+  }
+
+  /* ---------- story portal ---------- */
+  function openStories() {
+    const box = el('div', 'grid grid-cols-1 md:grid-cols-3 gap-3');
+    Object.entries(STORIES).forEach(([loc, s]) => {
+      const card = el('div', 'card-item flex flex-col gap-2');
+      card.appendChild(el('div', 'text-3xl', s.icon));
+      card.appendChild(el('p', 'title-font text-sm', s.title));
+      card.appendChild(el('p', 'text-[11px] text-[#9aa0b8] leading-relaxed', s.nodes.start.text.slice(0, 92) + '…'));
+      card.appendChild(btn('Masuk Cerita', 'btn-gold text-[11px] py-2 px-4', () => {
+        ui.closeModal();
+        ctx.goto(loc);
+        setTimeout(() => showStoryNode(loc, s.start), 620);
+      }));
+      box.appendChild(card);
+    });
+    box.appendChild(el('p', 'text-[11px] text-[#9aa0b8] md:col-span-3', 'Klik karakter dan objek di dalam dunia cerita untuk mendengar narasi. Pilihanmu membentuk alur petualangan.'));
+    ui.modal({ title: 'INTERACTIVE STORY PORTAL', content: box, wide: true });
+  }
+
+  function showStoryNode(loc, nodeId) {
+    const story = STORIES[loc];
+    if (!story) return;
+    const node = story.nodes[nodeId];
+    if (!node) return;
+    const state = getState();
+    const key = loc + ':' + nodeId;
+    const seen = state.storySeen || (state.storySeen = []);
+    if (!seen.includes(key)) {
+      seen.push(key);
+      if (nodeId !== 'start') addCoins(15);
+      commit();
+    }
+    if (node.ending) addAchievement('story_' + loc, 'Menyelesaikan cerita: ' + story.title);
+    const body = el('div');
+    body.appendChild(el('p', 'text-sm leading-relaxed', node.text));
+    const actions = node.choices.map((ch, i) => ({
+      label: ch.label, primary: i === 0,
+      onClick: () => {
+        if (ch.action === 'library') { ui.closeDialog(); ctx.goto('library'); return; }
+        ui.closeDialog();
+        setTimeout(() => showStoryNode(loc, ch.next), 220);
+      }
+    }));
+    actions.push({ label: 'Kembali ke Perpustakaan', onClick: () => { ui.closeDialog(); ctx.goto('library'); } });
+    ui.dialog({ who: node.title, sub: story.title, icon: story.icon, body, actions });
+  }
+
+  /* ---------- learning ---------- */
+  function openLearning() {
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-xs text-[#cbb98a]', 'Pilih modul singkat, lalu jawab 3 pertanyaan untuk mendapat koin.'));
+    const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2');
+    Object.entries(QUIZ).forEach(([id, topic]) => {
+      const state = getState();
+      const best = (state.quizScores || {})[id] || 0;
+      const done = (state.quizDone || []).includes(id);
+      const card = el('div', 'card-item flex flex-col gap-1');
+      card.appendChild(el('p', 'text-sm gold', topic.icon + ' ' + topic.name));
+      card.appendChild(el('p', 'text-[11px] text-[#9aa0b8] leading-relaxed', topic.desc));
+      card.appendChild(el('p', 'text-[10px] text-[#cbb98a]', done ? `Selesai · skor terbaik ${best}/3` : 'Belum dimainkan'));
+      card.appendChild(btn('Mulai Modul', 'btn-soft text-[11px] mt-1', () => startQuiz(id)));
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+    ui.modal({ title: 'DIGITAL LEARNING CORNER', content: box, wide: true });
+  }
+
+  function startQuiz(id) {
+    const topic = QUIZ[id];
+    let idx = 0, correct = 0;
+    const box = el('div', 'space-y-3');
+    const draw = () => {
+      box.innerHTML = '';
+      const q = topic.questions[idx];
+      const bar = el('div', 'flex items-center justify-between');
+      bar.appendChild(el('p', 'text-xs text-[#cbb98a]', `${topic.name} · Soal ${idx + 1}/${topic.questions.length}`));
+      bar.appendChild(el('p', 'text-xs gold', `Benar: ${correct}`));
+      box.appendChild(bar);
+      const prog = el('div', 'h-1 rounded bg-white/10 overflow-hidden');
+      const fill = el('div', 'h-full bg-gradient-to-r from-[#8f7bd6] to-[#e8c46a]');
+      fill.style.width = ((idx) / topic.questions.length * 100) + '%';
+      prog.appendChild(fill); box.appendChild(prog);
+      box.appendChild(el('p', 'text-base md:text-lg leading-relaxed', q.q));
+      const opts = el('div', 'grid gap-2');
+      let answered = false;
+      q.o.forEach((o, i) => {
+        const b = el('button', 'text-left text-sm rounded-xl border border-[#e8c46a]/20 bg-white/5 px-4 py-3 hover:bg-[#e8c46a]/10 transition');
+        b.textContent = o;
+        b.addEventListener('click', () => {
+          if (answered) return;
+          answered = true;
+          if (i === q.a) { b.style.borderColor = '#7fb9ae'; b.style.background = 'rgba(127,185,174,.18)'; correct++; }
+          else {
+            b.style.borderColor = '#d98b8b'; b.style.background = 'rgba(217,139,139,.16)';
+            opts.children[q.a].style.borderColor = '#7fb9ae';
+          }
+          opts.querySelectorAll('button').forEach((x) => x.disabled = true);
+          box.appendChild(el('p', 'text-xs text-[#cbb98a] leading-relaxed', '✦ ' + q.f));
+          const next = btn(idx === topic.questions.length - 1 ? 'Lihat Hasil' : 'Soal Berikutnya', 'btn-gold', () => {
+            idx++;
+            if (idx >= topic.questions.length) finish(); else draw();
+          });
+          box.appendChild(next);
+        });
+        opts.appendChild(b);
+      });
+      box.appendChild(opts);
+    };
+    const finish = () => {
+      const state = getState();
+      state.quizScores = state.quizScores || {};
+      state.quizScores[id] = Math.max(state.quizScores[id] || 0, correct);
+      if (correct === topic.questions.length && !(state.quizDone || []).includes(id)) {
+        state.quizDone = state.quizDone || [];
+        state.quizDone.push(id);
+        addAchievement('quiz_' + id, 'Menyelesaikan modul ' + topic.name);
+      }
+      const reward = correct * 20 + (correct === topic.questions.length ? 40 : 0);
+      addCoins(reward); commit();
+      box.innerHTML = '';
+      box.appendChild(el('p', 'text-sm text-[#cbb98a]', 'Modul selesai'));
+      box.appendChild(el('p', 'title-font text-2xl gold', `${correct} / ${topic.questions.length} benar`));
+      box.appendChild(el('p', 'text-sm', `Kamu mendapat ${reward} koin.`));
+      box.appendChild(btn('Kembali ke Modul', 'btn-gold', () => openLearning()));
+    };
+    draw();
+    ui.modal({ title: 'KUIS: ' + topic.name.toUpperCase(), content: box, wide: false });
+  }
+
+  /* ---------- shop ---------- */
+  function openShop() {
+    const body = el('div', 'space-y-3');
+    const tabs = el('div', 'flex gap-2 flex-wrap');
+    const list = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2');
+    const draw = (tab = 'outfit') => {
+      tabs.innerHTML = ''; list.innerHTML = '';
+      const tabsDef = [['outfit', 'Outfit'], ['accessory', 'Aksesori'], ['hybrid', 'Hybrid'], ['decoration', 'Dekorasi']];
+      tabsDef.forEach(([id, label]) => tabs.appendChild(btn(label, 'chip' + (tab === id ? ' active' : ''), () => draw(id))));
+      const state = getState();
+      let items = [];
+      if (tab === 'outfit') items = OUTFITS.filter((o) => o.price > 0).map((o) => ({ ...o, kind: 'outfit' }));
+      else items = CATALOG.filter((c) => c.kind === tab);
+      if (!items.length) list.appendChild(el('p', 'text-xs text-[#9aa0b8]', 'Belum ada item.'));
+      items.forEach((item) => {
+        const owned = ownsItem(item.id);
+        const card = el('div', 'card-item flex items-center gap-3');
+        card.appendChild(el('div', 'text-2xl gold', item.icon || '✦'));
+        const info = el('div', 'flex-1');
+        info.appendChild(el('p', 'text-sm', item.name));
+        info.appendChild(el('p', 'text-[10px] text-[#9aa0b8]', item.kind + ' · ' + (owned ? 'dimiliki' : item.price + ' koin')));
+        card.appendChild(info);
+        card.appendChild(btn(owned ? 'Pakai' : 'Beli', owned ? 'btn-soft' : 'btn-gold', () => {
+          if (!owned) {
+            const res = buyItem(item);
+            if (!res.ok) { ui.toast('Koin tidak cukup. Coba bekerja shift di café atau mall.'); return; }
+            addAchievement('shopper', 'Berbelanja di Mini Mall');
+            ui.toast('Berhasil membeli ' + item.name);
+            if (item.kind === 'decoration') { draw(tab); return; }
+          }
+          equip(item);
+          draw(tab);
+        }));
+        list.appendChild(card);
+      });
+      list.appendChild(el('p', 'text-[11px] text-[#9aa0b8] sm:col-span-2', `Koinmu saat ini: ${state.coins}. Item dekorasi tersimpan di inventaris.`));
+    };
+    body.appendChild(tabs); body.appendChild(list);
+    draw();
+    ui.modal({ title: 'MINI MALL & FASHION STORE', content: body, wide: true });
+  }
+
+  function equip(item) {
+    const state = getState();
+    if (!state.character) state.character = ctx.getCharacterConfig();
+    const c = state.character;
+    if (item.kind === 'outfit') c.outfit = item.id;
+    else if (item.kind === 'accessory') c.accessory = item.id;
+    else if (item.kind === 'hybrid') {
+      if (item.id === 'wings') c.wings = true;
+      if (item.id === 'horns_crystal') c.horns = Math.max(2, c.horns || 0);
+    }
+    state.character = c;
+    commit();
+    ctx.setCharacter(c);
+    ui.toast(item.kind === 'decoration' ? 'Dekorasi masuk inventaris.' : 'Penampilan diperbarui.');
+  }
+
+  /* ---------- cafe menu ---------- */
+  function openCafeMenu() {
+    const box = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2');
+    const state = getState();
+    CAFE_MENU.forEach((m) => {
+      const card = el('div', 'card-item flex items-center gap-3');
+      card.appendChild(el('div', 'text-2xl', m.icon));
+      const info = el('div', 'flex-1');
+      info.appendChild(el('p', 'text-sm', m.name));
+      info.appendChild(el('p', 'text-[10px] text-[#9aa0b8]', m.desc));
+      card.appendChild(info);
+      card.appendChild(btn(m.price + ' 🪙', 'btn-soft', () => {
+        if (!spendCoinsLocal(m.price)) { ui.toast('Koin tidak cukup. Bekerja shift dulu, yuk.'); return; }
+        state.cafeItems.push({ id: m.id, name: m.name, at: Date.now() });
+        commit();
+        ui.toast(`${m.name} dibeli · masuk inventaris`);
+        addAchievement('cafe_buy', 'Menikmati hidangan Cozy Café');
+      }));
+      box.appendChild(card);
+    });
+    box.appendChild(el('p', 'text-[11px] text-[#9aa0b8] sm:col-span-2', 'Makanan tersimpan di inventaris sebagai kenangan rasa.'));
+    ui.modal({ title: 'MENU COZY CAFÉ', content: box, wide: true });
+  }
+  function spendCoinsLocal(n) {
+    const s = getState();
+    if (s.coins < n) return false;
+    s.coins -= n; commit(); return true;
+  }
+
+  /* ---------- NPC dialogs ---------- */
+  const NPC_TEXT = {
+    guide: {
+      who: 'Pemandu Astravia', sub: 'Kota Astravia', icon: '✦',
+      body: 'Selamat datang di ASTRAVIA, kota tempat pengetahuan dan imajinasi bertemu. Jelajahi perpustakaan galaksi, kafe yang hangat, mall futuristik, dan taman belajar terbuka. Gunakan WASD atau joystick untuk bergerak.',
+      actions: [
+        { label: 'Ke Perpustakaan', primary: true, onClick: () => { ui.closeDialog(); ctx.goto('library'); } },
+        { label: 'Lihat Peta Kota', onClick: () => { ui.closeDialog(); ctx.showMap(); } }
+      ]
+    },
+    librarian: {
+      who: 'Kurator Perpustakaan', sub: 'Elegant Galaxy Library', icon: '✧',
+      body: 'Empat zona menantimu: StarWish Corner, AstroWalk, Story Portal, dan Digital Learning Corner. Setiap sudut menyimpan cerita dan hadiah.',
+      actions: [
+        { label: 'Buka Story Portal', primary: true, onClick: () => { ui.closeDialog(); openStories(); } },
+        { label: 'Buka Digital Learning', onClick: () => { ui.closeDialog(); openLearning(); } }
+      ]
+    },
+    barista: {
+      who: 'Barista Cozy Café', sub: 'Cozy Café', icon: '☕',
+      body: 'Hai! Wangi kopi memang paling cocok dengan cerita hangat. Mau mencoba bekerja shift? Ikuti resep, campur bahannya, lalu sajikan sebelum waktu habis. Upah 50–100 koin.',
+      actions: [
+        { label: 'Bekerja Shift (30 Detik)', primary: true, onClick: () => { ui.closeDialog(); startCafeShift(); } },
+        { label: 'Lihat Menu', onClick: () => { ui.closeDialog(); openCafeMenu(); } }
+      ]
+    },
+    shopkeeper: {
+      who: 'Penjaga Toko', sub: 'Mini Mall & Fashion Store', icon: '✧',
+      body: 'Selamat datang! Kami punya outfit, aksesori, dan dekorasi. Character Studio di belakang juga bisa mengubah penampilanmu kapan saja.',
+      actions: [
+        { label: 'Buka Toko', primary: true, onClick: () => { ui.closeDialog(); openShop(); } },
+        { label: 'Bekerja Shift (30 Detik)', onClick: () => { ui.closeDialog(); startFashionShift(); } },
+        { label: 'Character Studio', onClick: () => { ui.closeDialog(); ctx.openStudio(); } }
+      ]
+    },
+    discussion: {
+      who: 'Kelompok Belajar', sub: 'Outdoor Learning Space', icon: '✧',
+      body: '"Hari ini kami mendiskusikan cara membuat kota lebih ramah lingkungan. Menurutmu, apa ide paling sederhana yang bisa dimulai hari ini?"',
+      actions: [
+        { label: 'Berbagi ide: taman atap', primary: true, onClick: () => { ui.closeDialog(); addCoins(10); ui.toast('Ide bagus! +10 koin'); } },
+        { label: 'Berbagi ide: transportasi bersama', onClick: () => { ui.closeDialog(); addCoins(10); ui.toast('Ide bagus! +10 koin'); } }
+      ]
+    }
+  };
+  function openDialog(key) {
+    const d = NPC_TEXT[key];
+    if (d) ui.dialog(d);
+  }
+
+  /* ---------- moon ---------- */
+  function plantFlag() {
+    const state = getState();
+    if (state.flagPlanted) {
+      ui.dialog({ who: 'Bendera ASTRAVIA', sub: 'Moonwalk Station', icon: '⚑', body: 'Bendera ASTRAVIA sudah berkibar di permukaan bulan. Kamu pernah menandai kehadiranmu di sini.', actions: [{ label: 'Tutup', primary: true, onClick: () => ui.closeDialog() }] });
+      return;
+    }
+    state.flagPlanted = true; addCoins(25); commit();
+    addAchievement('flag', 'Menanam bendera ASTRAVIA di Bulan');
+    ui.toast('Bendera ASTRAVIA berkibar! +25 koin');
+  }
+  function collectMeteor(i) {
+    const state = getState();
+    state.meteorFound = state.meteorFound || [];
+    if (state.meteorFound.includes(i)) {
+      ui.dialog({ who: METEOR_CARDS[i].name, sub: 'Kartu Pengetahuan', icon: '☄', body: METEOR_CARDS[i].fact, actions: [{ label: 'Tutup', primary: true, onClick: () => ui.closeDialog() }] });
+      return;
+    }
+    state.meteorFound.push(i);
+    addCoins(15); commit();
+    const rock = ctx.world.locations.moon.userData.meteors[i];
+    if (rock) { rock.visible = false; }
+    ui.dialog({
+      who: 'Kartu Terbuka: ' + METEOR_CARDS[i].name, sub: 'Koleksi ' + state.meteorFound.length + '/4', icon: '☄',
+      body: `<p>${METEOR_CARDS[i].fact}</p><p class="mt-3 text-xs gold">+15 koin</p>`,
+      actions: [{ label: 'Lanjut Menjelajah', primary: true, onClick: () => ui.closeDialog() }]
+    });
+    if (state.meteorFound.length === 4) addAchievement('meteor_4', 'Mengumpulkan 4 batu meteor');
+  }
+
+  /* ---------- cafe minigame ---------- */
+  let miniTimer = null;
+  function openMini(title, sub) {
+    ui.closeModal();
+    const m = ui.els.mini;
+    ui.els.miniTitle.textContent = title;
+    ui.els.miniSub.textContent = sub;
+    ui.els.miniTime.textContent = '30';
+    ui.els.miniBody.innerHTML = '';
+    m.classList.remove('hidden'); m.classList.add('flex');
+    return ui.els.miniBody;
+  }
+  function closeMini() {
+    if (miniTimer) { clearInterval(miniTimer); miniTimer = null; }
+    ui.els.mini.classList.add('hidden');
+    ui.els.mini.classList.remove('flex');
+  }
+  ui.els.miniQuit?.addEventListener('click', closeMini);
+
+  function startCafeShift() {
+    const recipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
+    const body = openMini('Café Shift', recipe.name);
+    let step = 0, time = 30, finished = false;
+    const recipeBar = el('div', 'space-y-1');
+    recipeBar.appendChild(el('p', 'text-xs text-[#cbb98a] uppercase tracking-[0.2em]', 'Resep hari ini'));
+    const seq = el('div', 'flex items-center gap-2 flex-wrap');
+    recipe.steps.forEach((s, i) => {
+      const ing = INGREDIENTS.find((x) => x.id === s);
+      const chip = el('div', 'mini-step', `${ing.icon} ${ing.name}`);
+      chip.dataset.i = i; seq.appendChild(chip);
+    });
+    recipeBar.appendChild(seq);
+    body.appendChild(recipeBar);
+    const feedback = el('p', 'text-sm text-[#cbb98a] mt-2', 'Pilih bahan sesuai urutan resep.');
+    body.appendChild(feedback);
+    const palette = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3');
+    INGREDIENTS.forEach((ing) => {
+      const b = el('button', 'card-item text-center py-3', `<div class="text-2xl">${ing.icon}</div><div class="text-[11px] mt-1">${ing.name}</div>`);
+      b.addEventListener('click', () => {
+        if (finished) return;
+        const required = recipe.steps[step];
+        if (ing.id === required) {
+          seq.children[step].classList.add('done');
+          step++;
+          feedback.textContent = step >= recipe.steps.length ? 'Semua bahan siap! Campur dan sajikan.' : `Bagus! Lanjut ${recipe.steps[step] ? INGREDIENTS.find(x => x.id === recipe.steps[step]).name : ''}.`;
+          if (step >= recipe.steps.length) mixBtn.classList.remove('hidden');
+        } else {
+          time = Math.max(0, time - 3);
+          feedback.textContent = 'Bahan belum tepat. Waktu berkurang 3 detik.';
+        }
+      });
+      palette.appendChild(b);
+    });
+    body.appendChild(palette);
+    const mixBtn = el('button', 'btn-gold mt-4 hidden', 'Campur & Sajikan');
+    mixBtn.addEventListener('click', () => {
+      if (finished) return;
+      finished = true;
+      const reward = Math.max(50, Math.min(100, 50 + Math.round((time / 30) * 50)));
+      if (miniTimer) { clearInterval(miniTimer); miniTimer = null; }
+      const s = getState(); s.shifts = (s.shifts || 0) + 1;
+      addCoins(reward); commit();
+      addAchievement('shift_first', 'Menyelesaikan shift kerja pertama');
+      body.innerHTML = `<div class="text-center py-6"><div class="text-5xl mb-3">☕</div>
+        <p class="title-font text-xl gold">Pesanan Sempurna!</p>
+        <p class="text-sm mt-1">${recipe.name} siap disajikan.</p>
+        <p class="text-sm text-[#cbb98a] mt-2">Upah: ${reward} koin</p></div>`;
+      const close = btn('Kembali ke Café', 'btn-gold mt-2', closeMini);
+      body.appendChild(close);
+      ui.els.miniTime.textContent = '0';
+    });
+    body.appendChild(mixBtn);
+    miniTimer = setInterval(() => {
+      time -= 1;
+      ui.els.miniTime.textContent = String(Math.max(0, time));
+      if (time <= 0 && !finished) {
+        finished = true;
+        clearInterval(miniTimer); miniTimer = null;
+        body.innerHTML = `<div class="text-center py-6"><div class="text-4xl mb-2">⌛</div>
+          <p class="title-font text-lg">Waktu habis</p><p class="text-sm mt-1">Coba lagi, kamu pasti bisa.</p></div>`;
+        body.appendChild(btn('Coba Lagi', 'btn-gold mt-3', startCafeShift));
+      }
+    }, 1000);
+  }
+
+  /* ---------- fashion minigame ---------- */
+  function startFashionShift() {
+    const body = openMini('Fashion Shift', 'Rapikan pakaian ke rak yang tepat');
+    let round = 0, correct = 0, wrong = 0, time = 30, finished = false;
+    const total = 10;
+    const hud = el('div', 'flex items-center justify-between text-xs text-[#cbb98a]');
+    hud.innerHTML = '<span>Ronde <b id="roundN">1</b>/10</span><span>Benar <b class="gold" id="okN">0</b></span>';
+    body.appendChild(hud);
+    const stage = el('div', 'mt-3');
+    body.appendChild(stage);
+    const draw = () => {
+      stage.innerHTML = '';
+      const item = FASHION_ITEMS[Math.floor(Math.random() * FASHION_ITEMS.length)];
+      const mode = Math.random() > 0.5 ? 'color' : 'cat';
+      const card = el('div', 'card-item text-center py-4');
+      card.appendChild(el('div', 'text-5xl', item.icon));
+      card.appendChild(el('p', 'text-sm mt-2', item.name));
+      card.appendChild(el('p', 'text-xs gold', 'Warna: ' + item.color + ' · Kategori: ' + item.cat));
+      stage.appendChild(card);
+      const ask = el('p', 'text-sm mt-3', mode === 'color' ? 'Kain ini masuk rak warna apa?' : 'Item ini masuk rak kategori apa?');
+      stage.appendChild(ask);
+      const answer = mode === 'color' ? item.color : item.cat;
+      const options = new Set([answer]);
+      const pool = mode === 'color' ? [...new Set(FASHION_ITEMS.map((f) => f.color))] : [...new Set(FASHION_ITEMS.map((f) => f.cat))];
+      while (options.size < 3) options.add(pool[Math.floor(Math.random() * pool.length)]);
+      const racks = el('div', 'grid grid-cols-3 gap-2 mt-2');
+      [...options].sort(() => Math.random() - 0.5).forEach((opt) => {
+        const b = el('button', 'card-item text-center py-3 text-xs', opt);
+        b.addEventListener('click', () => {
+          if (finished) return;
+          if (opt === answer) correct++; else { wrong++; time = Math.max(0, time - 2); }
+          round++;
+          hud.querySelector('#roundN').textContent = String(Math.min(total, round + 1));
+          hud.querySelector('#okN').textContent = String(correct);
+          if (round >= total) finish(); else draw();
+        });
+        racks.appendChild(b);
+      });
+      stage.appendChild(racks);
+    };
+    const finish = () => {
+      finished = true;
+      if (miniTimer) { clearInterval(miniTimer); miniTimer = null; }
+      const acc = correct / total;
+      const reward = Math.max(30, Math.min(100, 30 + Math.round(acc * 70)));
+      const s = getState(); s.shifts = (s.shifts || 0) + 1;
+      addCoins(reward); commit();
+      addAchievement('shift_first', 'Menyelesaikan shift kerja pertama');
+      body.innerHTML = `<div class="text-center py-6"><div class="text-5xl mb-3">👗</div>
+        <p class="title-font text-xl gold">Shift Selesai!</p>
+        <p class="text-sm mt-1">Ketepatan: ${Math.round(acc * 100)}%</p>
+        <p class="text-sm text-[#cbb98a] mt-2">Upah: ${reward} koin</p></div>`;
+      body.appendChild(btn('Kembali ke Mall', 'btn-gold mt-2', closeMini));
+      ui.els.miniTime.textContent = '0';
+    };
+    draw();
+    miniTimer = setInterval(() => {
+      time -= 1;
+      ui.els.miniTime.textContent = String(Math.max(0, time));
+      if (time <= 0 && !finished) {
+        finished = true;
+        clearInterval(miniTimer); miniTimer = null;
+        finish();
+      }
+    }, 1000);
+  }
+
+  /* ---------- update (3D star animation) ---------- */
+  function update(dt, t) {
+    wishStars.forEach((s, i) => {
+      s.rotation.y += dt * 0.4;
+      s.position.y = s.userData.baseY + Math.sin(t * 0.8 + i) * 0.12;
+      const target = s.userData.wishId && getState().wishes?.find((w) => w.id === s.userData.wishId);
+      const want = target?.done ? 1.25 : 1;
+      const sc = THREE.MathUtils.lerp(s.scale.x, want, dt * 3);
+      s.scale.setScalar(sc);
+      if (s.userData.particles) s.userData.particles.rotation.z += dt * 0.8;
+    });
+    for (let i = flights.length - 1; i >= 0; i--) {
+      const f = flights[i];
+      f.t += dt;
+      const p = Math.min(1, f.t / f.dur);
+      const ease = 1 - Math.pow(1 - p, 2.4);
+      const pos = f.start.clone().lerp(f.end, ease);
+      pos.y += Math.sin(p * Math.PI) * (2 + ease * 3);
+      f.obj.position.copy(pos);
+      f.obj.rotation.z = Math.sin(p * 9) * 0.5;
+      f.obj.rotation.y += dt * 4;
+      f.obj.scale.setScalar(0.7 - p * 0.7);
+      if (p >= 1) {
+        libraryGroup.remove(f.obj);
+        addWishStar(f.wish, true);
+        flights.splice(i, 1);
+      }
+    }
+  }
+
+  return {
+    wishStars,
+    addWishStar,
+    openStarWish, readWish,
+    openAstroWalk, openStories, showStoryNode, openLearning, openShop,
+    openCafeMenu, openDialog, plantFlag, collectMeteor,
+    startCafeShift, startFashionShift, closeMini,
+    update, rebuildWishStars
+  };
+}

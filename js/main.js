@@ -1,0 +1,1080 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createWorld, LOC_META, SPOTS } from './world.js?v=34';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=34';
+import { Player } from './player.js?v=34';
+import { ui } from './ui.js?v=34';
+import { CharacterStudio } from './characterUI.js?v=34';
+import { createActivities, CAFE_MENU } from './activities.js?v=34';
+import * as store from './store.js?v=34';
+import { net } from './multiplayer.js?v=34';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=34';
+
+/* ============================================================
+   ASTRAVIA — main
+   ============================================================ */
+const $ = (s) => document.querySelector(s);
+const state = store.load();
+
+let renderer, scene, camera, controls, world, player, activities, studio;
+let previewScene, previewCamera, previewControls, previewChar;
+let mode = 'game';
+let currentLoc = 'city';
+let transitioning = false;
+let elapsed = 0;
+let last = performance.now();
+let locationName = 'Kota Astravia';
+let nearestSpot = null;
+let saveTimer = 0;
+let fpsTime = 0, fpsFrames = 0;
+const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+
+const input = { x: 0, z: 0, jump: false, run: false };
+let touchRun = false;
+const keys = {};
+const bots = [];
+const remotes = new Map();
+const emoteSprites = [];
+let previewAnim = 'idle';
+let previewAnimTime = 0;
+
+/* ---------------- renderer / scenes ---------------- */
+function initThree() {
+  const canvas = $('#game');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a1020);
+  camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.08, 700);
+  camera.position.set(0, 3.6, 24);
+
+  scene.environment = envTex;
+  const hemi = new THREE.HemisphereLight(0xd9d4ff, 0x1a2038, 0.9);
+  scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xfff0d0, 1.5);
+  key.position.set(26, 40, 18);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x9d86dd, 1.1);
+  rim.position.set(-22, 16, -20);
+  scene.add(rim);
+  const amb = new THREE.AmbientLight(0xffffff, 0.16);
+  scene.add(amb);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.075;
+  controls.enablePan = false;
+  controls.minDistance = 3.4;
+  controls.maxDistance = 11;
+  controls.minPolarAngle = 0.25;
+  controls.maxPolarAngle = 1.49;
+  controls.rotateSpeed = 0.65;
+  controls.zoomSpeed = 0.8;
+  controls.target.set(0, 1.2, 20);
+
+  /* preview room */
+  previewScene = new THREE.Scene();
+  previewScene.background = new THREE.Color(0x0c1226);
+  previewCamera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+  previewCamera.position.set(0, 1.55, 4.1);
+  previewControls = new OrbitControls(previewCamera, renderer.domElement);
+  previewControls.enableDamping = true;
+  previewControls.dampingFactor = 0.08;
+  previewControls.enablePan = false;
+  previewControls.minDistance = 2.0;
+  previewControls.maxDistance = 12;
+  previewControls.minPolarAngle = 0.35;
+  previewControls.maxPolarAngle = 1.62;
+  previewControls.target.set(0, 1.0, 0);
+
+  previewScene.environment = envTex;
+  const pAmb = new THREE.HemisphereLight(0xe8e2ff, 0x232a48, 1.1);
+  previewScene.add(pAmb);
+  const pKey = new THREE.SpotLight(0xfff2d6, 120, 20, 0.9, 0.5, 1.6);
+  pKey.position.set(2.4, 4.6, 3.2);
+  previewScene.add(pKey);
+  previewScene.add(new THREE.PointLight(0xc4b5e8, 30, 14).translateY(2.2));
+  const pBack = new THREE.SpotLight(0x9d86dd, 80, 18, 0.9, 0.6, 1.6);
+  pBack.position.set(-2.6, 3.2, -2.6);
+  previewScene.add(pBack);
+
+  /* preview platform */
+  const platform = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.1, 2.3, 0.14, 48),
+    new THREE.MeshStandardMaterial({ color: 0x191f3b, roughness: 0.2, metalness: 0.6 })
+  );
+  platform.position.y = -0.07;
+  previewScene.add(platform);
+  const glowRing = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.035, 8, 64), new THREE.MeshStandardMaterial({ color: 0xe8c46a, emissive: 0xe8c46a, emissiveIntensity: 1.2, roughness: 0.3 }));
+  glowRing.rotation.x = Math.PI / 2; glowRing.position.y = 0.02;
+  previewScene.add(glowRing);
+  const ring2 = new THREE.Mesh(new THREE.RingGeometry(2.2, 3.6, 64), new THREE.MeshBasicMaterial({ color: 0x8f7bd6, transparent: true, opacity: 0.12, side: THREE.DoubleSide }));
+  ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.01;
+  previewScene.add(ring2);
+  const neb = new THREE.Mesh(new THREE.SphereGeometry(60, 24, 16), new THREE.MeshBasicMaterial({ map: makeNebulaTexture(), side: THREE.BackSide }));
+  previewScene.add(neb);
+  const pstars = new THREE.Points(
+    (() => {
+      const geo = new THREE.BufferGeometry();
+      const arr = [];
+      for (let i = 0; i < 700; i++) {
+        const r = rand(8, 30), a = Math.random() * Math.PI * 2, b = Math.acos(rand(-0.2, 1));
+        arr.push(Math.sin(b) * Math.cos(a) * r, Math.cos(b) * r + 2, Math.sin(b) * Math.sin(a) * r);
+      }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+      return geo;
+    })(),
+    new THREE.PointsMaterial({ color: 0xfff3d6, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false })
+  );
+  previewScene.add(pstars);
+  previewChar = null;
+}
+
+/* ---------------- player and labels ---------------- */
+let nameLabel = null;
+let playerShadow = null;
+
+/* soft round shadow so characters feel planted on the ground */
+function makeBlobShadow(radius = 0.85) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(0,0,0,0.42)');
+    grad.addColorStop(0.55, 'rgba(0,0,0,0.2)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(
+    new THREE.CircleGeometry(radius, 20),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.06;
+  m.renderOrder = 1;
+  return m;
+}
+function attachNameLabel(char, name, role = '') {
+  if (!char) return null;
+  if (nameLabel && nameLabel.parent) nameLabel.parent.remove(nameLabel);
+  nameLabel = makeLabel(name || 'Explorer', role);
+  nameLabel.position.set(0, 2.02, 0);
+  nameLabel.scale.set(1.3, 0.4, 1);
+  char.group.add(nameLabel);
+  return nameLabel;
+}
+
+function buildPlayer(cfg) {
+  const char = createCharacter(cfg);
+  if (!player) {
+    scene.add(char.group);
+    player = new Player(char);
+    playerShadow = makeBlobShadow(0.78);
+    scene.add(playerShadow);
+    const meta = LOC_META[currentLoc] || LOC_META.city;
+    player.setBounds(meta.bounds, currentLoc === 'moon');
+    player.teleport(meta.spawn);
+    controls.target.set(meta.spawn[0], 1.2, meta.spawn[2]);
+    camera.position.set(meta.spawn[0], 3.4, meta.spawn[2] + 7);
+    controls.update();
+  } else {
+    player.setCharacter(char);
+  }
+  attachNameLabel(char, cfg.name || state.name);
+  return char;
+}
+
+/* ---------------- bots ---------------- */
+function botConfigHuman(seed) {
+  const c = defaultConfig('human');
+  c.gender = seed.gender || pick(['perempuan', 'laki-laki']);
+  c.hairStyle = pick(HAIR_STYLES).id;
+  c.outfit = pick(['casual', 'futuristic', 'explorer', 'elegant', 'fantasy']);
+  c.outfitColor = pick(['Cosmic Purple', 'Midnight Blue', 'Nebula Pink', 'Lavender', 'Silver Blue']);
+  c.accentColor = pick(['Champagne Gold', 'Pearl White']);
+  c.skin = pick(['Porcelain', 'Peach', 'Honey', 'Amber', 'Bronze', 'Cocoa']);
+  c.hairColor = pick(['Ink', 'Espresso', 'Chestnut', 'Honey', 'Silver', 'Lavender']);
+  c.eyeColor = pick(['Violet', 'Teal', 'Gold', 'Hazel', 'Ice']);
+  return c;
+}
+function botConfigHybrid(species) {
+  const c = defaultConfig('hybrid', species);
+  c.outfit = pick(['futuristic', 'fantasy', 'elegant', 'casual']);
+  c.accentColor = pick(['Champagne Gold', 'Pearl White', 'Silver Blue']);
+  return c;
+}
+
+const BOT_DEFS = [
+  { name: 'Lyra', loc: 'city', role: 'Penjelajah', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[-8, 0, 6], [8, 0, 6], [8, 0, -8], [-8, 0, -8]], speed: 1.25 },
+  { name: 'Orion', loc: 'city', role: 'Astral Stellaris', cfg: botConfigHybrid('stellaris'), waypoints: [[-14, 0, 2], [-14, 0, -12], [14, 0, -12], [14, 0, 2]], speed: 1.05 },
+  { name: 'Mira', loc: 'city', role: 'Pemandu Kota', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[5, 0, 4], [10, 0, 10], [0, 0, 12], [-6, 0, 8]], speed: 0.9 },
+  { name: 'Elara', loc: 'library', role: 'Pembaca', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[-9, 0, 6], [-3, 0, 3], [3, 0, -1], [-3, 0, 3]], speed: 0.7 },
+  { name: 'Tavi', loc: 'library', role: 'Hybrid Nebulyn', cfg: botConfigHybrid('nebulyn'), waypoints: [[9, 0, 0], [9, 0, 8], [2, 0, 8], [9, 0, 8]], speed: 0.8 },
+  { name: 'Barista Ara', loc: 'cafe', role: 'Barista', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[0, 0, -4.4], [2.6, 0, -4.4], [0, 0, -4.4], [-2.6, 0, -4.4]], speed: 0.55 },
+  { name: 'Penjaga Nao', loc: 'mall', role: 'Shopkeeper', cfg: botConfigHybrid('lunara'), waypoints: [[4, 0, -4.6], [7, 0, -1.5], [4, 0, -4.6]], speed: 0.6 },
+  { name: 'Nova', loc: 'outdoor', role: 'Fasilitator', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-3, 0, 2], [3, 0, 3], [2, 0, -2], [-3, 0, 2]], speed: 0.7 },
+  { name: 'Penulis Sam', loc: 'story_hist', role: 'Penulis Kuno', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-2, 0, 2]], speed: 0 },
+  { name: 'Nucleon', loc: 'story_atom', role: 'Pemandu Atom', cfg: botConfigHybrid('aquaris'), waypoints: [[-3.5, 0, 0]], speed: 0 },
+  { name: 'Sesepuh Nusa', loc: 'story_nusa', role: 'Penjaga Cerita', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-3, 0, 2]], speed: 0 }
+];
+
+function createBots() {
+  BOT_DEFS.forEach((def) => {
+    const char = createCharacter(def.cfg);
+    char.group.position.set(def.waypoints[0][0], 0, def.waypoints[0][2]);
+    char.group.add(makeBlobShadow(0.62));
+    scene.add(char.group);
+    const label = makeLabel(def.name, def.role);
+    label.position.set(0, 2.05, 0);
+    label.scale.set(1.45, 0.45, 1);
+    char.group.add(label);
+    const bot = {
+      ...def, char, label,
+      wp: 0, pause: Math.random() * 2,
+      bubble: null, bubbleTime: 0,
+      group: char.group
+    };
+    char.group.userData.bot = bot;
+    bots.push(bot);
+  });
+  updateBotVisibility();
+}
+function updateBotVisibility() {
+  bots.forEach((b) => { b.char.group.visible = b.loc === currentLoc; });
+}
+function showBubble(targetChar, text, duration = 3) {
+  if (!targetChar || !targetChar.group) return;
+  const old = targetChar.group.getObjectByName('__bubble');
+  if (old) targetChar.group.remove(old);
+  const sprite = makeBubbleTexture(text);
+  sprite.name = '__bubble';
+  sprite.position.set(0, 2.45, 0);
+  sprite.scale.set(1.05, 0.54, 1);
+  targetChar.group.add(sprite);
+  setTimeout(() => { if (sprite.parent) sprite.parent.remove(sprite); }, duration * 1000);
+}
+function updateBots(dt) {
+  bots.forEach((b) => {
+    if (b.loc !== currentLoc || b.waypoints.length < 2) {
+      if (b.loc === currentLoc) b.char.update(dt, { anim: 'idle' });
+      return;
+    }
+    if (b.pause > 0) {
+      b.pause -= dt;
+      b.char.update(dt, { anim: 'idle' });
+      return;
+    }
+    const target = b.waypoints[b.wp];
+    const dx = target[0] - b.group.position.x;
+    const dz = target[2] - b.group.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.35) {
+      b.wp = (b.wp + 1) % b.waypoints.length;
+      b.pause = 0.8 + Math.random() * 2.2;
+      b.char.update(dt, { anim: 'idle' });
+      return;
+    }
+    const speed = b.speed || 1;
+    b.group.position.x += (dx / dist) * speed * dt;
+    b.group.position.z += (dz / dist) * speed * dt;
+    const facing = Math.atan2(dx, dz);
+    let diff = facing - b.group.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    b.group.rotation.y += diff * Math.min(1, dt * 6);
+    b.char.update(dt, { anim: 'walk', speed });
+  });
+}
+
+/* ---------------- location transitions ---------------- */
+const CAM = {
+  city: { dist: 7.2, height: 2.8 }, library: { dist: 7, height: 3.1 },
+  cafe: { dist: 4, height: 3.6 }, mall: { dist: 5, height: 3.8 },
+  outdoor: { dist: 6.8, height: 3.0 }, moon: { dist: 6.4, height: 2.9 },
+  story_hist: { dist: 6.5, height: 3.4 }, story_atom: { dist: 6.5, height: 3.6 }, story_nusa: { dist: 6.5, height: 3.4 }
+};
+const INTERIORS = ['library', 'cafe', 'mall'];
+function resetCamera(spawn) {
+  const cam = CAM[currentLoc] || CAM.city;
+  controls.target.set(spawn[0], spawn[1] + 1.45, spawn[2]);
+  camera.position.set(spawn[0], spawn[1] + cam.height, spawn[2] + cam.dist);
+  camera.fov = INTERIORS.includes(currentLoc) ? 62 : 55;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+function goto(name, spawnOverride = null) {
+  if (!LOC_META[name] || transitioning) return;
+  if (name === currentLoc && !spawnOverride) return;
+  transitioning = true;
+  ui.prompt('', false);
+  ui.closeDialog();
+  ui.closeModal();
+  try { activities?.closeMini(); } catch { /* not ready */ }
+  ui.fade(true);
+  camera.fov = 40;
+  camera.updateProjectionMatrix();
+  setTimeout(() => {
+    if (world.locations[currentLoc]) world.locations[currentLoc].visible = false;
+    currentLoc = name;
+    locationName = LOC_META[name].name;
+    world.locations[name].visible = true;
+    const meta = LOC_META[name];
+    const spawn = spawnOverride || meta.spawn;
+    player.setBounds(meta.bounds, name === 'moon');
+    player.teleport(spawn);
+    resetCamera(spawn);
+    ui.setLocation(locationName);
+    updateBotVisibility();
+    store.getState().lastLoc = name;
+    store.commit();
+    ui.fade(false);
+    setTimeout(() => { transitioning = false; }, 160);
+  }, 480);
+}
+
+/* ---------------- interactions ---------------- */
+function spotDistance(spot) {
+  return Math.hypot(player.pos.x - spot.pos[0], player.pos.z - spot.pos[2]);
+}
+function updateProximity() {
+  const list = SPOTS[currentLoc] || [];
+  let best = null, bestD = Infinity;
+  list.forEach((s) => {
+    const d = spotDistance(s);
+    if (d < s.radius && d < bestD) { best = s; bestD = d; }
+  });
+  nearestSpot = best;
+  const showPrompt = !!best && !ui.isModalOpen() && !ui.isDialogOpen() && !transitioning;
+  ui.prompt(best ? best.label : '', showPrompt);
+}
+function interact() {
+  if (ui.isModalOpen() || ui.isDialogOpen() || transitioning) return;
+  if (player.animName === 'sit') { player.stop(); }
+  player.play('interact', 1.1);
+  if (!nearestSpot) { ui.toast('Dekati titik interaktif untuk beraksi.'); return; }
+  handleAction(nearestSpot.action);
+}
+function handleAction(action) {
+  if (!action) return;
+  const [kind, a, b] = action.split(':');
+  if (kind === 'goto') goto(a);
+  else if (kind === 'dialog') activities.openDialog(a);
+  else if (kind === 'panel') {
+    if (a === 'starwish') activities.openStarWish();
+    else if (a === 'astrowalk') activities.openAstroWalk();
+    else if (a === 'stories') activities.openStories();
+    else if (a === 'learn') activities.openLearning();
+    else if (a === 'cafemenu') activities.openCafeMenu();
+    else if (a === 'shop') activities.openShop();
+    else if (a === 'studio') openStudio();
+  } else if (kind === 'minigame') {
+    if (a === 'cafe') activities.startCafeShift();
+    else if (a === 'fashion') activities.startFashionShift();
+  } else if (kind === 'moon') {
+    if (a === 'flag') activities.plantFlag();
+    else if (a === 'meteor') activities.collectMeteor(parseInt(b, 10));
+  } else if (kind === 'story') {
+    activities.showStoryNode('story_' + a, b);
+  }
+}
+
+/* ---------------- preview / studio ---------------- */
+function buildPreview(cfg) {
+  if (previewChar) {
+    previewScene.remove(previewChar.group);
+    previewChar.dispose && previewChar.dispose();
+  }
+  previewChar = createCharacter(cfg);
+  previewScene.add(previewChar.group);
+  previewChar.group.position.set(0, 0, 0);
+  previewAnim = 'idle'; previewAnimTime = 0;
+}
+/* frame the avatar inside the empty space left by the CC panels */
+function framePreview() {
+  const fov = 45;
+  previewCamera.fov = fov;
+  previewCamera.updateProjectionMatrix();
+  const stage = document.getElementById('ccPreview');
+  const rect = stage ? stage.getBoundingClientRect() : null;
+  const W = window.innerWidth, H = window.innerHeight;
+  const valid = rect && rect.height > 110 && rect.width > 100;
+  const top = valid ? rect.top : H * 0.08;
+  const stageH = valid ? rect.height : H * 0.42;
+  const stageW = valid ? rect.width : W;
+  const left = valid ? rect.left : 0;
+  const short = H < 560;
+  const compact = W <= 767 || short;
+  /* measure the real avatar box so every body type stays fully visible */
+  let charH = 1.9, charMid = 0.95;
+  if (previewChar) {
+    const box = new THREE.Box3().setFromObject(previewChar.group);
+    if (!box.isEmpty()) {
+      charH = Math.max(1.4, box.max.y - box.min.y);
+      charMid = (box.max.y + box.min.y) / 2;
+    }
+  }
+  const span = Math.max(110, stageH * (short ? 0.58 : compact ? 0.68 : 0.78));
+  const dist = (charH * H) / (2 * Math.tan((fov * Math.PI) / 360) * span);
+  const worldHalf = dist * Math.tan((fov * Math.PI) / 360);
+  /* keep the middle of the body at the middle of the stage */
+  const centerCss = top + stageH * 0.56;
+  const ty = charMid - ((H / 2 - centerCss) / H) * (2 * worldHalf);
+  const tx = ((W / 2 - (left + stageW / 2)) / W) * (2 * worldHalf * (W / H));
+  previewCamera.position.set(tx, charMid + 0.25, dist);
+  previewControls.target.set(tx, ty, 0);
+  previewControls.update();
+}
+function openStudio() {
+  if (!state.character) return;
+  mode = 'preview';
+  ui.closeModal();
+  ui.closeDialog();
+  ui.showHUD(false);
+  ui.prompt('', false);
+  buildPreview(state.character);
+  studio.open(state.character, 'studio', state.inventory || []);
+  requestAnimationFrame(framePreview);
+}
+
+/* ---------------- HUD panels ---------------- */
+function avatarPanel() {
+  const c = state.character || {};
+  const isHybrid = c.type === 'hybrid';
+  const box = document.createElement('div');
+  box.className = 'space-y-3';
+  const card = document.createElement('div');
+  card.className = 'glass rounded-xl p-4 flex items-center gap-4';
+  card.innerHTML = `
+    <div class="text-4xl">${isHybrid ? '❦' : '◍'}</div>
+    <div class="flex-1">
+      <p class="text-[10px] tracking-[0.25em] uppercase text-[#cbb98a]">Avatar Card · ASTRAVIA</p>
+      <p class="title-font text-xl">${escapeHtml(state.name || 'Explorer')}</p>
+      <p class="text-xs text-[#9aa0b8]">${isHybrid ? 'Hybrid Astral · ' + (SPECIES[c.species]?.name || '') : 'Human'} · ${c.outfit || 'casual'}</p>
+    </div>
+    <div class="text-right"><p class="text-[10px] text-[#cbb98a] uppercase tracking-[0.2em]">Koin</p><p class="gold text-lg">${state.coins}</p></div>`;
+  box.appendChild(card);
+  const actions = document.createElement('div');
+  actions.className = 'flex flex-wrap gap-2';
+  [['Ubah Penampilan', () => openStudio()],
+  ['Coba Animasi', () => { player.play('dance', 4); ui.closeModal(); ui.toast('Menari sebentar ✦'); }],
+  ['Lihat Statistik', () => statPanel()]
+  ].forEach(([label, fn], i) => {
+    const b = document.createElement('button');
+    b.className = i === 0 ? 'btn-gold' : 'btn-soft';
+    b.textContent = label;
+    b.addEventListener('click', () => { ui.closeModal(); setTimeout(fn, 120); });
+    actions.appendChild(b);
+  });
+  box.appendChild(actions);
+  const info = document.createElement('div');
+  info.className = 'card-item text-xs text-[#9aa0b8] leading-relaxed';
+  info.innerHTML = 'Character Studio ada di dalam Mini Mall, tetapi bisa dibuka dari mana saja. Perubahan tipe karakter tidak menghapus nama, koin, inventaris, atau progres.';
+  box.appendChild(info);
+  ui.modal({ title: 'AVATAR', content: box });
+}
+
+function statPanel() {
+  const s = store.getState();
+  const box = document.createElement('div');
+  box.className = 'grid grid-cols-2 gap-2';
+  const stats = [
+    ['Koin', s.coins], ['Harapan', (s.wishes || []).length], ['Harapan tercapai', (s.wishes || []).filter(w => w.done).length],
+    ['Modul selesai', (s.quizDone || []).length + '/5'], ['Shift kerja', s.shifts || 0],
+    ['Meteor ditemukan', (s.meteorFound || []).length + '/4'], ['Total koin didapat', s.totals?.coinsEarned || 0],
+    ['Pencapaian', (s.achievements || []).length]
+  ];
+  stats.forEach(([k, v]) => {
+    const d = document.createElement('div');
+    d.className = 'card-item';
+    d.innerHTML = `<p class="text-[10px] uppercase tracking-[0.2em] text-[#cbb98a]">${k}</p><p class="text-xl mt-1">${v}</p>`;
+    box.appendChild(d);
+  });
+  const ach = document.createElement('div');
+  ach.className = 'mt-3 space-y-1';
+  ach.innerHTML = '<p class="text-[10px] uppercase tracking-[0.2em] text-[#cbb98a] mb-1">Pencapaian</p>' +
+    ((s.achievements || []).length ? s.achievements.map(a => `<p class="text-xs">✦ ${escapeHtml(a.label)}</p>`).join('') : '<p class="text-xs text-[#9aa0b8]">Belum ada pencapaian.</p>');
+  box.appendChild(ach);
+  ui.modal({ title: 'STATISTIK & PENCAPAIAN', content: box });
+}
+
+function inventoryPanel() {
+  const s = store.getState();
+  const box = document.createElement('div');
+  box.className = 'space-y-3';
+  const items = [];
+  (s.inventory || []).forEach((id) => {
+    const cat = store.CATALOG.find((c) => c.id === id);
+    if (cat) items.push({ icon: cat.icon, name: cat.name, kind: cat.kind });
+    const out = store.OUTFITS.find((o) => o.id === id);
+    if (out) items.push({ icon: '👗', name: out.name, kind: 'outfit' });
+  });
+  (s.cafeItems || []).forEach((c) => items.push({ icon: '☕', name: c.name, kind: 'hidangan' }));
+  if (!items.length) items.push({ icon: '✦', name: 'Belum ada barang', kind: 'Kunjungi toko atau café' });
+  const grid = document.createElement('div');
+  grid.className = 'grid grid-cols-2 md:grid-cols-3 gap-2';
+  items.forEach((it) => {
+    const d = document.createElement('div');
+    d.className = 'card-item';
+    d.innerHTML = `<div class="text-2xl">${it.icon}</div><p class="text-sm mt-1">${escapeHtml(it.name)}</p><p class="text-[10px] text-[#9aa0b8]">${it.kind}</p>`;
+    grid.appendChild(d);
+  });
+  box.appendChild(grid);
+  const b = document.createElement('button');
+  b.className = 'btn-gold';
+  b.textContent = 'Buka Toko';
+  b.addEventListener('click', () => { ui.closeModal(); activities.openShop(); });
+  box.appendChild(b);
+  ui.modal({ title: 'INVENTARIS', content: box });
+}
+
+function emotePanel() {
+  const emotes = [
+    { emoji: '👋', label: 'Salam' }, { emoji: '✨', label: 'Semangat' },
+    { emoji: '⭐', label: 'Bintang' }, { emoji: '😊', label: 'Senyum' }
+  ];
+  const box = document.createElement('div');
+  box.className = 'space-y-3';
+  box.innerHTML = '<p class="text-xs text-[#cbb98a]">Pilih emote. Gelembung percakapan muncul di atas avatarmu.</p>';
+  const grid = document.createElement('div');
+  grid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2';
+  emotes.forEach((e) => {
+    const b = document.createElement('button');
+    b.className = 'card-item text-center py-4';
+    b.innerHTML = `<div class="text-3xl">${e.emoji}</div><p class="text-xs mt-2">${e.label}</p>`;
+    b.addEventListener('click', () => { sendEmote(e); ui.closeModal(); });
+    grid.appendChild(b);
+  });
+  box.appendChild(grid);
+  ui.modal({ title: 'EMOTE', content: box });
+}
+function sendEmote(e) {
+  if (!player) return;
+  player.play('wave', 1.8);
+  showBubble(player.character, `${e.emoji} ${e.label}`, 3);
+  net.sendEmote(e.label);
+  /* bots around react */
+  const near = bots.filter((b) => b.loc === currentLoc).slice(0, 2);
+  near.forEach((b, i) => {
+    setTimeout(() => {
+      const replies = ['Halo!', 'Semangat!', '✦', 'Senyum'];
+      showBubble(b.char, '✦ ' + pick(replies), 2.6);
+      b.pause = 2;
+    }, 900 + i * 900);
+  });
+  addAchievement('emote_first', 'Mengirim emote pertama');
+}
+
+function multiplayerPanel() {
+  const box = document.createElement('div');
+  box.className = 'space-y-3';
+  const wrap = document.createElement('div');
+  wrap.className = 'glass rounded-xl p-4 space-y-2';
+  const cfg = net.config();
+  wrap.innerHTML = `
+    <p class="text-[10px] tracking-[0.25em] uppercase text-[#cbb98a]">Mode Mabar</p>
+    <p class="title-font text-lg">${net.connected ? 'Online — Realtime' : 'Mode Lokal'}</p>
+    <p class="text-xs text-[#9aa0b8] leading-relaxed">${net.connected
+      ? 'Kamu terhubung. Posisi dan emote dibagikan lewat Supabase Realtime.'
+      : 'NPC bot aktif di kota. Untuk bermain dengan teman, isi URL dan anon key Supabase di bawah.'}</p>`;
+  box.appendChild(wrap);
+
+  const form = document.createElement('div');
+  form.className = 'space-y-2';
+  form.innerHTML = `<input id="mpUrl" class="w-full rounded-xl bg-black/30 border border-[#e8c46a]/25 px-3 py-2 text-xs" placeholder="https://xxxx.supabase.co" value="${cfg ? escapeHtml(cfg.url) : ''}" />
+    <input id="mpKey" class="w-full rounded-xl bg-black/30 border border-[#e8c46a]/25 px-3 py-2 text-xs" placeholder="anon key" value="${cfg ? escapeHtml(cfg.key) : ''}" />`;
+  box.appendChild(form);
+
+  const row = document.createElement('div');
+  row.className = 'flex flex-wrap gap-2';
+  const connect = document.createElement('button');
+  connect.className = 'btn-gold';
+  connect.textContent = net.connected ? 'Putuskan' : 'Hubungkan';
+  connect.addEventListener('click', async () => {
+    if (net.connected) { net.disconnect(); ui.toast('Koneksi mabar diputus.'); multiplayerPanel(); return; }
+    const url = document.querySelector('#mpUrl')?.value.trim();
+    const key = document.querySelector('#mpKey')?.value.trim();
+    if (!url || !key) { ui.toast('Isi URL dan anon key Supabase. Tanpa itu, mode lokal tetap aktif.'); return; }
+    net.saveConfig(url, key);
+    connect.textContent = 'Menghubungkan…';
+    const res = await net.connect(state.name);
+    if (res.ok) { ui.toast('Terhubung ke ruang ASTRAVIA.'); multiplayerPanel(); }
+    else { ui.toast('Koneksi gagal. Periksa URL/Key. Mode lokal tetap aktif.'); connect.textContent = 'Hubungkan'; }
+  });
+  row.appendChild(connect);
+  const localNote = document.createElement('p');
+  localNote.className = 'text-[11px] text-[#9aa0b8] self-center';
+  localNote.textContent = `NPC aktif: ${bots.filter(b => b.loc === currentLoc).length} di lokasi ini · ${bots.length} di seluruh dunia`;
+  row.appendChild(localNote);
+  box.appendChild(row);
+
+  const list = document.createElement('div');
+  list.className = 'card-item text-xs text-[#9aa0b8]';
+  list.innerHTML = '<p class="gold text-sm mb-1">Pemain di sekitar</p>' +
+    bots.filter(b => b.loc === currentLoc).map(b => `<p>◍ ${escapeHtml(b.name)} · ${escapeHtml(b.role)}</p>`).join('') +
+    (remotes.size ? `<p class="mt-2 gold">Online: ${[...remotes.values()].map(r => escapeHtml(r.name)).join(', ')}</p>` : '');
+  box.appendChild(list);
+  ui.modal({ title: 'MABAR', content: box });
+}
+
+function helpPanel() {
+  const box = document.createElement('div');
+  box.className = 'space-y-3 text-sm leading-relaxed';
+  box.innerHTML = `
+    <div class="card-item"><p class="gold text-sm mb-1">Kontrol</p>
+      <p class="text-xs text-[#cbb98a]">WASD / panah: bergerak · Shift: berlari · Space: lompat · E: interaksi · Mouse: putar kamera · Scroll: zoom.</p>
+      <p class="text-xs text-[#cbb98a] mt-1">Lari memakai stamina. Bar ⚡ di kiri atas menunjukkan sisa stamina.</p>
+      <p class="text-xs text-[#cbb98a] mt-1">Di layar sentuh: joystick kiri, tombol Aksi, Lari & Lompat di kanan.</p></div>
+    <div class="card-item"><p class="gold text-sm mb-1">Quick Travel</p><p class="text-xs text-[#cbb98a]">Gunakan bar di bawah untuk berpindah lokasi dengan cepat.</p></div>
+    <div class="card-item"><p class="gold text-sm mb-1">Aktivitas</p><p class="text-xs text-[#cbb98a]">Tulis harapan di StarWish, jelajahi AstroWalk, masuk ke tiga buku cerita, ikuti kuis Digital Learning, bekerja shift di café atau mall, dan kunjungi Character Studio.</p></div>
+    <div class="card-item"><p class="gold text-sm mb-1">Menyimpan</p><p class="text-xs text-[#cbb98a]">Semua progres, koin, inventaris, karakter, harapan, dan pencapaian tersimpan otomatis di browser (localStorage).</p></div>
+    <div class="flex gap-2 flex-wrap"><button id="helpMap" class="btn-soft">Peta Kota</button><button id="helpReset" class="btn-soft">Reset Progres</button></div>`;
+  ui.modal({ title: 'BANTUAN', content: box, wide: false });
+  document.getElementById('helpMap')?.addEventListener('click', () => { ui.closeModal(); showMap(); });
+  document.getElementById('helpReset')?.addEventListener('click', () => {
+    if (confirm('Reset semua progres ASTRAVIA? Karakter, koin, dan inventaris akan dihapus.')) {
+      store.resetProgress(); location.reload();
+    }
+  });
+}
+
+function showMap() {
+  const box = document.createElement('div');
+  box.className = 'space-y-3';
+  const map = document.createElement('div');
+  map.className = 'rounded-xl overflow-hidden border border-[#e8c46a]/30';
+  map.style.cssText = 'background:radial-gradient(circle at 50% 40%, #222b52, #0d1428 75%); min-height:280px; position:relative;';
+  map.innerHTML = `
+    <div style="position:absolute;left:50%;top:8%;transform:translateX(-50%);width:34%;height:20%;border:1px solid rgba(232,196,106,.5);border-radius:10px;background:rgba(247,241,228,.1);display:grid;place-items:center;font-size:11px;color:#e8c46a">PERPUSTAKAAN</div>
+    <div style="position:absolute;left:6%;top:44%;width:24%;height:18%;border:1px solid rgba(232,196,106,.4);border-radius:10px;background:rgba(217,167,199,.12);display:grid;place-items:center;font-size:11px">CAFÉ</div>
+    <div style="position:absolute;right:6%;top:44%;width:24%;height:18%;border:1px solid rgba(232,196,106,.4);border-radius:10px;background:rgba(143,123,214,.12);display:grid;place-items:center;font-size:11px">MALL</div>
+    <div style="position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:30%;height:16%;border:1px solid rgba(232,196,106,.4);border-radius:10px;background:rgba(127,185,174,.12);display:grid;place-items:center;font-size:11px">OUTDOOR</div>
+    <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;border:1px solid #e8c46a;display:grid;place-items:center;color:#e8c46a;font-size:18px">✦</div>`;
+  box.appendChild(map);
+  const grid = document.createElement('div');
+  grid.className = 'grid grid-cols-2 md:grid-cols-3 gap-2';
+  [['city', 'Kota'], ['library', 'Perpustakaan'], ['cafe', 'Cozy Café'], ['mall', 'Mini Mall'], ['outdoor', 'Outdoor Learning'], ['moon', 'Moonwalk']].forEach(([id, name]) => {
+    const b = document.createElement('button');
+    b.className = 'btn-soft';
+    b.textContent = name;
+    b.addEventListener('click', () => { ui.closeModal(); player.play('wave', 1); goto(id); });
+    grid.appendChild(b);
+  });
+  box.appendChild(grid);
+  ui.modal({ title: 'PETA ASTRAVIA', content: box, wide: true });
+}
+
+/* ---------------- remote players ---------------- */
+function remoteAvatar(p) {
+  if (remotes.has(p.id)) return remotes.get(p.id);
+  const cfg = defaultConfig('human');
+  cfg.name = p.name || 'Penjelajah';
+  cfg.outfitColor = 'Silver Blue';
+  const char = createCharacter(cfg);
+  char.group.position.set(p.x || 0, 0, p.z || 0);
+  const label = makeLabel(p.name || 'Penjelajah', 'Online');
+  label.position.set(0, 2.05, 0);
+  char.group.add(label);
+  scene.add(char.group);
+  const rec = { char, name: p.name, target: new THREE.Vector3(p.x || 0, 0, p.z || 0), last: Date.now() };
+  remotes.set(p.id, rec);
+  return rec;
+}
+function updateRemotes(dt) {
+  remotes.forEach((r) => {
+    r.char.group.visible = currentLoc === 'city';
+    const g = r.char.group;
+    g.position.lerp(r.target, Math.min(1, dt * 4));
+    r.char.update(dt, { anim: g.position.distanceTo(r.target) > 0.15 ? 'walk' : 'idle' });
+  });
+}
+
+/* ---------------- input ---------------- */
+function bindInput() {
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target?.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    keys[e.code] = true;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (e.code === 'Space' && !e.repeat) input.jump = true;
+    if (e.code === 'KeyE' && !e.repeat) interact();
+    if (e.code === 'Escape') { ui.closeDialog(); ui.closeModal(); }
+    if (e.code === 'KeyM' && !e.repeat) showMap();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  const applyKeys = () => {
+    /* the touch joystick owns the input while it is held */
+    if (ui.joyActive) return;
+    input.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    input.z = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    input.run = !!(keys.ShiftLeft || keys.ShiftRight) || touchRun;
+  };
+  const tick = () => { if (mode === 'game') applyKeys(); requestAnimationFrame(tick); };
+  tick();
+
+  ui.initJoystick(input);
+  $('#touchAction')?.addEventListener('click', interact);
+  $('#touchJump')?.addEventListener('click', () => { input.jump = true; });
+  $('#touchJump')?.addEventListener('touchstart', (e) => { e.preventDefault(); input.jump = true; }, { passive: false });
+  const runBtn = $('#touchRun');
+  runBtn?.addEventListener('click', () => {
+    if (player?.exhausted) { ui.toast('Stamina habis. Berhenti sebentar untuk mengisi ulang.'); return; }
+    touchRun = !touchRun;
+    runBtn.classList.toggle('on', touchRun);
+  });
+
+  document.querySelectorAll('.hud-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      const p = b.dataset.panel;
+      if (p === 'avatar') avatarPanel();
+      else if (p === 'inventory') inventoryPanel();
+      else if (p === 'emote') emotePanel();
+      else if (p === 'mabar') multiplayerPanel();
+      else if (p === 'help') helpPanel();
+    });
+  });
+
+  /* click to interact with 3D objects */
+  let downX = 0, downY = 0, downT = 0;
+  const canvas = renderer.domElement;
+  canvas.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; downT = performance.now(); });
+  canvas.addEventListener('pointerup', (e) => {
+    if (mode !== 'game') return;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8 || performance.now() - downT > 500) return;
+    if (ui.isModalOpen() || ui.isDialogOpen()) return;
+    pickObject(e);
+  });
+  canvas.addEventListener('touchstart', (e) => {
+    if (mode !== 'game' || ui.isModalOpen() || ui.isDialogOpen()) return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    const fake = { clientX: t.clientX, clientY: t.clientY };
+    setTimeout(() => pickObject(fake), 260);
+  }, { passive: true });
+}
+
+function pickObject(e) {
+  if (!player) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const ndc = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  );
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(ndc, camera);
+  const objects = [player.group, world.locations[currentLoc]];
+  const hits = ray.intersectObjects(objects, true);
+  if (!hits.length) return;
+  let o = hits[0].object;
+  while (o && !o.userData.wishId && !o.userData.story && !o.userData.bot && o.parent) o = o.parent;
+  if (o?.userData?.wishId) { activities.readWish(o.userData.wishId); return; }
+  if (o?.userData?.story) {
+    const loc = o.userData.story;
+    ui.dialog({
+      who: o.userData.title, sub: 'Interactive Story Portal', icon: '📖',
+      body: 'Buku ini bergetar lembut. Saatnya masuk ke dalam cerita.',
+      actions: [
+        { label: 'Masuk Cerita', primary: true, onClick: () => { ui.closeDialog(); goto(loc); setTimeout(() => activities.showStoryNode(loc, 'start'), 720); } },
+        { label: 'Nanti', onClick: () => ui.closeDialog() }
+      ]
+    });
+    return;
+  }
+  if (o?.userData?.bot) {
+    const b = o.userData.bot;
+    ui.dialog({ who: b.name, sub: b.role, icon: '✦', body: `Halo, ${state.name}. Selamat menikmati ${locationName}. Gunakan tombol emote untuk menyapa.`, actions: [{ label: 'Tutup', primary: true, onClick: () => ui.closeDialog() }] });
+    showBubble(b.char, '✦ Halo!', 2.2);
+  }
+}
+
+/* ---------------- emote sprite cleanup ---------------- */
+function addAchievement(id, label) {
+  if (store.addAchievement(id, label)) ui.toast('✦ Pencapaian: ' + label);
+}
+
+/* ---------------- boot ---------------- */
+async function boot() {
+  ui.init();
+  ui.setLoading(0.08, 'Menyiapkan galaksi…');
+  initThree();
+  await new Promise((r) => setTimeout(r, 60));
+  ui.setLoading(0.3, 'Membangun kota futuristik…');
+  world = createWorld(scene);
+  await new Promise((r) => setTimeout(r, 40));
+  ui.setLoading(0.6, 'Menghidupkan karakter…');
+  createBots();
+
+  /* studio / character creation */
+  studio = new CharacterStudio({
+    onChange: (cfg) => { if (mode === 'preview') buildPreview(cfg); },
+    onCreate: (cfg, m) => finishCharacter(cfg, m)
+  });
+
+  /* activities */
+  activities = createActivities({
+    world,
+    goto,
+    getCharacterConfig: () => state.character || defaultConfig('human'),
+    setCharacter: (cfg) => {
+      state.character = cfg;
+      store.commit();
+      const char = createCharacter(cfg);
+      player.setCharacter(char);
+      attachNameLabel(char, state.name);
+    },
+    openStudio,
+    showMap,
+    addAchievement
+  });
+
+  /* HUD */
+  ui.setCoins(state.coins);
+  store.onSaveChange((s) => ui.setCoins(s.coins));
+  ui.buildTeleport([
+    { id: 'city', name: 'Kota', icon: '◈' },
+    { id: 'library', name: 'Library', icon: '📚' },
+    { id: 'starwish', name: 'StarWish', icon: '✦' },
+    { id: 'astrowalk', name: 'AstroWalk', icon: '🪐' },
+    { id: 'stories', name: 'Portal Buku', icon: '📖' },
+    { id: 'cafe', name: 'Kafe', icon: '☕' },
+    { id: 'mall', name: 'Mall', icon: '🛍' }
+  ], quickTravel);
+
+  bindInput();
+  window.addEventListener('resize', onResize);
+
+  /* multiplayer */
+  net.on('move', (p) => {
+    if (p.id === net.clientId()) return;
+    const r = remoteAvatar(p);
+    r.target.set(p.x, 0, p.z);
+    r.last = Date.now();
+  });
+  net.on('emote', (p) => {
+    if (p.id === net.clientId()) return;
+    const r = remotes.get(p.id);
+    if (r) showBubble(r.char, '✦ ' + (p.emote || 'Salam'), 2.8);
+  });
+  net.on('join', (p) => { ui.toast(`${p.name || 'Pemain'} masuk ke ASTRAVIA`); });
+  net.on('leave', (p) => { ui.toast(`${p.name || 'Pemain'} keluar`); });
+
+  /* .cc animation buttons */
+  document.querySelectorAll('.cc-anim').forEach((b) => {
+    b.addEventListener('click', () => {
+      previewAnim = b.dataset.anim || 'Idle';
+      previewAnimTime = 2.5;
+      document.querySelectorAll('.cc-anim').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    });
+  });
+
+  /* character flow */
+  if (state.character) {
+    buildPlayer(state.character);
+    currentLoc = LOC_META[state.lastLoc] ? state.lastLoc : 'city';
+    world.locations.city.visible = currentLoc === 'city';
+    Object.entries(world.locations).forEach(([k, g]) => { g.visible = k === currentLoc; });
+    const meta = LOC_META[currentLoc];
+    player.setBounds(meta.bounds, currentLoc === 'moon');
+    player.teleport(meta.spawn);
+    resetCamera(meta.spawn);
+    ui.setLocation(meta.name);
+    updateBotVisibility();
+    mode = 'game';
+    ui.showHUD(true);
+    ui.setLoading(1, 'Siap menjelajah!');
+    setTimeout(() => { ui.hideLoading(); ui.fade(false); }, 380);
+    ui.toast('Selamat datang kembali, ' + state.name + ' ✦');
+  } else {
+    mode = 'preview';
+    const cfg = randomConfig(defaultConfig('human'));
+    cfg.name = 'Explorer';
+    buildPreview(cfg);
+    ui.setLoading(1, 'Buat karaktermu');
+    setTimeout(() => {
+      ui.hideLoading();
+      studio.open(cfg, 'create', []);
+      framePreview();
+      /* do not pop the phone keyboard over the preview on small screens */
+      if (window.matchMedia('(min-width: 768px)').matches) document.getElementById('ccNameInput')?.focus();
+    }, 420);
+  }
+  requestAnimationFrame(loop);
+}
+
+function finishCharacter(cfg, m) {
+  cfg.name = (cfg.name || 'Explorer').slice(0, 16);
+  state.character = cfg;
+  state.name = cfg.name;
+  state.lastLoc = state.lastLoc || 'city';
+  store.commit();
+  studio.close();
+  buildPlayer(cfg);
+  mode = 'game';
+  ui.showHUD(true);
+  ui.fade(false);
+  const meta = LOC_META[currentLoc] || LOC_META.city;
+  player.setBounds(meta.bounds, currentLoc === 'moon');
+  resetCamera([player.pos.x, 0, player.pos.z]);
+  ui.setLocation(meta.name);
+  if (m === 'create') {
+    addAchievement('character_created', 'Membuat karakter ' + (cfg.type === 'hybrid' ? 'Hybrid Astral' : 'Human'));
+    ui.dialog({
+      who: 'Selamat datang di ASTRAVIA', sub: 'A Universe of Endless Wonders', icon: '✦',
+      body: `<p>Halo, <b>${escapeHtml(cfg.name)}</b>! Kota ini terbuka untukmu. Mulai dari perpustakaan galaksi, kafe yang hangat, atau mall futuristik.</p>
+        <p class="mt-2 text-xs text-[#cbb98a]">Kamu memulai dengan 500 koin. Gunakan quick travel di bawah layar.</p>`,
+      actions: [
+        { label: 'Jelajahi Kota', primary: true, onClick: () => ui.closeDialog() },
+        { label: 'Ke Perpustakaan', onClick: () => { ui.closeDialog(); goto('library'); } }
+      ]
+    });
+  } else {
+    ui.toast('Penampilan tersimpan ✦');
+  }
+}
+
+function quickTravel(id) {
+  if (transitioning) return;
+  if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library') { goto(id); return; }
+  const spawns = {
+    starwish: [-7, 0, -0.6],
+    astrowalk: [7, 0, -0.6],
+    stories: [0, 0, -6.2]
+  };
+  if (currentLoc === 'library') {
+    player.teleport(spawns[id]);
+    resetCamera(spawns[id]);
+    setTimeout(() => {
+      if (id === 'starwish') activities.openStarWish();
+      if (id === 'astrowalk') activities.openAstroWalk();
+      if (id === 'stories') activities.openStories();
+    }, 260);
+  } else {
+    goto('library', spawns[id]);
+    setTimeout(() => {
+      if (id === 'starwish') activities.openStarWish();
+      if (id === 'astrowalk') activities.openAstroWalk();
+      if (id === 'stories') activities.openStories();
+    }, 900);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ---------------- loop ---------------- */
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  elapsed += dt;
+
+  if (mode === 'preview') {
+    previewControls.update();
+    if (previewChar) {
+      previewAnimTime -= dt;
+      const anim = previewAnimTime > 0 ? previewAnim.toLowerCase() : 'idle';
+      previewChar.update(dt, { anim });
+    }
+    renderer.render(previewScene, previewCamera);
+    return;
+  }
+
+  if (!player) { renderer.render(scene, camera); return; }
+
+  world.update(dt, elapsed);
+  updateBots(dt);
+  updateRemotes(dt);
+  player.update(dt, input, camera);
+  if (input.jump) input.jump = false;
+  if (playerShadow) playerShadow.position.set(player.pos.x, 0.06, player.pos.z);
+  ui.setStamina(player.stamina / player.staminaMax, player.exhausted);
+  if (player.exhausted && touchRun) {
+    touchRun = false;
+    $('#touchRun')?.classList.remove('on');
+  }
+
+  /* camera follow */
+  const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.15, player.pos.z);
+  controls.target.lerp(tgt, Math.min(1, dt * 7));
+  controls.update();
+  if (INTERIORS.includes(currentLoc)) {
+    const b = LOC_META[currentLoc].bounds;
+    camera.position.x = Math.max(b.minX + 0.7, Math.min(b.maxX - 0.7, camera.position.x));
+    camera.position.z = Math.max(b.minZ + 0.7, Math.min(b.maxZ - 0.7, camera.position.z));
+    camera.position.y = Math.min(camera.position.y, 8.6);
+  }
+
+  updateProximity();
+  activities.update(dt, elapsed);
+  if (currentLoc === 'moon') {
+    const moon = world.locations.moon;
+    if (moon.userData.meteors) moon.userData.meteors.forEach((m, i) => { if ((store.getState().meteorFound || []).includes(i)) m.visible = false; });
+  }
+
+  /* network position */
+  saveTimer += dt;
+  if (saveTimer > 0.35) {
+    saveTimer = 0;
+    net.sendPos(player.pos);
+    if (net.connected) {
+      remotes.forEach((r, id) => { if (Date.now() - r.last > 30000) { scene.remove(r.char.group); remotes.delete(id); } });
+    }
+  }
+
+  renderer.render(scene, camera);
+
+  /* adaptive quality: keep movement smooth on low-power devices */
+  fpsFrames++; fpsTime += dt;
+  if (fpsTime > 2.5) {
+    const fps = fpsFrames / fpsTime;
+    fpsFrames = 0; fpsTime = 0;
+    const pr = renderer.getPixelRatio();
+    if (fps < 26 && pr > 0.75) renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
+    else if (fps > 55 && pr < maxPixelRatio) renderer.setPixelRatio(Math.min(maxPixelRatio, pr + 0.25));
+  }
+}
+
+let resizeWidth = window.innerWidth;
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  previewCamera.aspect = camera.aspect;
+  previewCamera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.innerWidth < 768 ? 1.2 : maxPixelRatio, maxPixelRatio));
+  /* reframe only on real layout changes, not when a phone keyboard opens */
+  if (window.innerWidth !== resizeWidth) {
+    resizeWidth = window.innerWidth;
+    if (mode === 'preview' && studio?.isOpen()) requestAnimationFrame(framePreview);
+  }
+}
+
+/* expose a tiny debug surface for preview checks */
+window.__ASTRAVIA = {
+  get state() { return store.getState(); },
+  get location() { return currentLoc; },
+  get mode() { return mode; },
+  get player() { return player; },
+  createActivities: () => activities,
+  get camera() { return camera; },
+  get controls() { return controls; },
+  get world() { return world; },
+  goto,
+  finishCharacter,
+  openStudio
+};
+
+boot().catch((err) => {
+  console.error(err);
+  const t = document.getElementById('loadText');
+  if (t) t.textContent = 'Terjadi kesalahan saat memuat: ' + (err?.message || err);
+});
