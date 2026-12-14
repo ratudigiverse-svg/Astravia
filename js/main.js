@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=50';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=50';
-import { Player } from './player.js?v=50';
-import { ui } from './ui.js?v=50';
-import { CharacterStudio } from './characterUI.js?v=50';
-import { createActivities, CAFE_MENU } from './activities.js?v=50';
-import { createLibrary } from './library.js?v=50';
-import * as store from './store.js?v=50';
-import { net } from './multiplayer.js?v=50';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=50';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=51';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=51';
+import { Player } from './player.js?v=51';
+import { ui } from './ui.js?v=51';
+import { CharacterStudio } from './characterUI.js?v=51';
+import { createActivities, CAFE_MENU } from './activities.js?v=51';
+import { createLibrary } from './library.js?v=51';
+import * as store from './store.js?v=51';
+import { net } from './multiplayer.js?v=51';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=51';
 
 /* ============================================================
    ASTRAVIA — main
@@ -898,31 +898,55 @@ function ytRefreshOwnerPanel() {
   if (pinConfirmLabel) pinConfirmLabel.style.display = hasPin ? 'none' : '';
   if (pinConfirm) pinConfirm.style.display = hasPin ? 'none' : '';
   if (note) note.textContent = hasPin
-    ? 'Masukkan PIN pemilik yang benar untuk membuka link. Tanpa PIN yang benar, link tidak bisa diganti.'
+    ? (ytOwnerUnlocked
+      ? 'PIN benar. Kolom link sudah terbuka. Tempel link baru, lalu tekan Simpan & Putar.'
+      : 'Masukkan PIN pemilik yang benar untuk membuka link. Tanpa PIN yang benar, link tidak bisa diganti.')
     : 'Belum ada PIN pemilik di perangkat ini. Buat PIN sekarang — hanya yang tahu PIN ini yang bisa mengganti video di perangkat ini.';
   const unlock = ytOwnerUnlocked && hasPin;
   if (link) link.disabled = !unlock;
   if (title) title.disabled = !unlock;
-  if (link && !link.value) { const c = ytGetCurrent(); link.value = `https://www.youtube.com/watch?v=${c.id}`; }
+  const saveBtn = $('#ytSaveBtn');
+  if (saveBtn) saveBtn.textContent = unlock ? 'Simpan & Putar' : 'Masukkan PIN & Buka Link';
+  if (link && !unlock && !link.value) { const c = ytGetCurrent(); link.value = `https://www.youtube.com/watch?v=${c.id}`; }
   if (title && !title.value) title.value = ytGetCurrent().title || '';
 }
+let ytSaveAt = 0;
 async function ytHandleOwnerSave() {
+  /* one physical press only: the button listens on pointerdown AND click,
+     and on touch both can fire for the same tap */
+  const pressAt = performance.now();
+  if (pressAt - ytSaveAt < 600) return;
+  ytSaveAt = pressAt;
   const stored = ytStoredOwner();
-  const pin = ($('#ytPinInput')?.value || '').trim();
+  const pinInput = $('#ytPinInput');
+  const pin = (pinInput?.value || '').trim();
   const confirmPin = ($('#ytPinConfirm')?.value || '').trim();
   const link = ($('#ytLinkInput')?.value || '').trim();
+  const linkEl = $('#ytLinkInput');
   const title = ($('#ytVideoTitle')?.value || '').trim() || 'ASTRAVIA — Video Kota';
   const note = $('#ytOwnerNote');
   const say = (t) => { if (note) note.textContent = t; };
+  /* already unlocked (PIN accepted earlier in this session): save the link */
+  if (ytOwnerUnlocked && stored?.hash) {
+    const vid = youtubeIdFrom(link);
+    if (!vid) { say('Tempel link YouTube dulu, baru tekan Simpan & Putar.'); ui.toast('Tempel link YouTube dulu.'); try { linkEl?.focus(); } catch { /* ignore */ } return; }
+    const next = { id: vid, title };
+    ytSetCurrent(next);
+    ytRefreshOwnerPanel();
+    ui.toast('Video layar kota diganti.');
+    closeYouTube();
+    openYouTube(next);
+    return;
+  }
+  /* step 1: create or check the PIN. This only opens the link field;
+     it never saves a video, so the owner can type/paste the link next. */
   if (!stored?.hash) {
     if (pin.length < 4) { say('Buat PIN minimal 4 karakter dulu.'); ui.toast('Buat PIN minimal 4 karakter.'); return; }
     if (pin !== confirmPin) { say('PIN dan ulangi PIN harus sama.'); ui.toast('Ulangi PIN harus sama.'); return; }
     const hash = await ytHashPin(pin);
     ytSaveOwner({ hash, createdAt: Date.now() });
-    ytOwnerUnlocked = true;
-    say('PIN pemilik dibuat. Link sekarang bisa diganti di perangkat ini.');
   } else {
-    if (!pin) { say('Masukkan PIN pemilik dulu.'); return; }
+    if (!pin) { say('Masukkan PIN pemilik dulu, lalu tekan Masukkan PIN & Buka Link.'); ui.toast('Masukkan PIN dulu.'); return; }
     const hash = await ytHashPin(pin);
     if (hash !== stored.hash) {
       ytOwnerUnlocked = false;
@@ -931,16 +955,16 @@ async function ytHandleOwnerSave() {
       ui.toast('PIN salah. Link tidak diganti.');
       return;
     }
-    ytOwnerUnlocked = true;
   }
-  const vid = youtubeIdFrom(link);
-  if (!vid) { say('Link YouTube tidak valid. Tempel link youtube.com atau youtu.be yang benar.'); ui.toast('Link YouTube tidak valid.'); return; }
-  const next = { id: vid, title };
-  ytSetCurrent(next);
+  ytOwnerUnlocked = true;
+  if (pinInput) pinInput.value = '';
+  const confirmEl = $('#ytPinConfirm');
+  if (confirmEl) confirmEl.value = '';
+  if (linkEl) linkEl.value = '';
   ytRefreshOwnerPanel();
-  ui.toast('Video layar kota diganti.');
-  closeYouTube();
-  openYouTube(next);
+  say('PIN benar. Kolom link sudah terbuka. Tempel link YouTube baru, lalu tekan Simpan & Putar.');
+  ui.toast('PIN benar. Kolom link sudah terbuka.');
+  try { linkEl?.focus(); } catch { /* ignore */ }
 }
 function ytBindControls() {
   const closeBtn = $('#ytClose');
