@@ -62,8 +62,8 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .prompt .key{background:linear-gradient(120deg,#f7f1e4,#e8c46a);color:#1a2036;font-weight:700;font-size:10px;padding:2px 7px;border-radius:6px;}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 
-.stick-base{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(232,196,106,.10),rgba(11,16,32,.5));border:1px solid rgba(232,196,106,.35);backdrop-filter:blur(6px);}
-.stick-knob{position:absolute;left:50%;top:50%;width:48%;height:48%;margin:-24% 0 0 -24%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7f1e4,#e8c46a 60%,#a9863f);box-shadow:0 6px 18px rgba(0,0,0,.5);transition:transform .05s linear;}
+.stick-base{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(232,196,106,.22),rgba(11,16,32,.68));border:2px solid rgba(232,196,106,.75);box-shadow:0 4px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);backdrop-filter:blur(6px);}
+.stick-knob{position:absolute;left:50%;top:50%;width:48%;height:48%;margin:-24% 0 0 -24%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7f1e4,#e8c46a 60%,#a9863f);box-shadow:0 6px 18px rgba(0,0,0,.6);border:1px solid rgba(255,243,208,.8);transition:transform .05s linear;}
 .touch-btn{width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(247,241,228,.25),rgba(11,16,32,.8));border:1px solid rgba(232,196,106,.5);color:#f7f1e4;font-size:11px;letter-spacing:.05em;backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.4);}
 .touch-btn:active{transform:scale(.94);background:rgba(232,196,106,.3);}
 
@@ -112,9 +112,14 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 }
 
 /* ---------- touch and mobile layout ---------- */
-#stickZone,#touchActions{display:none}
-body.touch-ui #stickZone{display:block}
-body.touch-ui #touchActions{display:flex}
+/* the joystick stays visible in play on every screen size,
+   even if the browser does not report a coarse (touch) pointer */
+#stickZone{display:block}
+#touchActions{display:flex}
+@media (max-width:767px){
+  #stickZone{display:block}
+  #touchActions{display:flex}
+}
 #cc{height:100dvh}
 #ccPreview{min-height:150px}
 #ccPanel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-top:8px}

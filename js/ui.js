@@ -1,5 +1,5 @@
 /* ASTRAVIA UI: HUD, dialogs, modals, toasts, touch controls */
-import { OUTFITS, CATALOG } from './store.js?v=43';
+import { OUTFITS, CATALOG } from './store.js?v=44';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -19,8 +19,23 @@ export const ui = {
       toastWrap: $('#toastWrap'), stickZone: $('#stickZone'), stickKnob: $('#stickKnob'),
       staminaFill: $('#staminaFill')
     };
-    this.coarse = window.matchMedia('(pointer: coarse)').matches;
+    /* touch controls need no permission check: phones, tablets and
+       touch laptops all show them by width or coarse pointer */
+    this.coarse = window.matchMedia('(pointer: coarse)').matches
+      || (('ontouchstart' in window) && navigator.maxTouchPoints > 0)
+      || window.innerWidth < 768;
     document.body.classList.toggle('touch-ui', this.coarse);
+    /* keep the rule if the device reports touch late or the window resizes */
+    const retouch = () => {
+      const c = window.matchMedia('(pointer: coarse)').matches
+        || (('ontouchstart' in window) && navigator.maxTouchPoints > 0)
+        || window.innerWidth < 768;
+      document.body.classList.toggle('touch-ui', c);
+      if (c) this.coarse = true;
+    };
+    window.addEventListener('resize', retouch);
+    window.addEventListener('pointerdown', retouch, { passive: true });
+    window.matchMedia('(pointer: coarse)').addEventListener?.('change', retouch);
     this.els.dlgClose?.addEventListener('click', () => this.closeDialog());
     this.els.modalClose?.addEventListener('click', () => this.closeModal());
     this.els.modal?.addEventListener('click', (e) => { if (e.target === this.els.modal) this.closeModal(); });
