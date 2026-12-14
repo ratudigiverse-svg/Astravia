@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
-} from './theme.js?v=34';
+} from './theme.js?v=39';
 
 /* ============================================================
    ASTRAVIA modular character system
@@ -78,6 +78,15 @@ export const TAIL_TYPES = [
 const col = (table, key, fallback = 0xcccccc) => (table && table[key] !== undefined ? table[key] : fallback);
 
 export function defaultConfig(type = 'human', species = 'lunara') {
+  if (type === 'spirit') {
+    return {
+      type: 'spirit', name: 'Explorer', gender: 'perempuan', body: 'slim',
+      furColor: 'Silver Blue', bellyColor: 'Cosmic Purple', accentColor: 'Champagne Gold',
+      eyeColor: 'Ice', expression: 'calm', faceMark: 'moon',
+      glow: true, pattern: true,
+      outfit: 'casual', outfitColor: 'Cosmic Purple'
+    };
+  }
   if (type === 'hybrid') {
     const s = SPECIES[species] || SPECIES.lunara;
     return {
@@ -108,7 +117,18 @@ export function speciesPreset(cfg, species) {
 }
 
 export function randomConfig(cfg) {
-  const type = cfg?.type === 'hybrid' ? 'hybrid' : 'human';
+  const type = cfg?.type === 'hybrid' ? 'hybrid' : cfg?.type === 'spirit' ? 'spirit' : 'human';
+  if (type === 'spirit') {
+    return {
+      ...defaultConfig('spirit'), name: cfg.name,
+      furColor: pick(['Silver Blue', 'Pearl White', 'Lavender', 'Nebula Pink']),
+      bellyColor: pick(['Cosmic Purple', 'Lavender', 'Midnight Blue']),
+      accentColor: pick(['Champagne Gold', 'Pearl White', 'Silver Blue']),
+      expression: pick(['calm', 'smile', 'happy']),
+      faceMark: pick(['moon', 'moon', 'star', 'none']),
+      glow: Math.random() > 0.2, pattern: Math.random() > 0.3
+    };
+  }
   if (type === 'hybrid') {
     const sp = pick(Object.keys(SPECIES));
     const base = speciesPreset({ ...defaultConfig('hybrid', sp) }, sp);
@@ -168,6 +188,7 @@ function addBox(parent, w, h, d, material, x, y, z) {
 /* ---------------- builder ---------------- */
 export function createCharacter(config) {
   const cfg = { ...defaultConfig(config?.type || 'human'), ...config };
+  if (cfg.type === 'spirit') return createSpirit(cfg);
   const root = new THREE.Group();
   const rig = new THREE.Group();
   root.add(rig);
@@ -804,6 +825,293 @@ export function createCharacter(config) {
     setEmote() {},
     dispose() { disposeObject(root); }
   };
+}
+
+/* ============================================================
+   Roh Bulan — floating jellyfish spirit (spirit type)
+   ============================================================ */
+
+let spiritGlowTex = null;
+function spiritGlowTexture() {
+  if (spiritGlowTex) return spiritGlowTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+  rg.addColorStop(0, 'rgba(255,255,255,0.95)');
+  rg.addColorStop(0.35, 'rgba(190,235,255,0.42)');
+  rg.addColorStop(1, 'rgba(160,210,255,0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, 128, 128);
+  spiritGlowTex = new THREE.CanvasTexture(c);
+  return spiritGlowTex;
+}
+
+/* Flat petal silhouette, used for the skirt rings. */
+function makePetalGeometry(w = 0.115, h = 0.52) {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.bezierCurveTo(w, -h * 0.22, w * 0.92, -h * 0.72, 0, -h);
+  s.bezierCurveTo(-w * 0.92, -h * 0.72, -w, -h * 0.22, 0, 0);
+  return new THREE.ShapeGeometry(s, 14);
+}
+
+/* Crescent moon made from a thick open ring band. */
+function makeCrescentGeometry(r = 0.1, inner = 0.62, start = 0.22, sweep = 1.55) {
+  const geo = new THREE.RingGeometry(r * inner, r, 30, 1, Math.PI * start, Math.PI * sweep);
+  geo.scale(1, 1.12, 1);
+  return geo;
+}
+
+function createSpirit(cfg) {
+  const root = new THREE.Group();
+  const rig = new THREE.Group();
+  rig.position.y = 0.18;
+  root.add(rig);
+
+  const bodyBase = col(COSMIC_COLORS, cfg.furColor, 0xa8c3d9);
+  const petalBase = col(COSMIC_COLORS, cfg.bellyColor, 0x8f7bd6);
+  const moonCol = col(COSMIC_COLORS, cfg.accentColor, 0xe8c46a);
+  const eyeCol = col(EYE_COLORS, cfg.eyeColor, 0xdfe9ff);
+
+  const bodyCol = new THREE.Color(bodyBase).lerp(new THREE.Color(0x4cc2ff), 0.58);
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: bodyCol, emissive: bodyCol, emissiveIntensity: 0.95,
+    transparent: true, opacity: 0.92, roughness: 0.28, metalness: 0.08, side: THREE.DoubleSide
+  });
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xe6f7ff, transparent: true, opacity: 0.18 });
+  const petalMat = new THREE.MeshStandardMaterial({
+    color: petalBase, emissive: petalBase, emissiveIntensity: 0.5,
+    transparent: true, opacity: 0.93, roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide
+  });
+  const petalDeep = petalMat.clone();
+  petalDeep.color = new THREE.Color(petalBase).multiplyScalar(0.72);
+  petalDeep.emissive = new THREE.Color(petalBase).multiplyScalar(0.7);
+  petalDeep.emissiveIntensity = 0.6;
+  const moonMat = new THREE.MeshStandardMaterial({
+    color: moonCol, emissive: moonCol, emissiveIntensity: 1.0, roughness: 0.25, metalness: 0.6, side: THREE.DoubleSide
+  });
+  const faceMat = new THREE.MeshStandardMaterial({ color: 0x4a4166, roughness: 0.55 });
+  const blushMat = new THREE.MeshBasicMaterial({ color: 0xf3a6c8, transparent: true, opacity: 0.5 });
+  const starMat = new THREE.MeshBasicMaterial({ color: 0xfdfbff, transparent: true, opacity: 0.95 });
+
+  /* ---------- head dome ---------- */
+  const head = new THREE.Group();
+  head.position.y = 1.36;
+  rig.add(head);
+  const domeMat = bodyMat.clone();
+  addSphere(head, 0.42, domeMat, 0, 0, 0, 28).scale.set(1, 1.03, 0.98);
+
+  /* closed, gentle eyes */
+  [-1, 1].forEach((s) => {
+    const eye = addMesh(head, new THREE.TorusGeometry(0.075, 0.011, 6, 18, Math.PI), faceMat, 0.15 * s, 0.02, 0.365);
+    eye.rotation.y = -0.26 * s;
+    eye.scale.set(1, 0.8, 1);
+    const lash = addMesh(head, new THREE.ConeGeometry(0.017, 0.062, 4), faceMat, 0.225 * s, 0.035, 0.35);
+    lash.rotation.z = s * 1.0;
+  });
+
+  /* soft smile */
+  const mouth = addMesh(head, new THREE.TorusGeometry(0.038, 0.008, 5, 12, Math.PI), faceMat, 0, -0.15, 0.372);
+  mouth.rotation.z = Math.PI;
+
+  /* blush */
+  [-1, 1].forEach((s) => {
+    addSphere(head, 0.055, blushMat, 0.225 * s, -0.075, 0.325, 10).scale.set(1, 0.7, 0.3);
+  });
+
+  /* forehead mark */
+  const markY = 0.245;
+  const markPivot = new THREE.Group();
+  markPivot.position.set(0, markY, 0.365);
+  head.add(markPivot);
+  if (cfg.faceMark === 'moon') {
+    const cr = addMesh(markPivot, makeCrescentGeometry(0.115, 0.52, 0.2, 1.5), moonMat, 0, 0, 0.004);
+    cr.rotation.z = -0.5;
+    cr.material = moonMat.clone();
+    cr.material.emissiveIntensity = 1.6;
+  } else if (cfg.faceMark === 'star') {
+    const st = addMesh(markPivot, new THREE.OctahedronGeometry(0.085, 0), moonMat, 0, 0, 0);
+    st.scale.set(0.6, 1, 0.25);
+  }
+
+  /* collar + moon clasp */
+  addMesh(rig, new THREE.TorusGeometry(0.235, 0.026, 6, 26), moonMat, 0, 0.95, 0).rotation.x = Math.PI / 2;
+  addMesh(rig, makeCrescentGeometry(0.06, 0.5, 0.2, 1.5), moonMat, 0, 0.95, 0.235);
+
+  /* ---------- petal skirt ---------- */
+  const petalGeo = makePetalGeometry(0.16, 0.55);
+  const petals = [];
+  addCyl(rig, 0.28, 0.19, 0.22, petalDeep, 0, 1.02, 0, 20);
+  [
+    { n: 10, y: 1.0, r: 0.14, tilt: -0.44, len: 1.0, mat: petalMat, off: 0 },
+    { n: 7, y: 1.06, r: 0.1, tilt: -0.24, len: 0.82, mat: petalDeep, off: 0.32 }
+  ].forEach((L, li) => {
+    for (let i = 0; i < L.n; i++) {
+      const pivot = new THREE.Group();
+      pivot.rotation.y = (i / L.n) * Math.PI * 2 + L.off;
+      rig.add(pivot);
+      const m = new THREE.Mesh(petalGeo, L.mat);
+      m.position.set(0, L.y, L.r);
+      m.rotation.x = L.tilt;
+      m.rotation.z = (i % 2 ? 1 : -1) * 0.05;
+      m.scale.setScalar(L.len);
+      m.castShadow = true;
+      pivot.add(m);
+      petals.push({ mesh: m, pivot, layer: li, phase: i * 0.7 });
+    }
+  });
+
+  /* ---------- ribbon tentacles ---------- */
+  const tentacles = [];
+  const tentMat = bodyMat.clone();
+  tentMat.opacity = 0.78;
+  const tentMat2 = petalMat.clone();
+  tentMat2.opacity = 0.72;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.31;
+    const near = Math.cos(a) > 0.1;
+    const rx = Math.cos(a), rz = Math.sin(a);
+    const rootR = 0.21;
+    const pts = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(rx * 0.12, -0.24, rz * 0.12),
+      new THREE.Vector3(rx * 0.06, -0.5, rz * 0.06),
+      new THREE.Vector3(rx * 0.16, -0.74, rz * 0.16),
+      new THREE.Vector3(rx * 0.1, -0.98, rz * 0.1)
+    ];
+    const group = new THREE.Group();
+    group.position.set(rx * rootR, 0.98, rz * rootR);
+    const tube = new THREE.Mesh(
+      ribbonGeometry(pts, { segments: 20, width: near ? 0.1 : 0.082, twist: i * 0.4 }),
+      near ? tentMat : tentMat2
+    );
+    tube.castShadow = true;
+    group.add(tube);
+    rig.add(group);
+    tentacles.push({ group, tube, phase: i * 0.6, speed: 1 + (i % 3) * 0.12 });
+  }
+
+  /* ---------- halo, aura, sparkles ---------- */
+  const haloMat = new THREE.MeshStandardMaterial({
+    color: 0xd9c8ff, emissive: 0xb9a0ff, emissiveIntensity: 1.5,
+    roughness: 0.25, transparent: true, opacity: 0.9
+  });
+  const halo = addMesh(rig, new THREE.TorusGeometry(0.5, 0.016, 8, 56), haloMat, 0, 1.78, -0.2);
+  halo.rotation.x = 1.32;
+
+  const auraMat = new THREE.SpriteMaterial({
+    map: spiritGlowTexture(), color: new THREE.Color(0x9fd8ff),
+    transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const aura = new THREE.Sprite(auraMat);
+  aura.position.set(0, 1.15, 0);
+  aura.scale.set(2.2, 2.5, 1);
+  rig.add(aura);
+
+  const stars = [];
+  const starGeo = new THREE.OctahedronGeometry(0.026, 0);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.8;
+    const st = addMesh(rig, starGeo, starMat, Math.cos(a) * 0.62, 0.55 + (i % 4) * 0.32, Math.sin(a) * 0.5);
+    st.scale.set(0.6, 1, 0.6);
+    stars.push(st);
+  }
+
+  /* ---------- animation ---------- */
+  let t = Math.random() * 10;
+  let emoteT = 0;
+
+  function setPose(dt, st) {
+    const anim = st.anim || 'idle';
+    const ease = (cur, tg, k) => lerp(cur, tg, clamp(dt * k, 0, 1));
+    let bob = 0.16 + Math.sin(t * 1.5) * 0.06;
+    let lean = 0, roll = 0, turnY = Math.sin(t * 0.6) * 0.14;
+    if (anim === 'walk') { bob += Math.abs(Math.sin(t * 5)) * 0.05; lean = 0.05; }
+    else if (anim === 'run') { bob += Math.abs(Math.sin(t * 8)) * 0.08; lean = 0.2; }
+    else if (anim === 'jump') { bob += 0.3; lean = -0.08; }
+    else if (anim === 'sit') { bob -= 0.3; }
+    else if (anim === 'dance') { roll = Math.sin(t * 4) * 0.2; turnY = Math.sin(t * 2) * 0.4; bob += Math.abs(Math.sin(t * 4)) * 0.06; }
+    else if (anim === 'wave') { roll = Math.sin(t * 6) * 0.12; }
+    else if (anim === 'interact') { lean = 0.09; }
+
+    rig.position.y = ease(rig.position.y, bob, 6);
+    rig.rotation.x = ease(rig.rotation.x, lean, 6);
+    rig.rotation.z = ease(rig.rotation.z, roll, 6);
+    head.rotation.y = ease(head.rotation.y, turnY, 5);
+    head.rotation.z = Math.sin(t * 1.2) * 0.035;
+
+    tentacles.forEach((tn, i) => {
+      tn.group.rotation.z = Math.sin(t * 1.5 * tn.speed + tn.phase) * 0.17;
+      tn.group.rotation.x = Math.cos(t * 1.2 * tn.speed + tn.phase) * 0.12;
+      tn.tube.rotation.y = Math.sin(t * 1.1 + tn.phase) * 0.2;
+    });
+    petals.forEach((pt) => {
+      pt.pivot.rotation.y += Math.sin(t * 1.6 + pt.phase) * 0.0016;
+      pt.mesh.rotation.z = (pt.layer % 2 ? -1 : 1) * 0.05 + Math.sin(t * 2.1 + pt.phase) * 0.05;
+    });
+
+    halo.rotation.z += dt * 0.35;
+    halo.position.y = 1.72 + Math.sin(t * 1.5 + 0.6) * 0.03;
+    auraMat.opacity = 0.3 + Math.sin(t * 1.6) * 0.06;
+    stars.forEach((s, i) => {
+      const k = 0.55 + Math.abs(Math.sin(t * 2.2 + i * 1.1)) * 0.75;
+      s.scale.setScalar(k);
+      s.scale.z = k * 0.7;
+      s.rotation.y += dt * 0.8;
+    });
+    bodyMat.emissiveIntensity = 0.55 + Math.sin(t * 1.4) * 0.12;
+    domeMat.emissiveIntensity = 0.5 + Math.sin(t * 1.4 + 1) * 0.12;
+    if (emoteT > 0) emoteT -= dt;
+  }
+
+  root.userData.type = 'spirit';
+  root.userData.height = 2.0;
+
+  return {
+    group: root,
+    config: cfg,
+    update(dt, state = {}) { t += dt; setPose(dt, state); },
+    setEmote() { emoteT = 1; },
+    dispose() { disposeObject(root); }
+  };
+}
+
+/* Flat ribbon tube built along a curve, tapering to the tip. */
+function ribbonGeometry(points, { segments = 18, width = 0.07, twist = 0 } = {}) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const frames = curve.computeFrenetFrames(segments, false);
+  const pos = [], nor = [], uvs = [], idx = [];
+  const RAD = 6;
+  for (let i = 0; i <= segments; i++) {
+    const u = i / segments;
+    const p = curve.getPointAt(u);
+    const w = width * (1 - u * 0.78);
+    const N = frames.normals[i], B = frames.binormals[i];
+    for (let j = 0; j <= RAD; j++) {
+      const v = (j / RAD) * Math.PI * 2 + twist * u;
+      const cx = Math.cos(v), cy = Math.sin(v) * 0.22;
+      const nx = N.x * cx + B.x * cy;
+      const ny = N.y * cx + B.y * cy;
+      const nz = N.z * cx + B.z * cy;
+      pos.push(p.x + nx * w, p.y + ny * w, p.z + nz * w);
+      nor.push(nx, ny, nz);
+      uvs.push(j / RAD, u);
+    }
+  }
+  for (let i = 0; i < segments; i++) {
+    for (let j = 0; j < RAD; j++) {
+      const a = i * (RAD + 1) + j;
+      const b = a + RAD + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  return geo;
 }
 
 /* Optional GLB avatar loading with a safe procedural fallback. */

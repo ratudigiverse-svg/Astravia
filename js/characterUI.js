@@ -1,10 +1,10 @@
 import {
   SPECIES, HAIR_STYLES, FACE_SHAPES, BODY_TYPES, EYE_SHAPES, EXPRESSIONS, BROW_STYLES,
   EAR_STYLES, TAIL_TYPES, defaultConfig, randomConfig, speciesPreset
-} from './character.js?v=34';
-import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=34';
-import { OUTFITS } from './store.js?v=34';
-import { ui } from './ui.js?v=34';
+} from './character.js?v=39';
+import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=39';
+import { OUTFITS } from './store.js?v=39';
+import { ui } from './ui.js?v=39';
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
@@ -114,7 +114,7 @@ export class CharacterStudio {
     p.innerHTML = '';
     const c = this.cfg;
     if (this.el.nameCard) this.el.nameCard.textContent = c.name || 'Explorer';
-    if (this.el.typeCard) this.el.typeCard.textContent = c.type === 'hybrid' ? 'Hybrid Astral · ' + (SPECIES[c.species]?.name || '') : 'Human';
+    if (this.el.typeCard) this.el.typeCard.textContent = c.type === 'spirit' ? 'Roh Bulan Astral' : c.type === 'hybrid' ? 'Hybrid Astral · ' + (SPECIES[c.species]?.name || '') : 'Human';
 
     /* category */
     p.appendChild(this.row('Kategori Karakter', [
@@ -123,11 +123,18 @@ export class CharacterStudio {
         const sp = c.species && SPECIES[c.species] ? c.species : 'lunara';
         this.cfg = { ...defaultConfig('hybrid', sp), name: c.name };
         this.refresh();
+      }),
+      this.chip('Roh Bulan', c.type === 'spirit', () => {
+        this.cfg = { ...defaultConfig('spirit'), name: c.name, accentColor: c.accentColor || 'Champagne Gold' };
+        this.refresh();
       })
     ]));
 
     if (c.type === 'human') this.renderHuman(p, c);
+    else if (c.type === 'spirit') this.renderSpirit(p, c);
     else this.renderHybrid(p, c);
+
+    if (c.type === 'spirit') { p.scrollTop = scroll; return; }
 
     p.appendChild(this.divider());
     /* outfit common */
@@ -147,7 +154,7 @@ export class CharacterStudio {
         this.chip('Topi', c.accessory === 'hat', () => { c.accessory = 'hat'; this.refresh(); }),
         this.chip('Kalung', c.accessory === 'jewelry', () => { c.accessory = 'jewelry'; this.refresh(); }, this.isLocked('acc', 'jewelry'))
       ]));
-    } else {
+    } else if (c.type === 'hybrid') {
       p.appendChild(this.row('Ornamen & Sayap', [
         this.chip('Sayap Kosmik', c.wings, () => { c.wings = !c.wings; this.refresh(); }, this.isLocked('hybrid', 'wings')),
         this.chip('Tanduk Kristal', c.horns > 0, () => { c.horns = c.horns > 0 ? 0 : 2; this.refresh(); }, this.isLocked('hybrid', 'horns_crystal')),
@@ -227,6 +234,26 @@ export class CharacterStudio {
       this.chip('Bulan', c.faceMark === 'moon', () => { c.faceMark = 'moon'; this.refresh(); })
     ]));
     p.appendChild(this.row('Bentuk Alis', BROW_STYLES.map((b) => this.chip(b.name, (c.browStyle || 'natural') === b.id, () => { c.browStyle = b.id; this.refresh(); }))));
+  }
+
+  renderSpirit(p, c) {
+    p.appendChild(this.row('Warna Tubuh', this.swatches(COSMIC_COLORS, c.furColor, (n) => { c.furColor = n; this.refresh(); })));
+    p.appendChild(this.row('Warna Kelopak', this.swatches(COSMIC_COLORS, c.bellyColor, (n) => { c.bellyColor = n; this.refresh(); })));
+    p.appendChild(this.row('Warna Bulan', this.swatches(COSMIC_COLORS, c.accentColor, (n) => { c.accentColor = n; this.refresh(); })));
+    p.appendChild(this.row('Ekspresi', [
+      this.chip('Tenang', (c.expression || 'calm') === 'calm', () => { c.expression = 'calm'; this.refresh(); }),
+      this.chip('Senyum', c.expression === 'smile', () => { c.expression = 'smile'; this.refresh(); }),
+      this.chip('Ceria', c.expression === 'happy', () => { c.expression = 'happy'; this.refresh(); })
+    ]));
+    p.appendChild(this.row('Tanda Kepala', [
+      this.chip('Bulan', (c.faceMark || 'moon') === 'moon', () => { c.faceMark = 'moon'; this.refresh(); }),
+      this.chip('Bintang', c.faceMark === 'star', () => { c.faceMark = 'star'; this.refresh(); }),
+      this.chip('Tanpa', c.faceMark === 'none', () => { c.faceMark = 'none'; this.refresh(); })
+    ]));
+    p.appendChild(this.row('Cahaya', [
+      this.chip('Aura', c.glow !== false, () => { c.glow = c.glow === false; this.refresh(); }),
+      this.chip('Kilau Bintang', c.pattern !== false, () => { c.pattern = c.pattern === false; this.refresh(); })
+    ]));
   }
 
   refresh() {

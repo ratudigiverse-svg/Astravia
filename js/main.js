@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS } from './world.js?v=34';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=34';
-import { Player } from './player.js?v=34';
-import { ui } from './ui.js?v=34';
-import { CharacterStudio } from './characterUI.js?v=34';
-import { createActivities, CAFE_MENU } from './activities.js?v=34';
-import * as store from './store.js?v=34';
-import { net } from './multiplayer.js?v=34';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=34';
+import { createWorld, LOC_META, SPOTS } from './world.js?v=39';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=39';
+import { Player } from './player.js?v=39';
+import { ui } from './ui.js?v=39';
+import { CharacterStudio } from './characterUI.js?v=39';
+import { createActivities, CAFE_MENU } from './activities.js?v=39';
+import * as store from './store.js?v=39';
+import { net } from './multiplayer.js?v=39';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=39';
 
 /* ============================================================
    ASTRAVIA — main
@@ -448,16 +448,17 @@ function openStudio() {
 function avatarPanel() {
   const c = state.character || {};
   const isHybrid = c.type === 'hybrid';
+  const isSpirit = c.type === 'spirit';
   const box = document.createElement('div');
   box.className = 'space-y-3';
   const card = document.createElement('div');
   card.className = 'glass rounded-xl p-4 flex items-center gap-4';
   card.innerHTML = `
-    <div class="text-4xl">${isHybrid ? '❦' : '◍'}</div>
+    <div class="text-4xl">${isSpirit ? '✦' : isHybrid ? '❦' : '◍'}</div>
     <div class="flex-1">
       <p class="text-[10px] tracking-[0.25em] uppercase text-[#cbb98a]">Avatar Card · ASTRAVIA</p>
       <p class="title-font text-xl">${escapeHtml(state.name || 'Explorer')}</p>
-      <p class="text-xs text-[#9aa0b8]">${isHybrid ? 'Hybrid Astral · ' + (SPECIES[c.species]?.name || '') : 'Human'} · ${c.outfit || 'casual'}</p>
+      <p class="text-xs text-[#9aa0b8]">${isSpirit ? 'Roh Bulan Astral' : isHybrid ? 'Hybrid Astral · ' + (SPECIES[c.species]?.name || '') : 'Human'} · ${c.outfit || 'casual'}</p>
     </div>
     <div class="text-right"><p class="text-[10px] text-[#cbb98a] uppercase tracking-[0.2em]">Koin</p><p class="gold text-lg">${state.coins}</p></div>`;
   box.appendChild(card);
