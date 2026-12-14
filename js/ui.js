@@ -1,5 +1,5 @@
 /* ASTRAVIA UI: HUD, dialogs, modals, toasts, touch controls */
-import { OUTFITS, CATALOG } from './store.js?v=44';
+import { OUTFITS, CATALOG } from './store.js?v=45';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -23,15 +23,19 @@ export const ui = {
        touch laptops all show them by width or coarse pointer */
     this.coarse = window.matchMedia('(pointer: coarse)').matches
       || (('ontouchstart' in window) && navigator.maxTouchPoints > 0)
-      || window.innerWidth < 768;
+      || window.innerWidth < 1024;
+    /* phones always count as touch: never trust a single early probe */
     document.body.classList.toggle('touch-ui', this.coarse);
     /* keep the rule if the device reports touch late or the window resizes */
     const retouch = () => {
       const c = window.matchMedia('(pointer: coarse)').matches
         || (('ontouchstart' in window) && navigator.maxTouchPoints > 0)
-        || window.innerWidth < 768;
+        || window.innerWidth < 1024;
       document.body.classList.toggle('touch-ui', c);
       if (c) this.coarse = true;
+      /* keep the goal text honest on touch screens */
+      const key = this.els.prompt?.querySelector('.key');
+      if (key) key.textContent = this.coarse ? '✦' : 'E';
     };
     window.addEventListener('resize', retouch);
     window.addEventListener('pointerdown', retouch, { passive: true });
@@ -51,6 +55,7 @@ export const ui = {
     if (!this.els.loading) return;
     this.els.loading.style.transition = 'opacity .8s ease';
     this.els.loading.style.opacity = '0';
+    this.els.loading.style.pointerEvents = 'none';
     setTimeout(() => this.els.loading && (this.els.loading.style.display = 'none'), 820);
   },
   fade(on) {
@@ -146,28 +151,36 @@ export const ui = {
     });
   },
 
-  /* touch joystick returns mutable input */
+  /* touch joystick returns mutable input.
+     Pointer Events are the standard every phone browser sends;
+     touch events are kept as a fallback for older browsers. */
   initJoystick(input) {
     const zone = this.els.stickZone;
     const knob = this.els.stickKnob;
     if (!zone || !knob) return;
     let active = false, id = null, cx = 0, cy = 0, r = 52;
+    const point = (e) => {
+      if (e.changedTouches?.length) return e.changedTouches[0];
+      return e;
+    };
     const start = (e) => {
+      const t = point(e);
+      if (!t) return;
       active = true;
       this.joyActive = true;
-      const t = e.changedTouches ? e.changedTouches[0] : e;
-      id = t.identifier ?? 'mouse';
+      id = t.pointerId ?? t.identifier ?? 'mouse';
+      try { zone.setPointerCapture?.(t.pointerId); } catch { /* mouse */ }
       const box = zone.getBoundingClientRect();
       cx = box.left + box.width / 2; cy = box.top + box.height / 2; r = box.width * 0.4;
       move(e);
     };
     const move = (e) => {
       if (!active) return;
-      let t = null;
-      if (e.changedTouches) {
-        for (const tt of e.changedTouches) if ((tt.identifier ?? 'mouse') === id) t = tt;
-        if (!t) return;
-      } else t = e;
+      let t = point(e);
+      if (!t) return;
+      if (e.changedTouches?.length > 1) {
+        t = [...e.changedTouches].find((x) => (x.identifier ?? 'mouse') === id) || t;
+      }
       let dx = t.clientX - cx, dy = t.clientY - cy;
       const len = Math.hypot(dx, dy);
       if (len > r) { dx = (dx / len) * r; dy = (dy / len) * r; }
@@ -182,6 +195,10 @@ export const ui = {
       input.x = 0; input.z = 0;
       knob.style.transform = 'translate(0,0)';
     };
+    zone.addEventListener('pointerdown', start, { passive: false });
+    zone.addEventListener('pointermove', move, { passive: false });
+    zone.addEventListener('pointerup', end, { passive: false });
+    zone.addEventListener('pointercancel', end, { passive: false });
     zone.addEventListener('touchstart', start, { passive: false });
     zone.addEventListener('touchmove', move, { passive: false });
     zone.addEventListener('touchend', end);
