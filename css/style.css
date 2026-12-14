@@ -95,6 +95,22 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 /* character creation scroll on desktop */
 @media(min-width:768px) and (min-height:700px){#ccPanel{max-height:calc(100vh - 150px)}}
 
+/* phones: small preview, much taller option panel so controls are not cut off */
+.cc-panel-wrap{position:relative;display:flex;flex-direction:column;min-height:0}
+@media (max-width:767px){
+  #ccPreview{flex:0 0 auto;height:min(32vh,300px);min-height:150px}
+  .cc-panel-wrap{flex:1 1 auto}
+  #ccPanel{flex:1 1 auto;min-height:0;max-height:none;padding-bottom:20px}
+  #ccPanel .sec-label{margin-top:10px}
+  #ccPanel .grid-opt{gap:6px;margin-top:5px}
+  #cc .cc-bottom{gap:6px;padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  #ccNameInput{padding-top:9px;padding-bottom:9px}
+  #ccCreate{padding-top:11px;padding-bottom:11px}
+  #ccPanel > div:first-child .sec-label{margin-top:2px}
+  .cc-panel-wrap::after{content:'';position:absolute;left:1px;right:1px;bottom:1px;height:46px;border-radius:0 0 16px 16px;background:linear-gradient(180deg,rgba(12,17,33,0),rgba(12,17,33,.92));pointer-events:none;transition:opacity .2s}
+  .cc-panel-wrap.at-end::after{opacity:0}
+}
+
 /* ---------- touch and mobile layout ---------- */
 #stickZone,#touchActions{display:none}
 body.touch-ui #stickZone{display:block}
@@ -114,8 +130,8 @@ body.touch-ui #touchActions{display:flex}
 .mini-card{padding-bottom:calc(1rem + env(safe-area-inset-bottom))}
 
 @media (pointer:coarse){
-  .chip{min-height:36px;padding-top:8px;padding-bottom:8px}
-  .swatch{width:34px;height:34px}
+  .chip{min-height:38px;padding-top:8px;padding-bottom:8px}
+  .swatch{width:36px;height:36px}
   .hud-btn{min-height:40px}
   .tp-btn{min-height:46px}
   .btn-soft{min-height:36px}
@@ -167,7 +183,7 @@ body.touch-ui #touchActions{display:flex}
 }
 
 @media (max-height:700px) and (max-width:767px){
-  #ccPanel{max-height:37vh}
+  #ccPreview{height:190px;min-height:140px}
   #cc .cc-bottom{padding-top:6px}
   .touch-btn{width:56px;height:56px}
   #stickZone{width:112px;height:112px;bottom:8.5rem}

@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS } from './world.js?v=41';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=41';
-import { Player } from './player.js?v=41';
-import { ui } from './ui.js?v=41';
-import { CharacterStudio } from './characterUI.js?v=41';
-import { createActivities, CAFE_MENU } from './activities.js?v=41';
-import * as store from './store.js?v=41';
-import { net } from './multiplayer.js?v=41';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=41';
+import { createWorld, LOC_META, SPOTS } from './world.js?v=42';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=42';
+import { Player } from './player.js?v=42';
+import { ui } from './ui.js?v=42';
+import { CharacterStudio } from './characterUI.js?v=42';
+import { createActivities, CAFE_MENU } from './activities.js?v=42';
+import * as store from './store.js?v=42';
+import { net } from './multiplayer.js?v=42';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=42';
 
 /* ============================================================
    ASTRAVIA — main
@@ -421,15 +421,22 @@ function framePreview() {
       charMid = (box.max.y + box.min.y) / 2;
     }
   }
-  const span = Math.max(110, stageH * (short ? 0.58 : compact ? 0.68 : 0.78));
+  /* leave room for the animation buttons that float over the stage */
+  const animBar = document.getElementById('ccAnimBar');
+  const barBottom = animBar ? animBar.getBoundingClientRect().bottom : top;
+  const padTop = Math.max(0, Math.min(stageH * 0.4, barBottom - top + 6));
+  const avail = Math.max(90, stageH - padTop);
+  const span = Math.max(60, avail * (short ? 0.58 : compact ? 0.68 : 0.78));
   const dist = (charH * H) / (2 * Math.tan((fov * Math.PI) / 360) * span);
   const worldHalf = dist * Math.tan((fov * Math.PI) / 360);
-  /* keep the middle of the body at the middle of the stage */
-  const centerCss = top + stageH * 0.56;
+  /* keep the middle of the body at the middle of the free stage area */
+  const centerCss = top + padTop + avail * 0.56;
   const ty = charMid - ((H / 2 - centerCss) / H) * (2 * worldHalf);
   const tx = ((W / 2 - (left + stageW / 2)) / W) * (2 * worldHalf * (W / H));
   previewCamera.position.set(tx, charMid + 0.25, dist);
   previewControls.target.set(tx, ty, 0);
+  /* a short stage needs a longer camera pull-back, so lift the zoom-out limit */
+  previewControls.maxDistance = Math.max(12, dist + 2);
   previewControls.update();
 }
 function openStudio() {
@@ -1045,6 +1052,15 @@ function loop(now) {
 }
 
 let resizeWidth = window.innerWidth;
+/* the studio stage changes size with the phone keyboard, the address bar and the option rows,
+   so reframe whenever the stage itself changes, not only when the window width changes */
+const ccStageEl = document.getElementById('ccPreview');
+if (ccStageEl && window.ResizeObserver) {
+  const ro = new ResizeObserver(() => {
+    if (mode === 'preview' && studio?.isOpen()) requestAnimationFrame(framePreview);
+  });
+  ro.observe(ccStageEl);
+}
 function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -1071,7 +1087,19 @@ window.__ASTRAVIA = {
   get world() { return world; },
   goto,
   finishCharacter,
-  openStudio
+  openStudio,
+  get preview() {
+    if (!previewChar) return null;
+    const box = new THREE.Box3().setFromObject(previewChar.group);
+    return {
+      cam: previewCamera.position.toArray(),
+      target: previewControls.target.toArray(),
+      fov: previewCamera.fov,
+      box: [box.min.y, box.max.y],
+      stage: document.getElementById('ccPreview')?.getBoundingClientRect().toJSON()
+    };
+  },
+  reframe: () => framePreview()
 };
 
 boot().catch((err) => {

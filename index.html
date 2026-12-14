@@ -6,7 +6,7 @@
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=41" />
+<link rel="stylesheet" href="css/style.css?v=42" />
 <script type="importmap">
 {
   "imports": {
@@ -49,9 +49,11 @@
         <button id="ccReset" class="chip">Reset</button>
       </div>
     </div>
-    <div class="flex-1 flex flex-col md:flex-row gap-2 md:gap-3 p-2 md:p-6 min-h-0">
+    <div class="cc-body flex-1 flex flex-col md:flex-row gap-2 md:gap-3 p-2 md:p-6 min-h-0">
       <!-- options -->
-      <div id="ccPanel" class="glass panel-scroll w-full md:w-[360px] lg:w-[420px] rounded-2xl p-3 md:p-4 overflow-y-auto order-2 md:order-1 max-h-[40vh] md:max-h-none"></div>
+      <div class="cc-panel-wrap w-full md:w-[360px] lg:w-[420px] order-2 md:order-1">
+        <div id="ccPanel" class="glass panel-scroll w-full rounded-2xl p-3 md:p-4 overflow-y-auto max-h-[40vh] md:max-h-none"></div>
+      </div>
       <!-- preview -->
       <div id="ccPreview" class="preview-stage flex-1 relative order-1 md:order-2 min-h-0">
         <div id="ccAnimBar" class="absolute top-1 left-0 right-0 z-10 flex gap-1.5 px-2 overflow-x-auto no-scrollbar justify-start md:top-2 md:justify-center md:flex-wrap">
@@ -183,6 +185,6 @@
 <div id="toastWrap" class="fixed top-20 md:top-24 left-1/2 -translate-x-1/2 z-[75] flex flex-col gap-2 items-center pointer-events-none"></div>
 <div id="emoteLayer" class="fixed inset-0 z-[45] pointer-events-none"></div>
 
-<script type="module" src="js/main.js?v=41"></script>
+<script type="module" src="js/main.js?v=42"></script>
 </body>
 </html>

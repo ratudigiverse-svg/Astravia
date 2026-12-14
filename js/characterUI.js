@@ -1,10 +1,10 @@
 import {
   SPECIES, HAIR_STYLES, FACE_SHAPES, BODY_TYPES, EYE_SHAPES, EXPRESSIONS, BROW_STYLES,
   EAR_STYLES, TAIL_TYPES, defaultConfig, randomConfig, speciesPreset
-} from './character.js?v=41';
-import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=41';
-import { OUTFITS } from './store.js?v=41';
-import { ui } from './ui.js?v=41';
+} from './character.js?v=42';
+import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=42';
+import { OUTFITS } from './store.js?v=42';
+import { ui } from './ui.js?v=42';
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
@@ -25,6 +25,13 @@ export class CharacterStudio {
       random: document.getElementById('ccRandom'),
       reset: document.getElementById('ccReset')
     };
+    this.panelWrap = this.el.panel ? this.el.panel.closest('.cc-panel-wrap') : null;
+    this.syncFade = () => {
+      if (!this.panelWrap || !this.el.panel) return;
+      const p = this.el.panel;
+      this.panelWrap.classList.toggle('at-end', p.scrollTop + p.clientHeight >= p.scrollHeight - 6);
+    };
+    this.el.panel?.addEventListener('scroll', this.syncFade, { passive: true });
     this.bind();
   }
 
@@ -134,7 +141,7 @@ export class CharacterStudio {
     else if (c.type === 'spirit') this.renderSpirit(p, c);
     else this.renderHybrid(p, c);
 
-    if (c.type === 'spirit') { p.scrollTop = scroll; return; }
+    if (c.type === 'spirit') { p.scrollTop = scroll; requestAnimationFrame(this.syncFade); return; }
 
     p.appendChild(this.divider());
     /* outfit common */
@@ -170,6 +177,7 @@ export class CharacterStudio {
     }
 
     p.scrollTop = scroll;
+    requestAnimationFrame(this.syncFade);
   }
 
   divider() { const d = document.createElement('div'); d.className = 'line'; return d; }
