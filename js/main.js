@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS } from './world.js?v=46';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=46';
-import { Player } from './player.js?v=46';
-import { ui } from './ui.js?v=46';
-import { CharacterStudio } from './characterUI.js?v=46';
-import { createActivities, CAFE_MENU } from './activities.js?v=46';
-import { createLibrary } from './library.js?v=46';
-import * as store from './store.js?v=46';
-import { net } from './multiplayer.js?v=46';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=46';
+import { createWorld, LOC_META, SPOTS } from './world.js?v=47';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=47';
+import { Player } from './player.js?v=47';
+import { ui } from './ui.js?v=47';
+import { CharacterStudio } from './characterUI.js?v=47';
+import { createActivities, CAFE_MENU } from './activities.js?v=47';
+import { createLibrary } from './library.js?v=47';
+import * as store from './store.js?v=47';
+import { net } from './multiplayer.js?v=47';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=47';
 
 /* ============================================================
    ASTRAVIA — main
@@ -736,14 +736,26 @@ function bindInput() {
     }
     input.run = !!(keys.ShiftLeft || keys.ShiftRight) || touchRun;
   };
-  const tick = () => { if (mode === 'game') applyKeys(); requestAnimationFrame(tick); };
+  const tick = () => {
+    if (mode === 'game') {
+      applyKeys();
+      if (jumpBufferedUntil > performance.now()) input.jump = true;
+    }
+    requestAnimationFrame(tick);
+  };
   tick();
 
   ui.initJoystick(input);
 
   /* run on the touch buttons must act on first contact, not on release:
      a finger lift can be lost when the joystick is held at the same time */
-  const jumpNow = () => { input.jump = true; };
+  /* a jump press stays alive for a few frames: on a slow phone the
+     next update may miss a one-frame flag, so buffer it briefly */
+  let jumpBufferedUntil = 0;
+  const jumpNow = () => {
+    input.jump = true;
+    jumpBufferedUntil = performance.now() + 450;
+  };
   const jumpBtn = $('#touchJump');
   jumpBtn?.addEventListener('pointerdown', jumpNow);
   jumpBtn?.addEventListener('touchstart', (e) => { e.preventDefault(); jumpNow(); }, { passive: false });

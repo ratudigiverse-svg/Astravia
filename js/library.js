@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=46';
-import { STORIES } from './activities.js?v=46';
+import { ui } from './ui.js?v=47';
+import { STORIES } from './activities.js?v=47';
 
 /* ============================================================
    ASTRAVIA library reading flow:

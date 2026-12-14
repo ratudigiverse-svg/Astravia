@@ -275,3 +275,13 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   #stickZone{bottom:9rem}
   #touchActions{bottom:9rem}
 }
+
+/* ---------- real-phone safety net: touch controls never depend on Tailwind ---------- */
+#hud{pointer-events:none}
+#stickZone{position:absolute;left:12px;bottom:10.5rem;width:128px;height:128px;z-index:45;pointer-events:auto;display:block}
+#touchActions{position:absolute;right:12px;bottom:10.5rem;z-index:45;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+#touchActions .touch-btn{position:relative;z-index:46}
+@media (max-width:767px) and (max-height:700px){
+  #stickZone{bottom:9rem;width:112px;height:112px}
+  #touchActions{bottom:9rem}
+}

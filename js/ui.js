@@ -1,5 +1,5 @@
 /* ASTRAVIA UI: HUD, dialogs, modals, toasts, touch controls */
-import { OUTFITS, CATALOG } from './store.js?v=46';
+import { OUTFITS, CATALOG } from './store.js?v=47';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -164,7 +164,9 @@ export const ui = {
       return e;
     };
     const start = (e) => {
+      /* ignore repeat starts from pointer+touch firing together */
       if (active) return;
+      if (e.isTrusted === false) return;
       const t = point(e);
       if (!t) return;
       active = true;
