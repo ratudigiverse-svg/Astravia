@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS } from './world.js?v=48';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=48';
-import { Player } from './player.js?v=48';
-import { ui } from './ui.js?v=48';
-import { CharacterStudio } from './characterUI.js?v=48';
-import { createActivities, CAFE_MENU } from './activities.js?v=48';
-import { createLibrary } from './library.js?v=48';
-import * as store from './store.js?v=48';
-import { net } from './multiplayer.js?v=48';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=48';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=49';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=49';
+import { Player } from './player.js?v=49';
+import { ui } from './ui.js?v=49';
+import { CharacterStudio } from './characterUI.js?v=49';
+import { createActivities, CAFE_MENU } from './activities.js?v=49';
+import { createLibrary } from './library.js?v=49';
+import * as store from './store.js?v=49';
+import { net } from './multiplayer.js?v=49';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=49';
 
 /* ============================================================
    ASTRAVIA — main
@@ -381,6 +381,7 @@ function handleAction(action) {
     else if (a === 'astrowalk') activities.openAstroWalk();
     else if (a === 'stories') activities.openStories();
     else if (a === 'bookshelf') library?.openPicker();
+    else if (a === 'youtube') openYouTube(YOUTUBE_VIDEO);
     else if (a === 'learn') activities.openLearning();
     else if (a === 'cafemenu') activities.openCafeMenu();
     else if (a === 'shop') activities.openShop();
@@ -714,6 +715,34 @@ function updateRemotes(dt) {
   });
 }
 
+/* ---------------- YouTube city screen ---------------- */
+function youtubeIdFrom(input) {
+  const v = String(input || '').trim();
+  if (!v) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+  const m = v.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+function openYouTube({ id, title } = YOUTUBE_VIDEO) {
+  const vid = youtubeIdFrom(id);
+  if (!vid) { ui.toast('Video YouTube belum diatur.'); return; }
+  const iframe = $('#ytFrame');
+  const box = $('#ytPlayer');
+  if (!iframe || !box) return;
+  $('#ytTitle').textContent = title || YOUTUBE_VIDEO.title || 'Layar Kota';
+  iframe.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1`;
+  box.classList.remove('hidden');
+  box.classList.add('flex');
+}
+function closeYouTube() {
+  const box = $('#ytPlayer');
+  const iframe = $('#ytFrame');
+  if (iframe) iframe.removeAttribute('src');
+  if (box) { box.classList.add('hidden'); box.classList.remove('flex'); }
+}
+document.getElementById('ytClose')?.addEventListener('click', closeYouTube);
+document.getElementById('ytPlayer')?.addEventListener('click', (e) => { if (e.target.id === 'ytPlayer') closeYouTube(); });
+
 /* ---------------- input ---------------- */
 function bindInput() {
   window.addEventListener('keydown', (e) => {
@@ -723,7 +752,7 @@ function bindInput() {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'Space' && !e.repeat) input.jump = true;
     if (e.code === 'KeyE' && !e.repeat) interact();
-    if (e.code === 'Escape') { ui.closeDialog(); ui.closeModal(); }
+    if (e.code === 'Escape') { ui.closeDialog(); ui.closeModal(); closeYouTube(); }
     if (e.code === 'KeyM' && !e.repeat) showMap();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -877,8 +906,9 @@ function pickObject(e) {
   const hits = ray.intersectObjects(objects, true);
   if (!hits.length) return;
   let o = hits[0].object;
-  while (o && !o.userData.wishId && !o.userData.story && !o.userData.bot && o.parent) o = o.parent;
+  while (o && !o.userData.wishId && !o.userData.story && !o.userData.bot && !o.userData.youtubeScreen && o.parent) o = o.parent;
   if (o?.userData?.wishId) { activities.readWish(o.userData.wishId); return; }
+  if (o?.userData?.youtubeScreen) { openYouTube(YOUTUBE_VIDEO); return; }
   if (o?.userData?.story) {
     const loc = o.userData.story;
     ui.dialog({
@@ -1192,6 +1222,9 @@ window.__ASTRAVIA = {
   get camera() { return camera; },
   get controls() { return controls; },
   get world() { return world; },
+  openYouTube,
+  closeYouTube,
+  get youtube() { return YOUTUBE_VIDEO; },
   goto,
   finishCharacter,
   openStudio,

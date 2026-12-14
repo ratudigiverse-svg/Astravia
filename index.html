@@ -6,7 +6,7 @@
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=49" />
+<link rel="stylesheet" href="css/style.css?v=50" />
 <script type="importmap">
 {
   "imports": {
@@ -226,10 +226,30 @@
   </div>
 </div>
 
+
+<!-- ============ YOUTUBE SCREEN PLAYER ============ -->
+<div id="ytPlayer" class="fixed inset-0 z-[72] hidden items-center justify-center p-2 md:p-6">
+  <div class="absolute inset-0" style="background:rgba(6,10,22,0.82);backdrop-filter:blur(4px)"></div>
+  <div class="glass-strong relative w-full max-w-5xl rounded-3xl p-3 md:p-5 pointer-events-auto">
+    <div class="flex items-center justify-between gap-2 mb-2 md:mb-3">
+      <div class="flex items-center gap-2 md:gap-3 min-w-0">
+        <div class="npcmark shrink-0">▶</div>
+        <div class="min-w-0">
+          <p id="ytTitle" class="title-font text-sm md:text-lg truncate">Layar Kota</p>
+          <p class="text-[9px] md:text-[10px] text-[#cbb98a] tracking-[0.2em] uppercase truncate">Video YouTube</p>
+        </div>
+      </div>
+      <button id="ytClose" class="chip shrink-0">✕ Tutup</button>
+    </div>
+    <div class="yt-frame"><iframe id="ytFrame" title="Video YouTube ASTRAVIA" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <p class="text-[11px] text-[#9aa0b8] mt-2 md:mt-3">Video diputar dari YouTube. Ganti link lewat pengaturan layar kota.</p>
+  </div>
+</div>
+
 <!-- toast -->
 <div id="toastWrap" class="fixed top-20 md:top-24 left-1/2 -translate-x-1/2 z-[75] flex flex-col gap-2 items-center pointer-events-none"></div>
 <div id="emoteLayer" class="fixed inset-0 z-[45] pointer-events-none"></div>
 
-<script type="module" src="js/main.js?v=48"></script>
+<script type="module" src="js/main.js?v=49"></script>
 </body>
 </html>

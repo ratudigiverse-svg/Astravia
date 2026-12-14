@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=48';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=49';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -23,6 +23,7 @@ export const SPOTS = {
     { id: 'enter_cafe', label: 'Masuk Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '☕', action: 'goto:cafe' },
     { id: 'enter_mall', label: 'Masuk Mini Mall', pos: [20, 0, -4], radius: 3.2, icon: '🛍', action: 'goto:mall' },
     { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 20], radius: 3.4, icon: '🌿', action: 'goto:outdoor' },
+    { id: 'city_video', label: '▶ Tonton Video di Layar Kota', pos: [0, 0, 0], radius: 5, icon: '▶', action: 'panel:youtube' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
     { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '⏱', action: 'goto:cafe' }
   ],
@@ -82,6 +83,12 @@ export const SPOTS = {
 };
 
 /* ---------------- helpers ---------------- */
+
+/* Layar Kota melayang: ganti id di bawah untuk mengganti video YouTube */
+export const YOUTUBE_VIDEO = {
+  id: 'aqz-KE-bpKQ',
+  title: 'ASTRAVIA — Video Kota'
+};
 const cache = new Map();
 function M(color, opts = {}) {
   const key = color + JSON.stringify(opts);
@@ -408,6 +415,9 @@ function buildCity(nebulaTex) {
   /* extra districts, market, hotel and observatory */
   addCityDistricts(g);
 
+  /* floating YouTube screen above the plaza */
+  addYoutubeScreen(g);
+
   /* beacon doors markers */
   addDoorMarker(g, 'library', 0, -15.2);
   addDoorMarker(g, 'cafe', -20, -4);
@@ -553,6 +563,52 @@ function addCityDistricts(g) {
     }
   }
 }
+
+
+function addYoutubeScreen(parent) {
+  const grp = new THREE.Group(); grp.position.set(0, 12.5, 0); grp.rotation.x = 0.2; grp.userData.noMerge = true;
+  grp.userData.youtubeScreen = true;
+  parent.add(grp);
+  const tex = (() => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 576;
+    const ctx = c.getContext('2d');
+    const grd = ctx.createLinearGradient(0, 0, 0, 576);
+    grd.addColorStop(0, '#232a52'); grd.addColorStop(0.55, '#141c38'); grd.addColorStop(1, '#0d1428');
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, 1024, 576);
+    for (let i = 0; i < 130; i++) { ctx.fillStyle = `rgba(255,255,255,${Math.random()*0.85})`; ctx.fillRect(Math.random()*1024, Math.random()*576, 2, 2); }
+    ctx.fillStyle = 'rgba(232,196,106,0.16)'; ctx.beginPath(); ctx.arc(820,140,120,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#e8c46a'; ctx.beginPath(); ctx.arc(820,140,36,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0d1428'; ctx.font='600 34px system-ui, sans-serif'; ctx.textAlign='center'; ctx.fillText('✦',820,152);
+    ctx.fillStyle = '#f7f1e4'; ctx.textAlign='left'; ctx.font='600 72px Georgia, serif'; ctx.fillText('ASTRAVIA',64,170);
+    ctx.fillStyle = '#e8c46a'; ctx.font='34px system-ui, sans-serif'; ctx.fillText('Layar Kota',64,230);
+    ctx.fillStyle = 'rgba(247,241,228,0.85)'; ctx.font='28px system-ui, sans-serif'; ctx.fillText('Tekan ▶ untuk menonton video',64,430);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  box(grp, 18.4, 10.6, 0.7, 0x0d1428, 0, 0, -0.15, { roughness: 0.35, metalness: 0.4 });
+  const faceMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+  plane(grp, 17.6, 9.9, faceMat, 0, 0, 0.22);
+  const back = plane(grp, 17.6, 9.9, faceMat, 0, 0, -0.52); back.rotation.y = Math.PI;
+  const playTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const ctx = c.getContext('2d'); ctx.clearRect(0,0,256,256);
+    ctx.fillStyle='rgba(255,255,255,0.97)'; ctx.beginPath(); ctx.arc(128,128,88,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ff0033'; ctx.beginPath(); ctx.moveTo(102,86); ctx.lineTo(102,170); ctx.lineTo(176,128); ctx.closePath(); ctx.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const playMat = new THREE.MeshBasicMaterial({ map: playTex, transparent: true, depthWrite: false });
+  const playFront = plane(grp, 3.6, 3.6, playMat, 0, 0, 0.3);
+  const playBack = plane(grp, 3.6, 3.6, playMat, 0, 0, -0.6); playBack.rotation.y = Math.PI;
+  goldTrim(grp, 18.8, 0.35, 0.5, 0, 5.45, 0);
+  goldTrim(grp, 18.8, 0.35, 0.5, 0, -5.45, 0);
+  goldTrim(grp, 0.35, 11.1, 0.5, -9.35, 0, 0);
+  goldTrim(grp, 0.35, 11.1, 0.5, 9.35, 0, 0);
+  [-6,0,6].forEach((x)=> cyl(grp,0.09,0.09,3.2,P.gold,x,-6.9,0,6,{metalness:0.8}));
+  const glow = halo(grp, 0x9d86dd, 22, 0, 0, -1.2, 0.22); glow.userData.noMerge = true;
+  grp.userData.play = [playFront, playBack]; grp.userData.glow = glow;
+  parent.userData.youtubeScreen = grp;
+  return grp;
+}
+
 
 function addDoorMarker(parent, id, x, z) {
   const grp = new THREE.Group(); grp.position.set(x, 0, z); parent.add(grp);
@@ -1304,6 +1360,15 @@ export function createWorld(scene) {
     const cityCrystals = locations.city.userData.crystals || [];
     cityCrystals.forEach((c, i) => { c.rotation.y += dt * 0.5; c.position.y = 6 + Math.sin(t * 0.6 + c.userData.float) * 0.5; });
     (locations.city.userData.markers || []).forEach((mk) => { if (mk.userData.spin) mk.userData.spin.rotation.z += dt * 0.4; });
+
+    /* YouTube screen: gentle bob, play button pulse */
+    const yt = locations.city.userData.youtubeScreen;
+    if (yt) {
+      yt.position.y = 12.5 + Math.sin(t * 0.55) * 0.45;
+      const s = 1 + Math.sin(t * 2.2) * 0.07;
+      (yt.userData.play || []).forEach((p) => p.scale.set(s, s, 1));
+      if (yt.userData.glow) yt.userData.glow.material.opacity = 0.19 + Math.sin(t * 1.1) * 0.05;
+    }
 
     /* library */
     const lib = locations.library.userData;
