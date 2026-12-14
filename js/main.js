@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS } from './world.js?v=45';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=45';
-import { Player } from './player.js?v=45';
-import { ui } from './ui.js?v=45';
-import { CharacterStudio } from './characterUI.js?v=45';
-import { createActivities, CAFE_MENU } from './activities.js?v=45';
-import { createLibrary } from './library.js?v=45';
-import * as store from './store.js?v=45';
-import { net } from './multiplayer.js?v=45';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=45';
+import { createWorld, LOC_META, SPOTS } from './world.js?v=46';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=46';
+import { Player } from './player.js?v=46';
+import { ui } from './ui.js?v=46';
+import { CharacterStudio } from './characterUI.js?v=46';
+import { createActivities, CAFE_MENU } from './activities.js?v=46';
+import { createLibrary } from './library.js?v=46';
+import * as store from './store.js?v=46';
+import { net } from './multiplayer.js?v=46';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=46';
 
 /* ============================================================
    ASTRAVIA — main
@@ -728,36 +728,110 @@ function bindInput() {
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   const applyKeys = () => {
-    /* the touch joystick owns the input while it is held */
-    if (ui.joyActive) return;
-    input.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-    input.z = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    /* the touch joystick owns the move axes while it is held,
+       but the run toggle and a queued jump must always survive */
+    if (!ui.joyActive) {
+      input.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+      input.z = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    }
     input.run = !!(keys.ShiftLeft || keys.ShiftRight) || touchRun;
   };
   const tick = () => { if (mode === 'game') applyKeys(); requestAnimationFrame(tick); };
   tick();
 
   ui.initJoystick(input);
-  $('#touchAction')?.addEventListener('click', interact);
-  $('#touchJump')?.addEventListener('click', () => { input.jump = true; });
-  $('#touchJump')?.addEventListener('touchstart', (e) => { e.preventDefault(); input.jump = true; }, { passive: false });
-  const runBtn = $('#touchRun');
-  runBtn?.addEventListener('click', () => {
+
+  /* run on the touch buttons must act on first contact, not on release:
+     a finger lift can be lost when the joystick is held at the same time */
+  const jumpNow = () => { input.jump = true; };
+  const jumpBtn = $('#touchJump');
+  jumpBtn?.addEventListener('pointerdown', jumpNow);
+  jumpBtn?.addEventListener('touchstart', (e) => { e.preventDefault(); jumpNow(); }, { passive: false });
+  jumpBtn?.addEventListener('click', jumpNow);
+
+  const doRunToggle = () => {
     if (player?.exhausted) { ui.toast('Stamina habis. Berhenti sebentar untuk mengisi ulang.'); return; }
     touchRun = !touchRun;
-    runBtn.classList.toggle('on', touchRun);
+    $('#touchRun')?.classList.toggle('on', touchRun);
+    if (touchRun && ui.joyActive) input.run = true;
+  };
+  const runBtn = $('#touchRun');
+  /* one toggle per physical press: pointerdown and touchstart both fire
+     for the same finger, so only the first event of a press counts */
+  let runPressAt = 0;
+  const runOnce = (e) => {
+    const now = performance.now();
+    if (now - runPressAt < 800) return;
+    runPressAt = now;
+    if (runBtn) runBtn.__tapAt = now;
+    doRunToggle();
+    e.preventDefault();
+  };
+  runBtn?.addEventListener('pointerdown', runOnce);
+  runBtn?.addEventListener('touchstart', runOnce, { passive: false });
+  runBtn?.addEventListener('mousedown', runOnce);
+
+  const doInteract = () => interact();
+  const actBtn = $('#touchAction');
+  let actPressAt = 0;
+  const actOnce = (e) => {
+    const now = performance.now();
+    if (now - actPressAt < 800) return;
+    actPressAt = now;
+    if (actBtn) actBtn.__tapAt = now;
+    doInteract();
+    e.preventDefault();
+  };
+  actBtn?.addEventListener('pointerdown', actOnce);
+  actBtn?.addEventListener('touchstart', actOnce, { passive: false });
+  actBtn?.addEventListener('mousedown', actOnce);
+
+  /* the press handlers already ran: remember the moment so the later
+     click is ignored, and a short 500ms window still blocks doubles */
+  const markPress = (el) => { if (el) el.__tapAt = performance.now(); };
+  [actBtn, runBtn, jumpBtn].forEach((el) => {
+    el?.addEventListener('pointerdown', () => markPress(el));
+    el?.addEventListener('touchstart', () => markPress(el), { passive: true });
   });
 
+  /* let a raised finger still count, but never twice for one tap */
+  const tapOnce = (el, fn) => {
+    if (!el) return;
+    el.addEventListener('click', (e) => {
+      if (performance.now() - (el.__tapAt || 0) < 500) return;
+      el.__tapAt = performance.now();
+      fn(e);
+    });
+  };
+  /* Aksi acts on press only; a trailing click must not fire it twice. */
+  /* Run toggles on press only; a trailing click must not toggle it back. */
+  tapOnce(jumpBtn, jumpNow);
+
   document.querySelectorAll('.hud-btn').forEach((b) => {
-    b.addEventListener('click', () => {
+    const fire = () => {
+      if (performance.now() - (b.__tapAt || 0) < 500) return;
+      b.__tapAt = performance.now();
       const p = b.dataset.panel;
       if (p === 'avatar') avatarPanel();
       else if (p === 'inventory') inventoryPanel();
       else if (p === 'emote') emotePanel();
       else if (p === 'mabar') multiplayerPanel();
       else if (p === 'help') helpPanel();
-    });
+    };
+    b.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; e.preventDefault(); fire(); });
+    b.addEventListener('click', fire);
   });
+  /* the Aksi button must also react when the finger is already moving fast */
+  const promptEl = $('#prompt');
+  let promptPressAt = 0;
+  promptEl?.addEventListener('pointerdown', (e) => {
+    const now = performance.now();
+    if (now - promptPressAt < 800) return;
+    promptPressAt = now;
+    e.preventDefault();
+    interact();
+  });
+  promptEl?.addEventListener('click', () => interact());
 
   /* click to interact with 3D objects */
   let downX = 0, downY = 0, downT = 0;

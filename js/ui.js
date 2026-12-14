@@ -1,5 +1,5 @@
 /* ASTRAVIA UI: HUD, dialogs, modals, toasts, touch controls */
-import { OUTFITS, CATALOG } from './store.js?v=45';
+import { OUTFITS, CATALOG } from './store.js?v=46';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -164,6 +164,7 @@ export const ui = {
       return e;
     };
     const start = (e) => {
+      if (active) return;
       const t = point(e);
       if (!t) return;
       active = true;
@@ -186,7 +187,7 @@ export const ui = {
       if (len > r) { dx = (dx / len) * r; dy = (dy / len) * r; }
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
       input.x = dx / r; input.z = -dy / r;
-      input.jump = false;
+      /* never cancel a jump queued by another finger */
       e.preventDefault();
     };
     const end = (e) => {
