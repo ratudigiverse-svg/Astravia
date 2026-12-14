@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS } from './world.js?v=47';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=47';
-import { Player } from './player.js?v=47';
-import { ui } from './ui.js?v=47';
-import { CharacterStudio } from './characterUI.js?v=47';
-import { createActivities, CAFE_MENU } from './activities.js?v=47';
-import { createLibrary } from './library.js?v=47';
-import * as store from './store.js?v=47';
-import { net } from './multiplayer.js?v=47';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=47';
+import { createWorld, LOC_META, SPOTS } from './world.js?v=48';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=48';
+import { Player } from './player.js?v=48';
+import { ui } from './ui.js?v=48';
+import { CharacterStudio } from './characterUI.js?v=48';
+import { createActivities, CAFE_MENU } from './activities.js?v=48';
+import { createLibrary } from './library.js?v=48';
+import * as store from './store.js?v=48';
+import { net } from './multiplayer.js?v=48';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=48';
 
 /* ============================================================
    ASTRAVIA — main
@@ -736,6 +736,7 @@ function bindInput() {
     }
     input.run = !!(keys.ShiftLeft || keys.ShiftRight) || touchRun;
   };
+  let jumpBufferedUntil = 0;
   const tick = () => {
     if (mode === 'game') {
       applyKeys();
@@ -751,7 +752,6 @@ function bindInput() {
      a finger lift can be lost when the joystick is held at the same time */
   /* a jump press stays alive for a few frames: on a slow phone the
      next update may miss a one-frame flag, so buffer it briefly */
-  let jumpBufferedUntil = 0;
   const jumpNow = () => {
     input.jump = true;
     jumpBufferedUntil = performance.now() + 450;
@@ -773,7 +773,7 @@ function bindInput() {
   let runPressAt = 0;
   const runOnce = (e) => {
     const now = performance.now();
-    if (now - runPressAt < 800) return;
+    if (now - runPressAt < 350) return;
     runPressAt = now;
     if (runBtn) runBtn.__tapAt = now;
     doRunToggle();
@@ -788,7 +788,7 @@ function bindInput() {
   let actPressAt = 0;
   const actOnce = (e) => {
     const now = performance.now();
-    if (now - actPressAt < 800) return;
+    if (now - actPressAt < 350) return;
     actPressAt = now;
     if (actBtn) actBtn.__tapAt = now;
     doInteract();
@@ -810,7 +810,7 @@ function bindInput() {
   const tapOnce = (el, fn) => {
     if (!el) return;
     el.addEventListener('click', (e) => {
-      if (performance.now() - (el.__tapAt || 0) < 500) return;
+      if (performance.now() - (el.__tapAt || 0) < 300) return;
       el.__tapAt = performance.now();
       fn(e);
     });
@@ -821,7 +821,7 @@ function bindInput() {
 
   document.querySelectorAll('.hud-btn').forEach((b) => {
     const fire = () => {
-      if (performance.now() - (b.__tapAt || 0) < 500) return;
+      if (performance.now() - (b.__tapAt || 0) < 300) return;
       b.__tapAt = performance.now();
       const p = b.dataset.panel;
       if (p === 'avatar') avatarPanel();
@@ -838,7 +838,7 @@ function bindInput() {
   let promptPressAt = 0;
   promptEl?.addEventListener('pointerdown', (e) => {
     const now = performance.now();
-    if (now - promptPressAt < 800) return;
+    if (now - promptPressAt < 350) return;
     promptPressAt = now;
     e.preventDefault();
     interact();
