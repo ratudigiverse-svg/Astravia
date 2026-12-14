@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=49';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=49';
-import { Player } from './player.js?v=49';
-import { ui } from './ui.js?v=49';
-import { CharacterStudio } from './characterUI.js?v=49';
-import { createActivities, CAFE_MENU } from './activities.js?v=49';
-import { createLibrary } from './library.js?v=49';
-import * as store from './store.js?v=49';
-import { net } from './multiplayer.js?v=49';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=49';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=50';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=50';
+import { Player } from './player.js?v=50';
+import { ui } from './ui.js?v=50';
+import { CharacterStudio } from './characterUI.js?v=50';
+import { createActivities, CAFE_MENU } from './activities.js?v=50';
+import { createLibrary } from './library.js?v=50';
+import * as store from './store.js?v=50';
+import { net } from './multiplayer.js?v=50';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=50';
 
 /* ============================================================
    ASTRAVIA — main
@@ -366,6 +366,13 @@ function updateProximity() {
 }
 function interact() {
   if (ui.isModalOpen() || ui.isDialogOpen() || transitioning) return;
+  /* Aksi closes the floating video panel first when it is open, so the
+     player can never feel trapped by the video. Walking away stays free. */
+  const ytBox = $('#ytPlayer');
+  if (ytBox && !ytBox.classList.contains('hidden') && !ytBox.classList.contains('mini')) {
+    closeYouTube();
+    return;
+  }
   if (player.animName === 'sit') { player.stop(); }
   player.play('interact', 1.1);
   if (!nearestSpot) { ui.toast('Dekati titik interaktif untuk beraksi.'); return; }
@@ -715,7 +722,54 @@ function updateRemotes(dt) {
   });
 }
 
-/* ---------------- YouTube city screen ---------------- */
+/* ---------------- YouTube city screen: floating dock player, owner-only link ----------------
+   The player is a small floating panel (never full-screen), so the user
+   can keep walking, rotate the camera and keep using the touch buttons
+   while the video keeps playing. It is driven by the YouTube IFrame API
+   so play / pause / stop keep working even after shrinking the panel.
+
+   Owner rule: the link can only be changed after entering the owner PIN.
+   The PIN is created on this device the first time the owner panel is
+   opened, stored hashed in localStorage, and never changed by anyone else.
+   To reset a forgotten PIN, ask for a code change (OWNER_PIN_RESET in
+   world.js) — that is the only way back, by design. */
+const YT_OWNER_KEY = 'astravia.youtube.owner.v1';
+const YT_CURRENT_KEY = 'astravia.youtube.current.v1';
+let ytPlayerApi = null;
+let ytApiPromise = null;
+let ytCurrent = null;
+let ytPlaying = false;
+let ytOwnerUnlocked = false;
+
+function ytStoredOwner() {
+  try { return JSON.parse(localStorage.getItem(YT_OWNER_KEY) || 'null'); } catch { return null; }
+}
+function ytSaveOwner(data) {
+  try { localStorage.setItem(YT_OWNER_KEY, JSON.stringify(data)); } catch { /* private mode */ }
+}
+async function ytHashPin(pin) {
+  const data = new TextEncoder().encode('astravia-yt-owner:' + String(pin || ''));
+  if (window.crypto?.subtle) {
+    const digest = await window.crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 2166136261;
+  for (const byte of data) { h ^= byte; h = Math.imul(h, 16777619); }
+  return 'fnv' + (h >>> 0).toString(16);
+}
+function ytGetCurrent() {
+  if (ytCurrent) return ytCurrent;
+  try {
+    const saved = JSON.parse(localStorage.getItem(YT_CURRENT_KEY) || 'null');
+    if (saved && youtubeIdFrom(saved.id)) { ytCurrent = saved; return ytCurrent; }
+  } catch { /* ignore */ }
+  ytCurrent = { id: YOUTUBE_VIDEO.id, title: YOUTUBE_VIDEO.title || 'Layar Kota' };
+  return ytCurrent;
+}
+function ytSetCurrent(next) {
+  ytCurrent = next;
+  try { localStorage.setItem(YT_CURRENT_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+}
 function youtubeIdFrom(input) {
   const v = String(input || '').trim();
   if (!v) return null;
@@ -723,25 +777,212 @@ function youtubeIdFrom(input) {
   const m = v.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   return m ? m[1] : null;
 }
-function openYouTube({ id, title } = YOUTUBE_VIDEO) {
-  const vid = youtubeIdFrom(id);
+function ytSetState(text) {
+  const el = $('#ytState');
+  if (el) el.textContent = text;
+}
+function ytUpdatePlayButton() {
+  const btn = $('#ytPlayPause');
+  if (btn) btn.textContent = ytPlaying ? '⏸ Jeda' : '▶ Putar / Lanjut';
+}
+function ytEnsureApi() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (ytApiPromise) return ytApiPromise;
+  ytApiPromise = new Promise((resolve) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { try { prev?.(); } catch { /* ignore */ } resolve(window.YT); };
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.async = true;
+    document.head.appendChild(tag);
+  });
+  return ytApiPromise;
+}
+async function ytCreatePlayer(vid, title) {
+  const host = $('#ytApi');
+  if (!host) return null;
+  host.innerHTML = '';
+  const holder = document.createElement('div');
+  holder.id = 'ytApiFrame';
+  host.appendChild(holder);
+  await ytEnsureApi().catch(() => null);
+  if (!window.YT?.Player) return null;
+  return new Promise((resolve) => {
+    const api = new window.YT.Player('ytApiFrame', {
+      width: '100%',
+      height: '100%',
+      videoId: vid,
+      playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1, origin: window.location.origin },
+      events: {
+        onReady: (e) => { ytPlaying = true; ytSetState('terputar'); ytUpdatePlayButton(); resolve(e.target); },
+        onStateChange: (e) => {
+          const s = window.YT?.PlayerState || {};
+          if (e.data === s.PLAYING) { ytPlaying = true; ytSetState('terputar'); }
+          else if (e.data === s.PAUSED) { ytPlaying = false; ytSetState('dijeda'); }
+          else if (e.data === s.ENDED) { ytPlaying = false; ytSetState('selesai'); }
+          else if (e.data === s.BUFFERING) { ytSetState('memuat…'); }
+          ytUpdatePlayButton();
+        },
+        onError: () => { ytPlaying = false; ytSetState('tidak bisa diputar'); ytUpdatePlayButton(); }
+      }
+    });
+    setTimeout(() => resolve(api), 4000);
+  });
+}
+async function openYouTube(arg) {
+  const cur = ytGetCurrent();
+  const want = arg && youtubeIdFrom(arg.id) ? arg : cur;
+  const vid = youtubeIdFrom(want.id);
   if (!vid) { ui.toast('Video YouTube belum diatur.'); return; }
-  const iframe = $('#ytFrame');
   const box = $('#ytPlayer');
-  if (!iframe || !box) return;
-  $('#ytTitle').textContent = title || YOUTUBE_VIDEO.title || 'Layar Kota';
-  iframe.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1`;
+  if (!box) return;
+  $('#ytTitle').textContent = want.title || cur.title || YOUTUBE_VIDEO.title || 'Layar Kota';
   box.classList.remove('hidden');
   box.classList.add('flex');
+  box.classList.remove('mini');
+  const miniBtn = $('#ytMiniBtn');
+  if (miniBtn) miniBtn.textContent = '⤓ Kecilkan';
+  ytSetState('memuat…');
+  try {
+    if (ytPlayerApi && ytPlayerApi.getVideoData?.().video_id === vid) {
+      ytPlayerApi.playVideo?.();
+    } else {
+      ytPlayerApi = await ytCreatePlayer(vid, want.title);
+      if (!ytPlayerApi) {
+        // API blocked (offline / ad-block): fall back to a plain embed iframe
+        const host = $('#ytApi');
+        host.innerHTML = `<iframe title="Video YouTube ASTRAVIA" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1"></iframe>`;
+        ytPlayerApi = null;
+        ytPlaying = true;
+        ytSetState('terputar');
+        ytUpdatePlayButton();
+      }
+    }
+  } catch { ytSetState('memuat…'); }
+  ytUpdatePlayButton();
 }
 function closeYouTube() {
+  try { ytPlayerApi?.stopVideo?.(); } catch { /* ignore */ }
+  try { ytPlayerApi?.destroy?.(); } catch { /* ignore */ }
+  ytPlayerApi = null;
+  ytPlaying = false;
+  const host = $('#ytApi');
+  if (host) host.innerHTML = '';
   const box = $('#ytPlayer');
-  const iframe = $('#ytFrame');
-  if (iframe) iframe.removeAttribute('src');
-  if (box) { box.classList.add('hidden'); box.classList.remove('flex'); }
+  if (box) { box.classList.add('hidden'); box.classList.remove('flex'); box.classList.remove('mini'); }
+  const miniBtn = $('#ytMiniBtn');
+  if (miniBtn) miniBtn.textContent = '⤓ Kecilkan';
+  ytSetState('siap');
+  ytUpdatePlayButton();
 }
-document.getElementById('ytClose')?.addEventListener('click', closeYouTube);
-document.getElementById('ytPlayer')?.addEventListener('click', (e) => { if (e.target.id === 'ytPlayer') closeYouTube(); });
+function ytTogglePlayPause() {
+  if (ytPlayerApi) {
+    if (ytPlaying) { ytPlayerApi.pauseVideo?.(); }
+    else { ytPlayerApi.playVideo?.(); }
+    ytUpdatePlayButton();
+    return;
+  }
+  // fallback iframe: reopen at the current video (best effort)
+  openYouTube(ytGetCurrent());
+}
+function ytRefreshOwnerPanel() {
+  const stored = ytStoredOwner();
+  const hasPin = !!stored?.hash;
+  const pinLabel = $('#ytPinLabel');
+  const pinConfirmLabel = $('#ytPinConfirmLabel');
+  const pinConfirm = $('#ytPinConfirm');
+  const note = $('#ytOwnerNote');
+  const link = $('#ytLinkInput');
+  const title = $('#ytVideoTitle');
+  if (pinLabel) pinLabel.textContent = hasPin ? 'PIN pemilik (masuk untuk mengedit)' : 'Buat PIN pemilik baru';
+  if (pinConfirmLabel) pinConfirmLabel.style.display = hasPin ? 'none' : '';
+  if (pinConfirm) pinConfirm.style.display = hasPin ? 'none' : '';
+  if (note) note.textContent = hasPin
+    ? 'Masukkan PIN pemilik yang benar untuk membuka link. Tanpa PIN yang benar, link tidak bisa diganti.'
+    : 'Belum ada PIN pemilik di perangkat ini. Buat PIN sekarang — hanya yang tahu PIN ini yang bisa mengganti video di perangkat ini.';
+  const unlock = ytOwnerUnlocked && hasPin;
+  if (link) link.disabled = !unlock;
+  if (title) title.disabled = !unlock;
+  if (link && !link.value) { const c = ytGetCurrent(); link.value = `https://www.youtube.com/watch?v=${c.id}`; }
+  if (title && !title.value) title.value = ytGetCurrent().title || '';
+}
+async function ytHandleOwnerSave() {
+  const stored = ytStoredOwner();
+  const pin = ($('#ytPinInput')?.value || '').trim();
+  const confirmPin = ($('#ytPinConfirm')?.value || '').trim();
+  const link = ($('#ytLinkInput')?.value || '').trim();
+  const title = ($('#ytVideoTitle')?.value || '').trim() || 'ASTRAVIA — Video Kota';
+  const note = $('#ytOwnerNote');
+  const say = (t) => { if (note) note.textContent = t; };
+  if (!stored?.hash) {
+    if (pin.length < 4) { say('Buat PIN minimal 4 karakter dulu.'); ui.toast('Buat PIN minimal 4 karakter.'); return; }
+    if (pin !== confirmPin) { say('PIN dan ulangi PIN harus sama.'); ui.toast('Ulangi PIN harus sama.'); return; }
+    const hash = await ytHashPin(pin);
+    ytSaveOwner({ hash, createdAt: Date.now() });
+    ytOwnerUnlocked = true;
+    say('PIN pemilik dibuat. Link sekarang bisa diganti di perangkat ini.');
+  } else {
+    if (!pin) { say('Masukkan PIN pemilik dulu.'); return; }
+    const hash = await ytHashPin(pin);
+    if (hash !== stored.hash) {
+      ytOwnerUnlocked = false;
+      ytRefreshOwnerPanel();
+      say('PIN salah. Link tidak diganti.');
+      ui.toast('PIN salah. Link tidak diganti.');
+      return;
+    }
+    ytOwnerUnlocked = true;
+  }
+  const vid = youtubeIdFrom(link);
+  if (!vid) { say('Link YouTube tidak valid. Tempel link youtube.com atau youtu.be yang benar.'); ui.toast('Link YouTube tidak valid.'); return; }
+  const next = { id: vid, title };
+  ytSetCurrent(next);
+  ytRefreshOwnerPanel();
+  ui.toast('Video layar kota diganti.');
+  closeYouTube();
+  openYouTube(next);
+}
+function ytBindControls() {
+  const closeBtn = $('#ytClose');
+  closeBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); closeYouTube(); });
+  closeBtn?.addEventListener('click', closeYouTube);
+  const playBtn = $('#ytPlayPause');
+  playBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ytTogglePlayPause(); });
+  playBtn?.addEventListener('click', ytTogglePlayPause);
+  const miniBtn = $('#ytMiniBtn');
+  const toggleMini = (e) => {
+    e?.preventDefault?.(); e?.stopPropagation?.();
+    const box = $('#ytPlayer');
+    if (!box) return;
+    const mini = box.classList.toggle('mini');
+    if (miniBtn) miniBtn.textContent = mini ? '⤒ Perbesar' : '⤓ Kecilkan';
+  };
+  miniBtn?.addEventListener('pointerdown', toggleMini);
+  miniBtn?.addEventListener('click', toggleMini);
+  const ownerBtn = $('#ytOwnerBtn');
+  const toggleOwner = (e) => {
+    e?.preventDefault?.(); e?.stopPropagation?.();
+    const panel = $('#ytOwnerPanel');
+    if (!panel) return;
+    const show = panel.classList.toggle('hidden') === false;
+    if (ownerBtn) ownerBtn.textContent = show ? '🔒 Sembunyikan Pengaturan' : '🔒 Ganti Video (Pemilik)';
+    if (show && !ytStoredOwner()?.hash) ytOwnerUnlocked = false;
+    ytRefreshOwnerPanel();
+  };
+  ownerBtn?.addEventListener('pointerdown', toggleOwner);
+  ownerBtn?.addEventListener('click', toggleOwner);
+  const saveBtn = $('#ytSaveBtn');
+  saveBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ytHandleOwnerSave(); });
+  saveBtn?.addEventListener('click', ytHandleOwnerSave);
+  // TYPING in the owner fields must never leak into the game keys (WASD/Esc)
+  ['ytPinInput', 'ytPinConfirm', 'ytLinkInput', 'ytVideoTitle'].forEach((id) => {
+    const el = document.getElementById(id);
+    el?.addEventListener('keydown', (e) => e.stopPropagation());
+    el?.addEventListener('keyup', (e) => e.stopPropagation());
+    el?.addEventListener('pointerdown', (e) => e.stopPropagation());
+  });
+}
+try { ytBindControls(); } catch { /* controls bind after DOM ready via module timing */ }
 
 /* ---------------- input ---------------- */
 function bindInput() {
@@ -1222,9 +1463,20 @@ window.__ASTRAVIA = {
   get camera() { return camera; },
   get controls() { return controls; },
   get world() { return world; },
-  openYouTube,
+    openYouTube,
   closeYouTube,
-  get youtube() { return YOUTUBE_VIDEO; },
+  toggleYouTubePlay: ytTogglePlayPause,
+  get youtube() { return ytGetCurrent(); },
+  get youtubePlaying() { return ytPlaying; },
+  get youtubeOwner() { return { hasPin: !!ytStoredOwner()?.hash, unlocked: ytOwnerUnlocked }; },
+  setYoutubeVideo: (link, title) => {
+    if (!ytOwnerUnlocked) return { ok: false, error: 'PIN pemilik belum dibuka.' };
+    const vid = youtubeIdFrom(link);
+    if (!vid) return { ok: false, error: 'Link YouTube tidak valid.' };
+    const next = { id: vid, title: title || ytGetCurrent().title };
+    ytSetCurrent(next);
+    return { ok: true, video: next };
+  },
   goto,
   finishCharacter,
   openStudio,

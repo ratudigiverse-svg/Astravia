@@ -314,9 +314,40 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   #touchActions .touch-btn{width:clamp(84px,14vmin,108px);height:clamp(84px,14vmin,108px)}
 }
 
-/* ---------- YouTube city screen player ---------- */
+/* ---------- YouTube city screen player: floating dock, never traps the player ---------- */
 .yt-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;border:1px solid rgba(232,196,106,.35)}
 .yt-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt-dock{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:min(520px,calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));z-index:72;pointer-events:none}
+.yt-dock.hidden{display:none!important}
+.yt-box{pointer-events:auto;border-radius:20px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.yt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.yt-title{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yt-sub{font-size:10px;color:#cbb98a;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yt-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.yt-hint{font-size:11px;color:#9aa0b8;margin-top:10px;line-height:1.5}
+.yt-dock.mini{width:300px}
+.yt-dock.mini .yt-hint,.yt-dock.mini .yt-owner{display:none}
+.yt-dock.mini .yt-box{padding:10px;border-radius:16px}
+.yt-dock.mini .yt-title{font-size:12px}
+.yt-dock.mini .yt-btn-stop{min-height:44px;padding:8px 12px}
+.yt-owner{margin-top:12px;border-top:1px solid rgba(232,196,106,.22);padding-top:10px}
+.yt-owner.hidden{display:none}
+.yt-owner-title{color:#e8c46a;font-size:13px;font-weight:700;margin-bottom:4px}
+.yt-owner-note{font-size:11px;color:#9aa0b8;line-height:1.5;margin-bottom:8px}
+.yt-label{display:block;font-size:11px;color:#cbb98a;margin:8px 0 4px}
+.yt-input{width:100%;box-sizing:border-box;border-radius:12px;background:rgba(0,0,0,.32);border:1px solid rgba(232,196,106,.28);color:#f7f1e4;padding:12px;font-size:14px;outline:none}
+.yt-input:disabled{opacity:.45}
+.yt-owner-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media (max-width:640px){
+  .yt-dock{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));width:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
+  .yt-dock.mini{width:280px;right:calc(10px + env(safe-area-inset-right));left:auto}
+}
 @media (pointer:coarse) and (min-width:600px){
-  #ytClose{min-height:52px;padding:12px 22px;font-size:14px}
+  #ytClose,#ytPlayPause,#ytMiniBtn,#ytOwnerBtn,#ytSaveBtn{min-height:54px;padding:12px 20px;font-size:14px}
+  .yt-input{min-height:54px;font-size:15px}
+  .yt-title{font-size:19px}
+}
+@media (pointer:coarse) and (max-width:599px){
+  #ytClose,#ytPlayPause,#ytMiniBtn,#ytOwnerBtn,#ytSaveBtn{min-height:48px;padding:11px 16px;font-size:13px}
+  .yt-input{min-height:48px}
 }
