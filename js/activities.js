@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=42';
+import { ui } from './ui.js?v=43';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=42';
+} from './store.js?v=43';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -48,7 +48,7 @@ const METEOR_CARDS = [
   { name: 'Akhondrit', fact: 'Berasal dari kerak planet atau asteroid yang pernah mencair.' }
 ];
 
-const STORIES = {
+export const STORIES = {
   story_hist: {
     title: 'Sejarah Peradaban Dunia', icon: '📜', book: 'your book of civilizations',
     start: 'start',
@@ -133,7 +133,7 @@ const STORIES = {
   }
 };
 
-const QUIZ = {
+export const QUIZ = {
   informatika: {
     name: 'Informatika', icon: '💻', desc: 'Algoritma, data, dan cara komputer berpikir.',
     questions: [
@@ -975,7 +975,7 @@ export function createActivities(ctx) {
     addWishStar,
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
-    openCafeMenu, openDialog, plantFlag, collectMeteor,
+    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES,
     startCafeShift, startFashionShift, closeMini,
     update, rebuildWishStars
   };

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=42';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=43';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -29,7 +29,8 @@ export const SPOTS = {
   library: [
     { id: 'starwish', label: 'StarWish Corner', pos: [-7, 0, -4], radius: 3.2, icon: '✦', action: 'panel:starwish' },
     { id: 'astrowalk', label: 'AstroWalk', pos: [7, 0, -4], radius: 3.4, icon: '🪐', action: 'panel:astrowalk' },
-    { id: 'story_portal', label: 'Interactive Story Portal', pos: [0, 0, -8.6], radius: 3.6, icon: '📖', action: 'panel:stories' },
+    { id: 'bookshelf', label: '📚 Pilih Buku di Rak', pos: [-11.5, 0, 3], radius: 3.2, icon: '📚', action: 'panel:bookshelf' },
+    { id: 'story_portal', label: 'Masuk Dunia Cerita', pos: [0, 0, -8.6], radius: 3.6, icon: '📖', action: 'panel:stories' },
     { id: 'digital', label: 'Digital Learning Corner', pos: [-7.2, 0, 9.0], radius: 3.4, icon: '💡', action: 'panel:learn' },
     { id: 'librarian', label: 'Bicara dengan Kurator', pos: [-3, 0, 4], radius: 2.6, icon: '✧', action: 'dialog:librarian' },
     { id: 'exit_library', label: 'Keluar ke Kota', pos: [0, 0, 12], radius: 2.6, icon: '↩', action: 'goto:city' }

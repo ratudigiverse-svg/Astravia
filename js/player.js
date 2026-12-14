@@ -24,6 +24,11 @@ export class Player {
     this.exhausted = false;
     this.idleTimer = 0;
     this.running = false;
+    /* scripted walking (used by the library reading flow) */
+    this.locked = false;
+    this.walkTarget = null;
+    this.onArrive = null;
+    this.faceTarget = null;
   }
 
   setCharacter(character) {
@@ -56,7 +61,70 @@ export class Player {
   play(name, time = 1.4) { this.override = name; this.overrideTime = time; }
   stop() { this.override = null; this.overrideTime = 0; }
 
+  /* walk to a point on the floor, then call onArrive */
+  walkTo(x, z, onArrive = null) {
+    this.walkTarget = { x, z };
+    this.onArrive = onArrive;
+    this.locked = true;
+    this.stop();
+  }
+  cancelWalk() {
+    this.walkTarget = null;
+    this.onArrive = null;
+  }
+  _faceToward(angle, dt, rate = 8) {
+    let diff = angle - this.facing;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    this.facing += diff * Math.min(1, dt * rate);
+  }
+  _stepWalk(dt) {
+    const dx = this.walkTarget.x - this.pos.x;
+    const dz = this.walkTarget.z - this.pos.z;
+    const dist = Math.hypot(dx, dz);
+    const done = () => {
+      const cb = this.onArrive;
+      this.walkTarget = null;
+      this.onArrive = null;
+      this.vel.x = 0; this.vel.z = 0;
+      this.speed = 0;
+      cb && cb();
+    };
+    if (dist < 0.12) { done(); return; }
+    const sp = 3.1;
+    this.pos.x += (dx / dist) * Math.min(sp * dt, dist);
+    this.pos.z += (dz / dist) * Math.min(sp * dt, dist);
+    const b = this.bounds;
+    this.pos.x = Math.max(b.minX, Math.min(b.maxX, this.pos.x));
+    this.pos.z = Math.max(b.minZ, Math.min(b.maxZ, this.pos.z));
+    this.pos.y = 0;
+    this.vel.set(0, 0, 0);
+    this.speed = sp;
+    this.grounded = true;
+    this._faceToward(Math.atan2(dx, dz), dt, 10);
+    this.animName = 'walk';
+    this.group.position.set(this.pos.x, this.pos.y, this.pos.z);
+    this.group.rotation.y = this.facing;
+    this.character.update(dt, { anim: 'walk', speed: sp });
+  }
+
   update(dt, input, camera) {
+    /* scripted walking owns the body while active */
+    if (this.walkTarget) { this._stepWalk(dt); return; }
+    if (this.locked) {
+      this.vel.set(0, 0, 0);
+      this.speed = 0;
+      if (this.faceTarget != null) this._faceToward(this.faceTarget, dt);
+      this.group.position.set(this.pos.x, this.pos.y, this.pos.z);
+      this.group.rotation.y = this.facing;
+      if (this.overrideTime > 0) {
+        this.overrideTime -= dt;
+        this.animName = this.override;
+        if (this.overrideTime <= 0) this.override = null;
+      } else this.animName = 'idle';
+      this.character.update(dt, { anim: this.animName, speed: 0 });
+      return;
+    }
     /* desired direction relative to camera */
     const camDir = new THREE.Vector3();
     camera.getWorldDirection(camDir);

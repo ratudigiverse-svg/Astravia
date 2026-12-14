@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS } from './world.js?v=42';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=42';
-import { Player } from './player.js?v=42';
-import { ui } from './ui.js?v=42';
-import { CharacterStudio } from './characterUI.js?v=42';
-import { createActivities, CAFE_MENU } from './activities.js?v=42';
-import * as store from './store.js?v=42';
-import { net } from './multiplayer.js?v=42';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=42';
+import { createWorld, LOC_META, SPOTS } from './world.js?v=43';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=43';
+import { Player } from './player.js?v=43';
+import { ui } from './ui.js?v=43';
+import { CharacterStudio } from './characterUI.js?v=43';
+import { createActivities, CAFE_MENU } from './activities.js?v=43';
+import { createLibrary } from './library.js?v=43';
+import * as store from './store.js?v=43';
+import { net } from './multiplayer.js?v=43';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=43';
 
 /* ============================================================
    ASTRAVIA — main
@@ -17,7 +18,7 @@ import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, p
 const $ = (s) => document.querySelector(s);
 const state = store.load();
 
-let renderer, scene, camera, controls, world, player, activities, studio;
+let renderer, scene, camera, controls, world, player, activities, library, studio;
 let previewScene, previewCamera, previewControls, previewChar;
 let mode = 'game';
 let currentLoc = 'city';
@@ -315,6 +316,7 @@ function goto(name, spawnOverride = null) {
   if (name === currentLoc && !spawnOverride) return;
   transitioning = true;
   ui.prompt('', false);
+  try { library?.closeReader(); } catch { /* not ready */ }
   ui.closeDialog();
   ui.closeModal();
   try { activities?.closeMini(); } catch { /* not ready */ }
@@ -328,6 +330,12 @@ function goto(name, spawnOverride = null) {
     world.locations[name].visible = true;
     const meta = LOC_META[name];
     const spawn = spawnOverride || meta.spawn;
+    if (player) {
+      player.cancelWalk?.();
+      player.locked = false;
+      player.faceTarget = null;
+      player.stop();
+    }
     player.setBounds(meta.bounds, name === 'moon');
     player.teleport(spawn);
     resetCamera(spawn);
@@ -336,6 +344,7 @@ function goto(name, spawnOverride = null) {
     store.getState().lastLoc = name;
     store.commit();
     ui.fade(false);
+    if (name === 'library') setTimeout(() => library?.showWelcomeHint(), 650);
     setTimeout(() => { transitioning = false; }, 160);
   }, 480);
 }
@@ -371,6 +380,7 @@ function handleAction(action) {
     if (a === 'starwish') activities.openStarWish();
     else if (a === 'astrowalk') activities.openAstroWalk();
     else if (a === 'stories') activities.openStories();
+    else if (a === 'bookshelf') library?.openPicker();
     else if (a === 'learn') activities.openLearning();
     else if (a === 'cafemenu') activities.openCafeMenu();
     else if (a === 'shop') activities.openShop();
@@ -842,6 +852,16 @@ async function boot() {
     addAchievement
   });
 
+  /* library flipbook reading */
+  library = createLibrary({
+    getPlayer: () => player,
+    addAchievement,
+    enterStory: (loc) => {
+      goto(loc);
+      setTimeout(() => activities.showStoryNode(loc, 'start'), 720);
+    }
+  });
+
   /* HUD */
   ui.setCoins(state.coins);
   store.onSaveChange((s) => ui.setCoins(s.coins));
@@ -1082,6 +1102,7 @@ window.__ASTRAVIA = {
   get mode() { return mode; },
   get player() { return player; },
   createActivities: () => activities,
+  get library() { return library; },
   get camera() { return camera; },
   get controls() { return controls; },
   get world() { return world; },

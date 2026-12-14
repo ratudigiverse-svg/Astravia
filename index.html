@@ -6,7 +6,7 @@
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=42" />
+<link rel="stylesheet" href="css/style.css?v=43" />
 <script type="importmap">
 {
   "imports": {
@@ -181,10 +181,55 @@
   </div>
 </div>
 
+<!-- ============ FLIPBOOK READER ============ -->
+<div id="reader" class="fixed inset-0 z-[66] hidden items-center justify-center p-2 md:p-6">
+  <div class="reader-bg absolute inset-0"></div>
+  <div id="readerCard" class="glass-strong relative w-full max-w-4xl rounded-3xl p-3 md:p-5 pointer-events-auto">
+    <div class="flex items-center justify-between gap-2 mb-2 md:mb-3">
+      <div class="flex items-center gap-2 md:gap-3 min-w-0">
+        <div class="npcmark shrink-0" id="readerIcon">📖</div>
+        <div class="min-w-0">
+          <p id="readerTitle" class="title-font text-sm md:text-lg truncate">Buku</p>
+          <p id="readerSub" class="text-[9px] md:text-[10px] text-[#cbb98a] tracking-[0.2em] uppercase truncate"></p>
+        </div>
+      </div>
+      <div class="flex gap-1.5 shrink-0">
+        <button id="readerAutoBtn" class="chip active">⏸ Jeda Otomatis</button>
+        <button class="chip reader-close">Tutup</button>
+      </div>
+    </div>
+    <div class="reader-stage">
+      <button id="readerPrev" class="reader-arrow" aria-label="Halaman sebelumnya">‹</button>
+      <div class="book-scene">
+        <div class="book-shadow"></div>
+        <div class="book" id="book">
+          <div class="page-slot page-left" id="pageLeft"></div>
+          <div class="page-slot page-right" id="pageRight"></div>
+          <div class="book-spine"></div>
+          <div class="leaf" id="leaf">
+            <div class="leaf-face leaf-front" id="leafFront"></div>
+            <div class="leaf-face leaf-back" id="leafBack"></div>
+          </div>
+        </div>
+      </div>
+      <button id="readerNext" class="reader-arrow" aria-label="Halaman berikutnya">›</button>
+    </div>
+    <div id="readerFinish" class="hidden items-center justify-center gap-2 mt-3 flex-wrap">
+      <button id="readerAgain" class="btn-soft">↺ Baca Lagi</button>
+      <button id="readerEnter" class="btn-gold">✦ Masuk Dunia Cerita</button>
+    </div>
+    <div class="flex items-center gap-3 mt-2 md:mt-3">
+      <p id="readerPageInfo" class="text-[11px] text-[#cbb98a] shrink-0">Halaman 1</p>
+      <div class="reader-progress flex-1"><span id="readerProgFill"></span></div>
+      <p id="readerHint" class="text-[10px] text-[#9aa0b8] hidden sm:block">Klik › atau geser untuk membalik halaman</p>
+    </div>
+  </div>
+</div>
+
 <!-- toast -->
 <div id="toastWrap" class="fixed top-20 md:top-24 left-1/2 -translate-x-1/2 z-[75] flex flex-col gap-2 items-center pointer-events-none"></div>
 <div id="emoteLayer" class="fixed inset-0 z-[45] pointer-events-none"></div>
 
-<script type="module" src="js/main.js?v=42"></script>
+<script type="module" src="js/main.js?v=43"></script>
 </body>
 </html>
