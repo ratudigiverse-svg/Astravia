@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS } from './world.js?v=39';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=39';
-import { Player } from './player.js?v=39';
-import { ui } from './ui.js?v=39';
-import { CharacterStudio } from './characterUI.js?v=39';
-import { createActivities, CAFE_MENU } from './activities.js?v=39';
-import * as store from './store.js?v=39';
-import { net } from './multiplayer.js?v=39';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=39';
+import { createWorld, LOC_META, SPOTS } from './world.js?v=41';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=41';
+import { Player } from './player.js?v=41';
+import { ui } from './ui.js?v=41';
+import { CharacterStudio } from './characterUI.js?v=41';
+import { createActivities, CAFE_MENU } from './activities.js?v=41';
+import * as store from './store.js?v=41';
+import { net } from './multiplayer.js?v=41';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=41';
 
 /* ============================================================
    ASTRAVIA — main

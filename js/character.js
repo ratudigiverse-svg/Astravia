@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
-} from './theme.js?v=39';
+} from './theme.js?v=41';
 
 /* ============================================================
    ASTRAVIA modular character system
@@ -926,10 +926,13 @@ function createSpirit(cfg) {
   markPivot.position.set(0, markY, 0.365);
   head.add(markPivot);
   if (cfg.faceMark === 'moon') {
-    const cr = addMesh(markPivot, makeCrescentGeometry(0.115, 0.52, 0.2, 1.5), moonMat, 0, 0, 0.004);
+    const cr = addMesh(markPivot, makeCrescentGeometry(0.125, 0.58, 0.2, 1.5), moonMat, 0, 0, 0.012);
     cr.rotation.z = -0.5;
     cr.material = moonMat.clone();
-    cr.material.emissiveIntensity = 1.6;
+    cr.material.color = new THREE.Color(0xffd15c);
+    cr.material.emissive = new THREE.Color(0xffab24);
+    cr.material.emissiveIntensity = 1.1;
+    cr.material.roughness = 0.35;
   } else if (cfg.faceMark === 'star') {
     const st = addMesh(markPivot, new THREE.OctahedronGeometry(0.085, 0), moonMat, 0, 0, 0);
     st.scale.set(0.6, 1, 0.25);
