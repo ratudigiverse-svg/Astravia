@@ -31,7 +31,7 @@ export const STAIR = { x0: -9.55, x1: -6.25, zBot: 3.2, zTop: -11, topY: 5.38 };
 export const STAIR2 = { x0: 6.25, x1: 9.55, zBot: -10.5, zTop: 3.9, botY: 5.38, topY: 8.95 };
 export const LIB_LEVELS = { two: 5.38, three: 8.95 };
 export function stairHeightAt(z) {
-  const halfDepth = 0.575;
+  const halfDepth = 0.65;
   const center0 = 2.55;
   const steps = 14;
   let best = 0;

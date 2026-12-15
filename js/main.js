@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=97';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=98';
 import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=97';
-import { Player } from './player.js?v=97';
+import { Player } from './player.js?v=98';
 import { ui } from './ui.js?v=97';
 import { CharacterStudio } from './characterUI.js?v=97';
 import { createActivities, CAFE_MENU } from './activities.js?v=97';
@@ -316,6 +316,44 @@ function showBubble(targetChar, text, duration = 3) {
   targetChar.group.add(sprite);
   setTimeout(() => { if (sprite.parent) sprite.parent.remove(sprite); }, duration * 1000);
 }
+/* push a 2D point out of the solid shapes of a location so characters
+   (bots, remote players) cannot walk through walls and buildings */
+function pushOutOfSolids(pos, posY, solids, locName) {
+  const PR = 0.35;
+  const y = (typeof posY === 'number') ? posY : 0;
+  for (const s of (solids || [])) {
+    if (y >= s.y1 || y + 1.8 <= s.y0) continue;
+    if (s.r !== undefined) {
+      const dx = pos.x - s.x, dz = pos.z - s.z;
+      const minD = s.r + PR;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < minD * minD && d2 > 0.0001) {
+        const d = Math.sqrt(d2);
+        pos.x = s.x + (dx / d) * minD;
+        pos.z = s.z + (dz / d) * minD;
+      } else if (d2 <= 0.0001) {
+        pos.z = s.z + minD;
+      }
+    } else {
+      const x0 = s.x0 - PR, x1 = s.x1 + PR, z0 = s.z0 - PR, z1 = s.z1 + PR;
+      if (pos.x > x0 && pos.x < x1 && pos.z > z0 && pos.z < z1) {
+        const dl = pos.x - x0, dr = x1 - pos.x, dn = pos.z - z0, df = z1 - pos.z;
+        const m = Math.min(dl, dr, dn, df);
+        if (m === dl) pos.x = x0; else if (m === dr) pos.x = x1; else if (m === dn) pos.z = z0; else pos.z = z1;
+      }
+    }
+  }
+  /* library stair side walls: keep characters from passing through the staircase */
+  if (locName === 'library' && STAIR) {
+    const sy = (typeof stairHeightAt === 'function') ? stairHeightAt(pos.z) : 0;
+    const x0 = STAIR.x0 - PR, x1 = STAIR.x1 + PR, z0 = STAIR.zTop - PR, z1 = STAIR.zBot + PR;
+    if (sy - y > 0.6 && pos.x > x0 && pos.x < x1 && pos.z > z0 && pos.z < z1) {
+      const dl = pos.x - x0, dr = x1 - pos.x, dn = pos.z - z0, df = z1 - pos.z;
+      const m = Math.min(dl, dr, dn, df);
+      if (m === dl) pos.x = x0; else if (m === dr) pos.x = x1; else if (m === dn) pos.z = z0; else pos.z = z1;
+    }
+  }
+}
 function updateBots(dt) {
   bots.forEach((b) => {
     if (b.loc !== currentLoc || b.waypoints.length < 2) {
@@ -340,6 +378,14 @@ function updateBots(dt) {
     const speed = b.speed || 1;
     b.group.position.x += (dx / dist) * speed * dt;
     b.group.position.z += (dz / dist) * speed * dt;
+    /* keep bots from walking through walls and buildings */
+    const bSolids = COLLIDERS[b.loc] || [];
+    pushOutOfSolids(b.group.position, 0, bSolids, b.loc);
+    const bBounds = LOC_META[b.loc]?.bounds;
+    if (bBounds) {
+      b.group.position.x = Math.max(bBounds.minX, Math.min(bBounds.maxX, b.group.position.x));
+      b.group.position.z = Math.max(bBounds.minZ, Math.min(bBounds.maxZ, b.group.position.z));
+    }
     const facing = Math.atan2(dx, dz);
     let diff = facing - b.group.rotation.y;
     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -1123,12 +1169,23 @@ function updateRemotes(dt) {
     const dist = g.position.distanceTo(r.target);
     if (dist > 14) {
       g.position.copy(r.target);
+      const rLoc = r.loc || currentLoc;
+      pushOutOfSolids(g.position, g.position.y, COLLIDERS[rLoc] || [], rLoc);
     } else {
       /* walk toward the target at a human pace (cap the catch-up speed) */
       const step = Math.min(dist, Math.max(2.6, dist * 2.2) * dt);
       if (step > 0) {
         const dx = (r.target.x - g.position.x) / dist, dz = (r.target.z - g.position.z) / dist;
         g.position.x += dx * step; g.position.z += dz * step;
+        /* keep remote avatars from walking through walls and buildings */
+        const rLoc = r.loc || currentLoc;
+        const rSolids = COLLIDERS[rLoc] || [];
+        pushOutOfSolids(g.position, g.position.y, rSolids, rLoc);
+        const rBounds = LOC_META[rLoc]?.bounds;
+        if (rBounds) {
+          g.position.x = Math.max(rBounds.minX, Math.min(rBounds.maxX, g.position.x));
+          g.position.z = Math.max(rBounds.minZ, Math.min(rBounds.maxZ, g.position.z));
+        }
         const face = Math.atan2(dx, dz);
         let df = face - g.rotation.y;
         while (df > Math.PI) df -= Math.PI * 2;

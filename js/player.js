@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { floorHeightAt, stairHeightAt, STAIR } from './world.js?v=97';
+import { floorHeightAt, stairHeightAt, STAIR } from './world.js?v=98';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -74,15 +74,23 @@ export class Player {
           const d = Math.sqrt(d2);
           p.x = s.x + (dx / d) * minD;
           p.z = s.z + (dz / d) * minD;
+          /* cancel velocity into the wall so the player stops instead of sliding through */
+          const nx = dx / d, nz = dz / d;
+          const vn = this.vel.x * nx + this.vel.z * nz;
+          if (vn < 0) { this.vel.x -= vn * nx; this.vel.z -= vn * nz; }
         } else if (d2 <= 0.0001) {
           p.z = s.z + minD;
+          this.vel.z = Math.max(0, this.vel.z);
         }
       } else {
         const x0 = s.x0 - PR, x1 = s.x1 + PR, z0 = s.z0 - PR, z1 = s.z1 + PR;
         if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) {
           const dl = p.x - x0, dr = x1 - p.x, dn = p.z - z0, df = z1 - p.z;
           const m = Math.min(dl, dr, dn, df);
-          if (m === dl) p.x = x0; else if (m === dr) p.x = x1; else if (m === dn) p.z = z0; else p.z = z1;
+          if (m === dl) { p.x = x0; if (this.vel.x > 0) this.vel.x = 0; }
+          else if (m === dr) { p.x = x1; if (this.vel.x < 0) this.vel.x = 0; }
+          else if (m === dn) { p.z = z0; if (this.vel.z > 0) this.vel.z = 0; }
+          else { p.z = z1; if (this.vel.z < 0) this.vel.z = 0; }
         }
       }
     }
@@ -99,6 +107,8 @@ export class Player {
         const m = Math.min(dl, dr, dn, df);
         if ((m === dl && this.vel.x > 0) || (m === dr && this.vel.x < 0) || (m === dn && this.vel.z > 0) || (m === df && this.vel.z < 0)) {
           pushOut(m, dl, dr, dn, df, x0, x1, z0, z1);
+          if (m === dl || m === dr) this.vel.x = 0;
+          else this.vel.z = 0;
         }
       }
     }
