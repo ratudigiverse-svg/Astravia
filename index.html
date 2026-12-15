@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=98" />
+<link rel="stylesheet" href="css/style.css?v=99" />
 <script type="importmap">
 {
   "imports": {
@@ -356,6 +360,15 @@
 
 <!-- satu dunia: semua pemain memakai ruang kota yang sama -->
 
-<script type="module" src="js/main.js?v=98"></script>
+<!-- ============ PUTAR HP: wajib landscape di HP ============ -->
+<div id="rotateGate" class="rotate-gate" aria-hidden="true">
+  <div class="rotate-box glass-strong">
+    <div class="rotate-icon" aria-hidden="true"><span class="rotate-phone">▯</span><span class="rotate-arrow">⟳</span></div>
+    <h2 class="title-font">Putar HP kamu</h2>
+    <p>ASTRAVIA dimainkan menyamping (landscape).<br/>Putar HP ke posisi menyamping untuk masuk.</p>
+  </div>
+</div>
+
+<script type="module" src="js/main.js?v=99"></script>
 </body>
 </html>

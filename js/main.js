@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=97';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=97';
-import { Player } from './player.js?v=97';
-import { ui } from './ui.js?v=97';
-import { CharacterStudio } from './characterUI.js?v=97';
-import { createActivities, CAFE_MENU } from './activities.js?v=97';
-import { createLibrary } from './library.js?v=97';
-import * as store from './store.js?v=97';
-import { net } from './multiplayer.js?v=97';
-import { createVoice } from './voice.js?v=97';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=97';
-import { createVR, vrDeviceLabel } from './vr.js?v=97';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=99';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=99';
+import { Player } from './player.js?v=99';
+import { ui } from './ui.js?v=99';
+import { CharacterStudio } from './characterUI.js?v=99';
+import { createActivities, CAFE_MENU } from './activities.js?v=99';
+import { createLibrary } from './library.js?v=99';
+import * as store from './store.js?v=99';
+import { net } from './multiplayer.js?v=99';
+import { createVoice } from './voice.js?v=99';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=99';
+import { createVR, vrDeviceLabel } from './vr.js?v=99';
 
 /* ============================================================
    ASTRAVIA — main
@@ -53,6 +53,28 @@ function enterFullscreen() {
   if (!rfs) { ui.toast('Browser ini tidak mendukung layar penuh.'); return; }
   try { Promise.resolve(rfs.call(el)).catch(() => {}); } catch { /* ignore */ }
 }
+/* Touch phones must play in landscape. On the first tap we try to go
+   fullscreen and lock the screen sideways. Browsers that refuse the
+   lock still show the CSS rotate gate in portrait, so play stays gated. */
+let landscapeLockTried = false;
+function forceLandscape() {
+  if (landscapeLockTried) return;
+  landscapeLockTried = true;
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  if (!coarse) return;
+  const so = screen.orientation;
+  if (!so || typeof so.lock !== 'function') return;
+  const go = () => { try { Promise.resolve(so.lock('landscape')).catch(() => {}); } catch { /* ignore */ } };
+  if (document.fullscreenElement) { go(); return; }
+  const el = document.documentElement;
+  const rfs = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!rfs) return;
+  try {
+    const p = rfs.call(el);
+    if (p && p.then) p.then(go).catch(() => {}); else go();
+  } catch { /* ignore */ }
+}
+document.addEventListener('pointerdown', forceLandscape, { passive: true });
 function ensureVrMirror() {
   if (vrMirror) return vrMirror;
   const c = document.createElement('canvas');

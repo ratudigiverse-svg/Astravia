@@ -1,0 +1,8 @@
+{
+  "name": "ASTRAVIA — Endless Wonders",
+  "short_name": "ASTRAVIA",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "orientation": "landscape"
+}

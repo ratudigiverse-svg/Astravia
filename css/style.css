@@ -492,3 +492,18 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   #hudLeft{flex-wrap:wrap}
   #hudBtns{flex:1 1 100%;flex-wrap:wrap;overflow-x:visible;overflow-y:visible}
 }
+
+/* ---------- wajib landscape di HP sentuh ----------
+   Portrait on a touch phone shows a full-screen "rotate your phone"
+   gate. Desktop and fine-pointer screens are never gated. */
+.rotate-gate{display:none;position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 70% 15%, #1b2145 0%, #0b1020 55%, #070a15 100%);place-items:center;padding:20px}
+.rotate-box{border-radius:24px;padding:28px 24px;text-align:center;max-width:340px;width:100%}
+.rotate-icon{position:relative;width:92px;height:92px;margin:0 auto 14px}
+.rotate-phone{position:absolute;left:50%;top:50%;width:42px;height:66px;margin:-33px 0 0 -21px;border:3px solid #e8c46a;border-radius:10px;display:grid;place-items:center;color:#e8c46a;font-size:20px;animation:rotatePhone 1.8s ease-in-out infinite}
+.rotate-arrow{position:absolute;right:2px;bottom:6px;font-size:30px;color:#8f7bd6}
+@keyframes rotatePhone{0%,18%{transform:rotate(0deg)}55%,100%{transform:rotate(90deg)}}
+.rotate-box h2{font-size:20px;letter-spacing:.18em;margin:0 0 8px}
+.rotate-box p{font-size:13px;line-height:1.55;color:#cbb98a;margin:0}
+@media (pointer:coarse) and (orientation:portrait){
+  .rotate-gate{display:grid}
+}
