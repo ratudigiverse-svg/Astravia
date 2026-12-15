@@ -1,10 +1,10 @@
 import {
-  SPECIES, HAIR_STYLES, FACE_SHAPES, BODY_TYPES, EYE_SHAPES, EXPRESSIONS, BROW_STYLES,
+  SPECIES, HAIR_STYLES, FACE_SHAPES, BODY_TYPES, EYE_SHAPES, EXPRESSIONS, BROW_STYLES, LIPSTICKS,
   EAR_STYLES, TAIL_TYPES, defaultConfig, randomConfig, speciesPreset
-} from './character.js?v=69';
-import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=69';
-import { OUTFITS } from './store.js?v=69';
-import { ui } from './ui.js?v=69';
+} from './character.js?v=70';
+import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=70';
+import { OUTFITS } from './store.js?v=70';
+import { ui } from './ui.js?v=70';
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
@@ -194,6 +194,10 @@ export class CharacterStudio {
     p.appendChild(this.row('Warna Rambut', this.swatches(HAIR_COLORS, c.hairColor, (n) => { c.hairColor = n; this.refresh(); })));
     p.appendChild(this.row('Bentuk Mata', EYE_SHAPES.map((e) => this.chip(e.name, c.eyeShape === e.id, () => { c.eyeShape = e.id; this.refresh(); }))));
     p.appendChild(this.row('Warna Mata', this.swatches(EYE_COLORS, c.eyeColor, (n) => { c.eyeColor = n; this.refresh(); })));
+    p.appendChild(this.row('Lipstik', [
+      this.chip('Tanpa', !c.lipstick, () => { c.lipstick = false; this.refresh(); }),
+      ...LIPSTICKS.map((L) => this.chip(L, c.lipstick && c.lipstickColor === L, () => { c.lipstick = true; c.lipstickColor = L; this.refresh(); }))
+    ]));
     p.appendChild(this.row('Ekspresi', EXPRESSIONS.map((e) => this.chip(e.name, c.expression === e.id, () => { c.expression = e.id; this.refresh(); }))));
     p.appendChild(this.row('Bintik Wajah', [
       this.chip('Tanpa', !c.freckles, () => { c.freckles = false; this.refresh(); }),

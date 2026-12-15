@@ -7,7 +7,13 @@ export const OUTFITS = [
   { id: 'astronaut', name: 'Astronaut Outfit', price: 260, icon: '✦' },
   { id: 'fantasy', name: 'Fantasy Outfit', price: 220, icon: '✧' },
   { id: 'explorer', name: 'Explorer Outfit', price: 160, icon: '⛰' },
-  { id: 'elegant', name: 'Elegant Outfit', price: 300, icon: '♛' }
+  { id: 'elegant', name: 'Elegant Outfit', price: 300, icon: '♛' },
+  { id: 'campus', name: 'Seragam Sekolah', price: 120, icon: '🎓' },
+  { id: 'dress', name: 'Gaun Pesta', price: 240, icon: '👗' },
+  { id: 'gown', name: 'Gaun Malam', price: 320, icon: '✨' },
+  { id: 'maid', name: 'Maid Café', price: 200, icon: '🎀' },
+  { id: 'gym', name: 'Seragam Gym', price: 90, icon: '🏃' },
+  { id: 'party', name: 'Party Nebula', price: 280, icon: '🎉' }
 ];
 
 export const CATALOG = [
