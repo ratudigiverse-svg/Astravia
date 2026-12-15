@@ -166,7 +166,8 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 
 /* ---------- stamina + picture grade ---------- */
 .vignette{position:fixed;inset:0;z-index:30;pointer-events:none;background:radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 52%, rgba(4,7,16,.38) 100%);}
-.stamina-hud{position:absolute;left:12px;top:96px;width:150px;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:999px;background:linear-gradient(150deg,rgba(30,38,68,.75),rgba(11,16,32,.85));border:1px solid rgba(232,196,106,.28);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(3,6,16,.35);pointer-events:none;}
+.stamina-hud{position:absolute;right:14px;bottom:calc(13.5rem + env(safe-area-inset-bottom));width:118px;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;background:linear-gradient(150deg,rgba(30,38,68,.75),rgba(11,16,32,.85));border:1px solid rgba(232,196,106,.28);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(3,6,16,.35);pointer-events:none;opacity:0;transform:translateY(4px) scale(.96);visibility:hidden;transition:opacity .25s ease,transform .25s ease,visibility .25s;}
+.stamina-hud.show{opacity:1;transform:none;visibility:visible;}
 .stamina-bolt{font-size:11px;line-height:1;color:#e8c46a;filter:drop-shadow(0 0 6px rgba(232,196,106,.7));}
 .stamina-track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;}
 #staminaFill{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#8f7bd6,#e8c46a);transition:width .12s linear,background .3s;}
@@ -174,7 +175,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #staminaFill.spent{background:linear-gradient(90deg,#c96a6a,#e87a7a);animation:staminaPulse .7s infinite alternate;}
 @keyframes staminaPulse{from{opacity:.45}to{opacity:1}}
 .touch-btn.on{background:radial-gradient(circle at 35% 30%,rgba(232,196,106,.55),rgba(11,16,32,.85));border-color:#e8c46a;color:#fff3d0;box-shadow:0 0 22px rgba(232,196,106,.45);}
-@media(min-width:768px){.stamina-hud{top:98px;left:20px;width:180px;}}
+@media(min-width:768px){.stamina-hud{right:20px;width:150px}}
 
 @media (max-width:400px){
   #cc h2{font-size:13px;letter-spacing:.06em}
@@ -323,7 +324,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   .chip{min-height:46px;padding:10px 17px;font-size:13px}
   .btn-gold{min-height:52px;padding:13px 30px;font-size:13px}
   .btn-soft{min-height:48px;padding:11px 20px;font-size:13px}
-  .stamina-hud{top:108px;left:20px;width:210px;padding:9px 14px}
+  .stamina-hud{width:150px;padding:6px 10px}
   .reader-arrow{width:54px;height:78px;font-size:32px}
 }
 @media (pointer:coarse) and (min-width:600px) and (max-width:900px){
@@ -381,18 +382,19 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #authGate input{touch-action:manipulation;-webkit-user-select:text;user-select:text;}
 
 /* ---- obrolan bersama ---- */
-#chatBox{position:absolute;left:12px;bottom:calc(300px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 84px));z-index:47;font-family:system-ui,sans-serif;}
-#chatLog{max-height:190px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;}
+#chatBox{position:absolute;left:12px;bottom:calc(7.75rem + env(safe-area-inset-bottom));width:min(285px,calc(100vw - 170px));z-index:47;font-family:system-ui,sans-serif;}
+@media(max-width:767px){#chatBox{width:min(240px,calc(100vw - 150px))}}
+#chatLog{max-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;}
 #chatLog.show{display:flex;}
-.chat-msg{background:rgba(10,14,28,.78);border:1px solid rgba(232,196,106,.28);border-radius:14px;padding:7px 10px;font-size:13px;line-height:1.35;color:#f7f1e4;backdrop-filter:blur(6px);max-width:88%;}
+.chat-msg{background:rgba(10,14,28,.78);border:1px solid rgba(232,196,106,.28);border-radius:12px;padding:5px 8px;font-size:12px;line-height:1.35;color:#f7f1e4;backdrop-filter:blur(6px);max-width:88%;}
 .chat-msg.me{align-self:flex-end;background:rgba(58,42,18,.85);}
 .chat-msg b{color:#e8c46a;font-weight:700;}
 .chat-msg .dev{color:#9d86dd;font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-left:6px;}
-#chatRow{display:flex;gap:8px;}
-#chatInput{flex:1;min-height:50px;border-radius:999px;border:1px solid rgba(232,196,106,.4);background:rgba(8,10,22,.85);color:#f7f1e4;padding:0 16px;font-size:16px;outline:none;touch-action:manipulation;}
-#chatSend{min-height:50px;min-width:76px;border-radius:999px;border:0;background:linear-gradient(180deg,#f3db9d,#e8c46a);color:#241a05;font-weight:800;font-size:14px;padding:0 16px;touch-action:manipulation;}
-#chatStatus{margin-top:6px;font-size:11px;color:#cbb98a;text-shadow:0 1px 4px #000;}
-@media (pointer:coarse) and (min-width:600px){#chatBox{left:22px;bottom:calc(320px + env(safe-area-inset-bottom));width:min(400px,calc(100vw - 44px))}#chatInput,#chatSend{min-height:44px}}
+#chatRow{display:flex;gap:6px;}
+#chatInput{flex:1;min-width:0;min-height:38px;border-radius:999px;border:1px solid rgba(232,196,106,.4);background:rgba(8,10,22,.85);color:#f7f1e4;padding:0 12px;font-size:14px;outline:none;touch-action:manipulation;}
+#chatSend{min-height:38px;min-width:56px;border-radius:999px;border:0;background:linear-gradient(180deg,#f3db9d,#e8c46a);color:#241a05;font-weight:800;font-size:12px;padding:0 12px;touch-action:manipulation;}
+#chatStatus{margin-top:4px;font-size:10px;color:#cbb98a;text-shadow:0 1px 4px #000;}
+@media (pointer:coarse) and (min-width:600px){#chatBox{left:22px;bottom:calc(8.5rem + env(safe-area-inset-bottom));width:min(320px,calc(100vw - 220px))}#chatInput,#chatSend{min-height:40px}}
 
 @media (prefers-reduced-motion: reduce){
   .leaf.flipping,.leaf.intro-flip{transition:none !important;}
@@ -462,6 +464,6 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .vr-active #hud,.vr-active #loading,.vr-active .vignette{display:none !important;}
 .vr-active #chatBox,.vr-active #modal,.vr-active #dialog,.vr-active #mini,.vr-active #reader,.vr-active #authGate,.vr-active #toastWrap{display:none !important;}
 
-#micBtn{margin-left:6px;border-radius:999px;padding:6px 12px;border:1px solid rgba(232,196,106,.6);background:rgba(20,26,54,.85);color:#f7f1e4;font-size:14px;cursor:pointer}
+#micBtn{margin-left:2px;border-radius:999px;padding:4px 8px;border:1px solid rgba(232,196,106,.6);background:rgba(20,26,54,.85);color:#f7f1e4;font-size:14px;cursor:pointer}
 #micBtn.on{background:#c0392b;border-color:#ffb3a7;color:#fff}
 #micBtn:disabled{opacity:.5;cursor:default}

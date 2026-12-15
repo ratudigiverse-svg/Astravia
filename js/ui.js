@@ -1,5 +1,5 @@
 /* ASTRAVIA UI: HUD, dialogs, modals, toasts, touch controls */
-import { OUTFITS, CATALOG } from './store.js?v=93';
+import { OUTFITS, CATALOG } from './store.js?v=94';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -17,6 +17,7 @@ export const ui = {
       mini: $('#mini'), miniBody: $('#miniBody'), miniTitle: $('#miniTitle'), miniTime: $('#miniTime'),
       miniQuit: $('#miniQuit'), miniSub: $('#miniSub'),
       toastWrap: $('#toastWrap'), stickZone: $('#stickZone'), stickKnob: $('#stickKnob'),
+      staminaHud: $('.stamina-hud'),
       staminaFill: $('#staminaFill')
     };
     /* touch controls need no permission check: phones, tablets and
@@ -64,13 +65,16 @@ export const ui = {
   },
   showHUD(v) { this.els.hud?.classList.toggle('hidden', !v); },
   setCoins(n) { if (this.els.coins) this.els.coins.textContent = String(n); },
-  setStamina(ratio, exhausted = false) {
+  setStamina(ratio, exhausted = false, running = false) {
     const fill = this.els.staminaFill;
-    if (!fill) return;
+    const hud = this.els.staminaHud;
+    if (!fill || !hud) return;
     const pct = Math.max(0, Math.min(1, ratio)) * 100;
     fill.style.width = pct.toFixed(1) + '%';
     fill.classList.toggle('low', pct < 30 && !exhausted);
     fill.classList.toggle('spent', !!exhausted);
+    /* Show the energy bar only while you run. Hide it when your energy is gone. */
+    hud.classList.toggle('show', !!running && !exhausted && pct > 0);
   },
   setLocation(name) { if (this.els.loc) this.els.loc.lastElementChild.textContent = name; },
   prompt(text, show) {

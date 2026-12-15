@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=93';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=93';
-import { Player } from './player.js?v=93';
-import { ui } from './ui.js?v=93';
-import { CharacterStudio } from './characterUI.js?v=93';
-import { createActivities, CAFE_MENU } from './activities.js?v=93';
-import { createLibrary } from './library.js?v=93';
-import * as store from './store.js?v=93';
-import { net } from './multiplayer.js?v=93';
-import { createVoice } from './voice.js?v=93';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=93';
-import { createVR, vrDeviceLabel } from './vr.js?v=93';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=94';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=94';
+import { Player } from './player.js?v=94';
+import { ui } from './ui.js?v=94';
+import { CharacterStudio } from './characterUI.js?v=94';
+import { createActivities, CAFE_MENU } from './activities.js?v=94';
+import { createLibrary } from './library.js?v=94';
+import * as store from './store.js?v=94';
+import { net } from './multiplayer.js?v=94';
+import { createVoice } from './voice.js?v=94';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=94';
+import { createVR, vrDeviceLabel } from './vr.js?v=94';
 
 /* ============================================================
    ASTRAVIA — main
@@ -2234,7 +2234,7 @@ function loop(now) {
   player.update(dt, input, camera);
   if (input.jump) input.jump = false;
   if (playerShadow) playerShadow.position.set(player.pos.x, 0.06, player.pos.z);
-  ui.setStamina(player.stamina / player.staminaMax, player.exhausted);
+  ui.setStamina(player.stamina / player.staminaMax, player.exhausted, player.running);
   if (player.exhausted && touchRun) {
     touchRun = false;
     $('#touchRun')?.classList.remove('on');
