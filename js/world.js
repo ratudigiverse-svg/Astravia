@@ -300,7 +300,7 @@ export const SPOTS = {
     { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [25, 0, 9.5], radius: 5.0, icon: '🔭', action: 'goto:observatory' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
     { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-29, 0, 2.5], radius: 5.0, icon: '⏱', action: 'goto:cafe' },
-    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 5.0, icon: '🕌', action: 'goto:mosque' }
+    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 9.0, icon: '🕌', action: 'goto:mosque' }
   ],
   library: [
     { id: 'starwish', label: 'StarWish Corner', pos: [-11.5, 0, -4], radius: 4.0, icon: '✦', action: 'panel:starwish' },
