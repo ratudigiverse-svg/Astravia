@@ -728,6 +728,22 @@ function multiplayerPanel() {
   ui.modal({ title: 'MABAR', content: box });
 }
 
+async function shareScreen() {
+  if (!navigator.mediaDevices?.getDisplayMedia) { ui.toast('Browser ini tidak mendukung berbagi layar.'); return; }
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    const v = document.createElement('video');
+    v.srcObject = stream; v.autoplay = true; v.muted = true; v.playsInline = true;
+    v.style.cssText = 'position:fixed;bottom:12px;right:12px;width:220px;max-width:40vw;border:2px solid #e8c46a;border-radius:10px;z-index:60;background:#000;';
+    document.body.append(v);
+    const track = stream.getVideoTracks()[0];
+    if (track) track.addEventListener('ended', () => { v.remove(); ui.toast('Berbagi layar dihentikan.'); });
+    ui.toast('Layar sedang ditangkap. Bagikan stream ini lewat Zoom/Meet/WhatsApp Web atau cast ke TV.');
+  } catch (e) {
+    ui.toast('Gagal membagikan layar: ' + ((e && (e.message || e.name)) || 'Tidak diketahui'));
+  }
+}
+
 function vrStart() {
   if (!vr) return;
   if (vr.active) { vr.end(); return; }
@@ -795,6 +811,10 @@ function vrPanel() {
     <div class="card-item"><p class="gold text-sm mb-1">Mode layar (Chrome tab)</p>
       <p class="text-xs text-[#cbb98a]">Kalau tidak punya headset, tekan tombol <b>🥽 VR</b> di kanan atas untuk masuk mode layar VR: tampilan orang pertama, mouse untuk melihat, WASD untuk berjalan, Esc untuk keluar.</p>
     </div>
+    <div class="card-item"><p class="gold text-sm mb-1">Bagikan tampilan VR</p>
+      <p class="text-xs text-[#cbb98a]">Saat mode VR aktif, tekan tombol di bawah untuk menangkap layar/tab ini, lalu bagikan lewat Zoom/Meet/WhatsApp Web atau cast ke TV agar orang lain melihat apa yang Anda lihat.</p>
+      <button id="vrShareBtn" class="btn-soft w-full mt-2">📺 Bagikan Layar VR</button>
+    </div>
     ${inGame ? '<button id="vrGoBtn" class="btn-gold w-full">🥽 Masuk Mode VR Sekarang</button>' : '<p class="text-xs text-[#9aa0b8]">Masuk ke dunia dulu, lalu tekan tombol ini untuk langsung masuk ruang virtual.</p>'}`;
   ui.modal({ title: 'MODE VR — META QUEST 2', content: box, wide: false });
   document.getElementById('vrGoBtn')?.addEventListener('click', () => {
@@ -802,6 +822,7 @@ function vrPanel() {
     /* call start() directly in the click so the browser keeps the gesture */
     Promise.resolve(vr?.start()).then((ok) => { if (!ok) vrPanel(); });
   });
+  document.getElementById('vrShareBtn')?.addEventListener('click', () => { shareScreen(); });
 }
 
 function helpPanel() {
