@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=91';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=91';
-import { Player } from './player.js?v=91';
-import { ui } from './ui.js?v=91';
-import { CharacterStudio } from './characterUI.js?v=91';
-import { createActivities, CAFE_MENU } from './activities.js?v=91';
-import { createLibrary } from './library.js?v=91';
-import * as store from './store.js?v=91';
-import { net } from './multiplayer.js?v=91';
-import { createVoice } from './voice.js?v=91';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=91';
-import { createVR, vrDeviceLabel } from './vr.js?v=91';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=92';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=92';
+import { Player } from './player.js?v=92';
+import { ui } from './ui.js?v=92';
+import { CharacterStudio } from './characterUI.js?v=92';
+import { createActivities, CAFE_MENU } from './activities.js?v=92';
+import { createLibrary } from './library.js?v=92';
+import * as store from './store.js?v=92';
+import { net } from './multiplayer.js?v=92';
+import { createVoice } from './voice.js?v=92';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=92';
+import { createVR, vrDeviceLabel } from './vr.js?v=92';
 
 /* ============================================================
    ASTRAVIA — main
@@ -46,6 +46,7 @@ let transitioning = false;
 let desktopVr = false;
 let vrMirror = null;
 let vrFullscreenRequested = false;
+let vrAutoFullscreen = false;
 function enterFullscreen() {
   const el = document.documentElement;
   const rfs = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
@@ -2292,7 +2293,7 @@ function loop(now) {
   /* mirror: keep the device screen in sync with the VR view */
   const _mirror = ensureVrMirror();
   if (vr?.active) {
-    if (!vrFullscreenRequested) { vrFullscreenRequested = true; enterFullscreen(); }
+    if (!vrFullscreenRequested) { vrFullscreenRequested = true; vrAutoFullscreen = true; enterFullscreen(); }
     _mirror.style.display = 'block';
     const mw = _mirror.clientWidth || window.innerWidth;
     const mh = _mirror.clientHeight || window.innerHeight;
@@ -2301,7 +2302,18 @@ function loop(now) {
     try { mctx.drawImage(renderer.domElement, 0, 0, mw, mh); } catch { /* ignore */ }
   } else {
     _mirror.style.display = 'none';
-    vrFullscreenRequested = false;
+    if (vrFullscreenRequested) {
+      vrFullscreenRequested = false;
+      if (vrAutoFullscreen) {
+        vrAutoFullscreen = false;
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            const ex = document.exitFullscreen || document.webkitExitFullscreen;
+            if (ex) Promise.resolve(ex.call(document)).catch(() => {});
+          }
+        } catch { /* ignore */ }
+      }
+    }
   }
 
   /* adaptive quality: keep movement smooth on low-power devices */
