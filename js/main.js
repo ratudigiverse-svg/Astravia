@@ -46,6 +46,7 @@ let transitioning = false;
 let desktopVr = false;
 let vrMirror = null;
 let vrFullscreenRequested = false;
+let vrAutoFullscreen = false;
 function enterFullscreen() {
   const el = document.documentElement;
   const rfs = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
@@ -2292,7 +2293,7 @@ function loop(now) {
   /* mirror: keep the device screen in sync with the VR view */
   const _mirror = ensureVrMirror();
   if (vr?.active) {
-    if (!vrFullscreenRequested) { vrFullscreenRequested = true; enterFullscreen(); }
+    if (!vrFullscreenRequested) { vrFullscreenRequested = true; vrAutoFullscreen = true; enterFullscreen(); }
     _mirror.style.display = 'block';
     const mw = _mirror.clientWidth || window.innerWidth;
     const mh = _mirror.clientHeight || window.innerHeight;
@@ -2301,7 +2302,18 @@ function loop(now) {
     try { mctx.drawImage(renderer.domElement, 0, 0, mw, mh); } catch { /* ignore */ }
   } else {
     _mirror.style.display = 'none';
-    vrFullscreenRequested = false;
+    if (vrFullscreenRequested) {
+      vrFullscreenRequested = false;
+      if (vrAutoFullscreen) {
+        vrAutoFullscreen = false;
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            const ex = document.exitFullscreen || document.webkitExitFullscreen;
+            if (ex) Promise.resolve(ex.call(document)).catch(() => {});
+          }
+        } catch { /* ignore */ }
+      }
+    }
   }
 
   /* adaptive quality: keep movement smooth on low-power devices */
