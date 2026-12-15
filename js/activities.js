@@ -744,6 +744,14 @@ export function createActivities(ctx) {
         { label: 'Character Studio', onClick: () => { ui.closeDialog(); ctx.openStudio(); } }
       ]
     },
+    mosque: {
+      who: 'Masjid Al-Astra', sub: 'Kota Astravia', icon: '🕌',
+      body: 'Masjid Al-Astra berdiri di sisi timur kota. Kubahnya berwarna hijau laut, dan empat menara menandai waktu salat. Di halaman ada tempat wudu, rak sandal, dan lentera yang menyala sampai malam. Masuklah dengan tenang, lepas alas kaki, dan jaga ketenangan.',
+      actions: [
+        { label: 'Selesai Berdoa', primary: true, onClick: () => { ui.closeDialog(); ui.toast('Semoga harimu tenang. 🕌'); } },
+        { label: 'Lihat Peta Kota', onClick: () => { ui.closeDialog(); ctx.showMap(); } }
+      ]
+    },
     discussion: {
       who: 'Kelompok Belajar', sub: 'Outdoor Learning Space', icon: '✧',
       body: '"Hari ini kami mendiskusikan cara membuat kota lebih ramah lingkungan. Menurutmu, apa ide paling sederhana yang bisa dimulai hari ini?"',

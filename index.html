@@ -83,19 +83,28 @@
 
 <!-- ============ HUD ============ -->
 <div id="hud" class="fixed inset-0 z-40 pointer-events-none hidden">
-  <!-- top left -->
-  <div class="absolute top-0 left-0 p-3 md:p-5 flex items-start gap-2 md:gap-3 pointer-events-auto">
-    <div class="glass rounded-2xl px-3 py-2 md:px-4">
-      <p class="title-font text-sm md:text-lg tracking-[0.3em] leading-none">ASTRAVIA</p>
-      <p class="text-[8px] md:text-[9px] text-[#cbb98a] tracking-[0.22em] uppercase mt-1">Endless Wonders</p>
+  <!-- top bar: brand and coins on the left, panel buttons on the right -->
+  <div class="absolute top-0 left-0 right-0 p-2 md:p-5 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+    <div class="flex items-start gap-2 md:gap-3 min-w-0 pointer-events-auto">
+      <div class="glass rounded-2xl px-3 py-2 md:px-4 top-brand">
+        <p class="title-font text-sm md:text-lg tracking-[0.3em] leading-none">ASTRAVIA</p>
+        <p class="text-[8px] md:text-[9px] text-[#cbb98a] tracking-[0.22em] uppercase mt-1 brand-sub">Endless Wonders</p>
+      </div>
+      <div class="glass rounded-2xl px-3 py-2 flex items-center gap-2 top-coins">
+        <span class="coin-dot"></span>
+        <span id="hudCoins" class="text-sm md:text-base font-semibold tabular-nums">500</span>
+      </div>
+      <div id="hudLoc" class="glass rounded-2xl px-3 py-2 hidden sm:block">
+        <p class="text-[8px] text-[#cbb98a] tracking-[0.22em] uppercase">Lokasi</p>
+        <p class="text-[11px] leading-tight">Kota Astravia</p>
+      </div>
     </div>
-    <div class="glass rounded-2xl px-3 py-2 flex items-center gap-2">
-      <span class="coin-dot"></span>
-      <span id="hudCoins" class="text-sm md:text-base font-semibold tabular-nums">500</span>
-    </div>
-    <div id="hudLoc" class="glass rounded-2xl px-3 py-2 hidden sm:block">
-      <p class="text-[8px] text-[#cbb98a] tracking-[0.22em] uppercase">Lokasi</p>
-      <p class="text-[11px] leading-tight">Kota Astravia</p>
+    <div class="flex flex-row flex-wrap justify-end gap-1 md:gap-2 shrink-0 pointer-events-auto">
+      <button class="hud-btn" data-panel="avatar" title="Avatar" aria-label="Avatar"><span>◍</span><em>Avatar</em></button>
+      <button class="hud-btn" data-panel="inventory" title="Inventaris" aria-label="Inventaris"><span>▤</span><em>Inventaris</em></button>
+      <button class="hud-btn" data-panel="emote" title="Emote" aria-label="Emote"><span>☺</span><em>Emote</em></button>
+      <button class="hud-btn" data-panel="mabar" title="Mabar" aria-label="Mabar"><span>◌</span><em>Mabar</em></button>
+      <button class="hud-btn" data-panel="help" title="Bantuan" aria-label="Bantuan"><span>?</span><em>Bantuan</em></button>
     </div>
   </div>
 
@@ -103,15 +112,6 @@
   <div class="stamina-hud">
     <span class="stamina-bolt">⚡</span>
     <div class="stamina-track"><span id="staminaFill"></span></div>
-  </div>
-
-  <!-- top right buttons -->
-  <div class="absolute top-0 right-0 p-3 md:p-5 flex flex-col gap-2 pointer-events-auto">
-    <button class="hud-btn" data-panel="avatar"><span>◍</span><em>Avatar</em></button>
-    <button class="hud-btn" data-panel="inventory"><span>▤</span><em>Inventaris</em></button>
-    <button class="hud-btn" data-panel="emote"><span>☺</span><em>Emote</em></button>
-    <button class="hud-btn" data-panel="mabar"><span>◌</span><em>Mabar</em></button>
-    <button class="hud-btn" data-panel="help"><span>?</span><em>Bantuan</em></button>
   </div>
 
   <!-- obrolan bersama (satu dunia, satu link) -->
