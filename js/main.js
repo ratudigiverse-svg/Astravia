@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=65';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=65';
-import { Player } from './player.js?v=65';
-import { ui } from './ui.js?v=65';
-import { CharacterStudio } from './characterUI.js?v=65';
-import { createActivities, CAFE_MENU } from './activities.js?v=65';
-import { createLibrary } from './library.js?v=65';
-import * as store from './store.js?v=65';
-import { net } from './multiplayer.js?v=65';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=65';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=66';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=66';
+import { Player } from './player.js?v=66';
+import { ui } from './ui.js?v=66';
+import { CharacterStudio } from './characterUI.js?v=66';
+import { createActivities, CAFE_MENU } from './activities.js?v=66';
+import { createLibrary } from './library.js?v=66';
+import * as store from './store.js?v=66';
+import { net } from './multiplayer.js?v=66';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=66';
 
 /* ============================================================
    ASTRAVIA — main
@@ -1834,6 +1834,14 @@ function loop(now) {
   if (currentLoc === 'moon') {
     const moon = world.locations.moon;
     if (moon.userData.meteors) moon.userData.meteors.forEach((m, i) => { if ((store.getState().meteorFound || []).includes(i)) m.visible = false; });
+    /* collected meteor rocks stop being solid */
+    if (player && player.solids) {
+      const rocksColl = (COLLIDERS.moon || []).filter((c) => c.rock === undefined);
+      const locked = (store.getState().meteorFound || []).length;
+      if (player.solids.length !== rocksColl.length + 4 - locked) {
+        player.setSolids([...rocksColl, ...(COLLIDERS.moon || []).filter((c) => c.rock !== undefined && !(store.getState().meteorFound || []).includes(c.rock))], 'moon');
+      }
+    }
   }
 
   /* network position */

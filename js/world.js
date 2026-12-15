@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=65';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=66';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -50,6 +50,31 @@ const shelfBoxes = [];
   }
 });
 
+/* fixed positions shared by meshes and colliders, so nothing can be walked through */
+export const MOON_ROCK_SPOTS = [[-6, -2], [7, -6], [-9, 6], [10, 7]];
+const HIST_RUINS = [[-8, 4], [-6.4, 4], [-4.8, 4], [-3.2, 4], [-1.6, 4]];
+const HIST_PALMS = [[-16, 4], [-13, -2], [-10, 6], [12, 4], [16, 1], [18, -3], [8, 6], [14, 6], [-17, -4]];
+const NUSA_PALMS = [[-17, 3], [-4, 7], [3, 5], [7, 1], [15, 5], [18, -2], [19, 4], [-2, -14], [-19, -16], [1, -15]];
+const OUTDOOR_TREES = [];
+for (let i = 0; i < 22; i++) {
+  const a = i * 2.399963, r = 9.5 + ((i * 3.7) % 16);
+  OUTDOOR_TREES.push([Math.cos(a) * r, Math.sin(a) * r]);
+}
+/* glass dome fence for the outdoor gazebo, with an entrance gap at the south (spawn side) */
+const OUT_FENCE = [];
+for (let i = 0; i < 36; i++) {
+  const a = (i / 36) * Math.PI * 2;
+  let d = Math.abs(a - Math.PI / 2); if (d > Math.PI) d = Math.PI * 2 - d;
+  if (d < 0.42) continue;
+  OUT_FENCE.push(C(Math.cos(a) * 7, Math.sin(a) * 7, 0.55));
+}
+/* safety fence around the edge of the atom platform */
+const ATOM_FENCE = [];
+for (let i = 0; i < 48; i++) {
+  const a = (i / 48) * Math.PI * 2;
+  ATOM_FENCE.push(C(Math.cos(a) * 12.3, Math.sin(a) * 12.3, 0.55));
+}
+
 /* solid shapes per location: boxes {x0,x1,z0,z1,y0,y1} and circles {x,z,r,y0,y1} */
 export const COLLIDERS = {
   city: [
@@ -71,7 +96,9 @@ export const COLLIDERS = {
     C(6, 29, 0.55), C(3, 34.2, 0.55), C(-3, 34.2, 0.55), C(-6, 29, 0.55), C(-3, 23.8, 0.55), C(3, 23.8, 0.55),
     C(8.7, 32.7, 1.8, 1.2), C(-3.7, 37.8, 1.8, 1.2), C(-8.7, 25.3, 1.8, 1.2), C(3.7, 20.2, 1.8, 1.2),
     C(-6.5, 7, 1.15, 1.6), C(6.5, 7, 1.15, 1.6), C(-6.5, 15, 1.15, 1.6), C(6.5, 15, 1.15, 1.6),
-    B(-6.2, -5.0, 8.8, 12.2, 1.2), B(5.0, 6.2, 8.8, 12.2, 1.2)
+    B(-6.2, -5.0, 8.8, 12.2, 1.2), B(5.0, 6.2, 8.8, 12.2, 1.2),
+    C(-36, 3, 1.0, 1.2), C(-30.5, 3, 1.0, 1.2), C(-25, 3, 1.0, 1.2),
+    C(15.6, 24.5, 1.25, 1.2), C(-15.6, 24.5, 1.25, 1.2), C(24.5, 33.65, 1.25, 1.2), C(-24.5, 33.65, 1.25, 1.2)
   ],
   library: [
     ...shelfBoxes,
@@ -108,12 +135,20 @@ export const COLLIDERS = {
     B(-4.8, 4.8, -5.3, -4.7, 4.6),
     C(0, 0, 2.1, 1.1),
     C(4.5, 0.9, 1.5, 1.1), C(1.8, 4.2, 1.5, 1.1), C(-2.7, 3.3, 1.5, 1.1),
-    C(-4.5, -0.9, 1.5, 1.1), C(-1.8, -4.2, 1.5, 1.1), C(2.7, -3.3, 1.5, 1.1)
+    C(-4.5, -0.9, 1.5, 1.1), C(-1.8, -4.2, 1.5, 1.1), C(2.7, -3.3, 1.5, 1.1),
+    C(7, 0, 0.5), C(4.95, 4.95, 0.5), C(-4.95, 4.95, 0.5),
+    ...OUT_FENCE,
+    ...OUTDOOR_TREES.map(([x, z]) => C(x, z, 0.45))
   ],
-  moon: [C(0, -3, 0.5, 4.4), C(11, -11, 3.35)],
-  story_hist: [B(-9.4, 1.4, -10.4, -1.6), B(2.2, 3.8, 1.2, 2.8)],
-  story_atom: [B(3.6, 5.4, 0.6, 2.4, 1.5), C(3.6, 0, 1.15, 1.2)],
-  story_nusa: [B(-9.9, -2.1, -5.9, -0.1, 3), C(-11, 7, 2.5, 2.2), C(-12, -8, 9.3, 6)]
+  moon: [C(0, -3, 0.5, 4.4), C(11, -11, 3.35), ...MOON_ROCK_SPOTS.map(([x, z], i) => ({ ...C(x, z, 1.05, 1.2), rock: i }))],
+  story_hist: [B(-9.4, 1.4, -10.4, -1.6), B(2.2, 3.8, 1.2, 2.8),
+    B(1.5, 16.5, -16.5, -1.5), B(-16.5, -5.5, -18.5, -7.5), B(10.8, 19.2, -20.2, -11.8),
+    C(-17, 2, 0.45), C(-11, 2, 0.45),
+    ...HIST_RUINS.map(([x, z]) => C(x, z, 0.55)),
+    ...HIST_PALMS.map(([x, z]) => C(x, z, 0.5))],
+  story_atom: [B(3.6, 5.4, 0.6, 2.4, 1.5), C(3.6, 0, 1.15, 1.2), C(0, 0, 1.45), ...ATOM_FENCE],
+  story_nusa: [B(-9.9, -2.1, -5.9, -0.1, 3), C(-11, 7, 2.5, 2.2), C(-12, -8, 9.3, 6), C(11, -12, 10.05),
+    ...NUSA_PALMS.map(([x, z]) => C(x, z, 0.5))]
 };
 
 export const SPOTS = {
@@ -175,7 +210,7 @@ export const SPOTS = {
   ],
   story_nusa: [
     { id: 'nusa_elder', label: 'Dengar Cerita Rakyat', pos: [-3, 0, 2], radius: 2.8, icon: '✧', action: 'story:nusa:elder' },
-    { id: 'nusa_volcano', label: 'Amati Gunung', pos: [8, 0, -6], radius: 3.2, icon: '▲', action: 'story:nusa:volcano' },
+    { id: 'nusa_volcano', label: 'Amati Gunung', pos: [5, 0, -1], radius: 3.2, icon: '▲', action: 'story:nusa:volcano' },
     { id: 'nusa_boat', label: 'Naiki Perahu', pos: [-7, 0, 5], radius: 2.8, icon: '⛵', action: 'story:nusa:boat' },
     { id: 'exit_story', label: 'Kembali ke Perpustakaan', pos: [0, 0, 14], radius: 2.6, icon: '↩', action: 'goto:library' }
   ]
@@ -1195,13 +1230,11 @@ function buildOutdoor(nebulaTex) {
   g.userData.holo = holo;
   const hl = new THREE.PointLight(0x9d86dd, 22, 14); hl.position.set(0, 2, 0); g.add(hl);
   /* plants, stones, lanterns */
-  for (let i = 0; i < 22; i++) {
-    const a = Math.random() * Math.PI * 2, r = rand(9, 26);
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  OUTDOOR_TREES.forEach(([x, z], i) => {
     const tr = new THREE.Group(); tr.position.set(x, 0, z); g.add(tr);
     cyl(tr, 0.16, 0.26, 2.8, 0x6a513d, 0, 1.4, 0, 7);
-    sph(tr, rand(0.9, 1.6), pick([0x8fb9a8, 0xa8c6a0, 0x7ba38f]), 0, 3.1, 0, 12, { roughness: 0.9 });
-  }
+    sph(tr, 0.9 + ((i * 1.3) % 0.7), [0x8fb9a8, 0xa8c6a0, 0x7ba38f][i % 3], 0, 3.1, 0, 12, { roughness: 0.9 });
+  });
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
     sph(g, 0.18, 0xffe6b0, Math.cos(a) * 10, 1.5 + Math.sin(i) * 0.4, Math.sin(a) * 10, 8, { emissive: 0xffd98a, emissiveIntensity: 1.4 });
@@ -1241,7 +1274,7 @@ function buildMoon() {
   const star = mesh(flag, new THREE.OctahedronGeometry(0.12), G(0xe8c46a, 1.5), 1.15, 3.4, 0.1);
   /* meteor rocks */
   g.userData.meteors = [];
-  [[-6, -2], [7, -6], [-9, 6], [10, 7]].forEach(([x, z], i) => {
+  MOON_ROCK_SPOTS.forEach(([x, z], i) => {
     const rock = new THREE.Group(); rock.position.set(x, 0.3, z); rock.userData.noMerge = true; g.add(rock);
     const m = mesh(rock, new THREE.DodecahedronGeometry(0.5, 0), M(0x4a4658, { roughness: 0.85, metalness: 0.2 }), 0, 0, 0);
     m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3));
@@ -1294,22 +1327,22 @@ function buildStoryHist() {
   const op = mesh(g, new THREE.ConeGeometry(0.85, 1.6, 4), G(0xe8c46a, 0.9), 3, 7.6, 2);
   op.rotation.y = Math.PI / 4;
   /* columns ruins */
-  for (let i = 0; i < 5; i++) {
-    cyl(g, 0.4, 0.45, rand(2, 4.4), 0xcbb995, -8 + i * 1.6, 1.5, 4 + rand(-0.4, 0.4), 10);
-  }
+  HIST_RUINS.forEach(([x, z], i) => {
+    cyl(g, 0.4, 0.45, 2 + ((i * 0.7) % 2.4), 0xcbb995, x, 1.5, z, 10);
+  });
   /* scroll arch (portal look) */
   const arch = mesh(g, new THREE.TorusGeometry(3, 0.25, 8, 32, Math.PI), M(0xb08d6c), -14, 0.1, 2);
+  box(g, 0.9, 0.5, 0.9, 0xb08d6c, -17, 0.25, 2);
+  box(g, 0.9, 0.5, 0.9, 0xb08d6c, -11, 0.25, 2);
   arch.rotation.z = 0;
   /* palms */
-  for (let i = 0; i < 9; i++) {
-    const x = rand(-18, 18), z = rand(-2, 6);
-    if (Math.abs(x) < 7) continue;
-    cyl(g, 0.2, 0.3, rand(3, 5), 0x7a5c46, x, 2, z, 7);
+  HIST_PALMS.forEach(([x, z]) => {
+    cyl(g, 0.2, 0.3, 4, 0x7a5c46, x, 2, z, 7);
     for (let k = 0; k < 5; k++) {
       const leaf = box(g, 2.2, 0.06, 0.5, 0x6f8f6a, x, 4.2, z);
       leaf.rotation.y = (k / 5) * Math.PI * 2; leaf.rotation.z = -0.35; leaf.position.x += Math.cos((k / 5) * Math.PI * 2) * 0.9; leaf.position.z += Math.sin((k / 5) * Math.PI * 2) * 0.9;
     }
-  }
+  });
   /* glowing story tokens */
   [[7, -4], [-2, 2], [2, -4]].forEach(([x, z], i) => {
     const t = mesh(g, new THREE.OctahedronGeometry(0.32), G(i === 1 ? 0xe8c46a : 0xc4b5e8, 1.2), x, 1.4, z);
@@ -1390,17 +1423,14 @@ function buildStoryNusa() {
   cyl(boat, 0.05, 0.05, 3, 0x6d513d, 0, 2, 0, 6);
   const sail = box(boat, 1.6, 1.8, 0.05, 0xf3eee2, 0.9, 1.9, 0);
   /* palms */
-  for (let i = 0; i < 10; i++) {
-    const x = rand(-18, 18), z = rand(-4, 8);
-    if (Math.abs(x + 6) < 4 && Math.abs(z + 3) < 4) continue;
-    if (Math.abs(x) < 6 && z > 5) continue;
-    cyl(g, 0.18, 0.3, rand(3.4, 5.6), 0x7a5c46, x, 2.4, z, 7);
+  NUSA_PALMS.forEach(([x, z]) => {
+    cyl(g, 0.18, 0.3, 4.5, 0x7a5c46, x, 2.4, z, 7);
     for (let k = 0; k < 6; k++) {
       const leaf = box(g, 2.4, 0.06, 0.5, 0x6f8f6a, x, 4.6, z);
       leaf.rotation.y = (k / 6) * Math.PI * 2; leaf.rotation.z = -0.4;
       leaf.position.x += Math.cos((k / 6) * Math.PI * 2) * 1.0; leaf.position.z += Math.sin((k / 6) * Math.PI * 2) * 1.0;
     }
-  }
+  });
   /* fireflies */
   const pts = [];
   for (let i = 0; i < 160; i++) pts.push(rand(-20, 20), rand(0.4, 6), rand(-18, 14));
