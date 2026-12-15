@@ -66,6 +66,7 @@ let dvrYaw = 0, dvrPitch = 0;
 let dvrPointerLocked = false;
 let elapsed = 0;
 let last = performance.now();
+let gameHidden = document.hidden || false;
 let locationName = 'Kota Astravia';
 let nearestSpot = null;
 let saveTimer = 0;
@@ -2069,6 +2070,18 @@ async function boot() {
     if (dvrPitch > 1.2) dvrPitch = 1.2;
   });
   window.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      gameHidden = true;
+    } else {
+      /* reset timer to avoid a huge dt spike on return */
+      last = performance.now();
+      gameHidden = false;
+    }
+  });
+  window.addEventListener('beforeunload', () => {
+    try { net.disconnect(); } catch { /* ignore */ }
+  });
 
   /* multiplayer */
   net.on('move', (p) => {
@@ -2086,8 +2099,8 @@ async function boot() {
     const r = remotes.get(p.id);
     if (r) showBubble(r.char, '✦ ' + (p.emote || 'Salam'), 2.8);
   });
-  net.on('join', (p) => { ui.toast(`${p.name || 'Pemain'} masuk ke ASTRAVIA`); });
-  net.on('leave', (p) => { ui.toast(`${p.name || 'Pemain'} keluar`); });
+  net.on('join', (p) => { if (!document.hidden) ui.toast(`${p.name || 'Pemain'} masuk ke ASTRAVIA`); });
+  net.on('leave', (p) => { if (!document.hidden) ui.toast(`${p.name || 'Pemain'} keluar`); });
 
   startSharedRoom();
 
@@ -2211,6 +2224,12 @@ function escapeHtml(s) {
 /* ---------------- loop ---------------- */
 function loop(now) {
   /* driven by renderer.setAnimationLoop so WebXR frames also run */
+  if (document.hidden && !vr?.active) {
+    /* tab in background: freeze updates so characters do not keep
+       appearing/disappearing and the device stops doing work */
+    last = now;
+    return;
+  }
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
   elapsed += dt;
@@ -2284,7 +2303,7 @@ function loop(now) {
   saveTimer += dt;
   if (saveTimer > 0.15) {
     saveTimer = 0;
-    net.sendPos(player.pos, currentLoc);
+    if (!document.hidden) net.sendPos(player.pos, currentLoc);
     if (net.connected) {
       remotes.forEach((r, id) => { if (Date.now() - r.last > 30000) { scene.remove(r.char.group); remotes.delete(id); } });
     }
