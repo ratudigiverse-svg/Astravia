@@ -54,7 +54,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .hud-btn span{width:22px;height:22px;display:grid;place-items:center;border-radius:8px;background:rgba(232,196,106,.14);color:#e8c46a;font-size:13px;}
 .hud-btn em{font-style:normal;letter-spacing:.06em;}
 .hud-btn:hover{border-color:rgba(232,196,106,.6);transform:translateY(-1px)}
-@media (max-width:767px){.hud-btn{padding:6px 8px;gap:6px}.hud-btn span{width:24px;height:24px;font-size:12px}.hud-btn em{font-size:9.5px}.hud-btn + .hud-btn{margin-top:0}}
+@media (max-width:767px){.hud-btn{padding:5px;gap:0;min-height:38px;border-radius:12px}.hud-btn span{width:24px;height:24px;font-size:12px}.hud-btn em{display:none}}
 
 .coin-dot{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbee,#e8c46a 55%,#b8923f);box-shadow:0 0 12px rgba(232,196,106,.7);}
 
@@ -65,7 +65,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .stick-base{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(232,196,106,.22),rgba(11,16,32,.68));border:2px solid rgba(232,196,106,.75);box-shadow:0 4px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);backdrop-filter:blur(6px);}
 .stick-knob{position:absolute;left:50%;top:50%;width:48%;height:48%;margin:-24% 0 0 -24%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7f1e4,#e8c46a 60%,#a9863f);box-shadow:0 6px 18px rgba(0,0,0,.6);border:1px solid rgba(255,243,208,.8);transition:transform .05s linear;}
 #stickZone,.touch-btn{touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-.touch-btn{width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(247,241,228,.25),rgba(11,16,32,.8));border:1px solid rgba(232,196,106,.5);color:#f7f1e4;font-size:11px;letter-spacing:.05em;backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.4);}
+.touch-btn{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(247,241,228,.25),rgba(11,16,32,.8));border:1px solid rgba(232,196,106,.5);color:#f7f1e4;font-size:10.5px;letter-spacing:.05em;backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(0,0,0,.4);}
 .touch-btn:active{transform:scale(.94);background:rgba(232,196,106,.3);}
 
 .npcmark{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,rgba(247,241,228,.95),rgba(232,196,106,.65));color:#1a2036;font-size:18px;}
@@ -161,7 +161,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 
 /* ---------- stamina + picture grade ---------- */
 .vignette{position:fixed;inset:0;z-index:30;pointer-events:none;background:radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 52%, rgba(4,7,16,.38) 100%);}
-.stamina-hud{position:absolute;left:12px;top:80px;width:150px;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:999px;background:linear-gradient(150deg,rgba(30,38,68,.75),rgba(11,16,32,.85));border:1px solid rgba(232,196,106,.28);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(3,6,16,.35);pointer-events:none;}
+.stamina-hud{position:absolute;left:12px;top:96px;width:150px;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:999px;background:linear-gradient(150deg,rgba(30,38,68,.75),rgba(11,16,32,.85));border:1px solid rgba(232,196,106,.28);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(3,6,16,.35);pointer-events:none;}
 .stamina-bolt{font-size:11px;line-height:1;color:#e8c46a;filter:drop-shadow(0 0 6px rgba(232,196,106,.7));}
 .stamina-track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;}
 #staminaFill{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#8f7bd6,#e8c46a);transition:width .12s linear,background .3s;}
@@ -268,30 +268,30 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   transform:scale(.96);
 }
 @media (max-width:767px){
-  .hud-btn{min-height:40px;padding:7px 10px;gap:7px;font-size:11px}
-  .hud-btn em{font-size:10.5px}
+  .hud-btn{min-height:38px;padding:5px;gap:0;font-size:11px}
+  .hud-btn em{display:none}
   .hud-btn span{width:26px;height:26px;font-size:13px}
-  .touch-btn{width:72px;height:72px;font-size:12px}
+  .touch-btn{width:54px;height:54px;font-size:10.5px}
   .tp-btn{min-height:52px;padding:8px 6px;font-size:10.5px}
   .tp-ico{font-size:16px}
   #tpBar{gap:5px;padding:6px}
   #prompt{min-height:40px}
-  #stickZone{bottom:10.5rem}
-  #touchActions{bottom:10.5rem;gap:10px}
+  #stickZone{bottom:8.5rem}
+  #touchActions{bottom:8.5rem;gap:8px}
 }
 @media (max-width:767px) and (max-height:700px){
-  #stickZone{bottom:9rem}
-  #touchActions{bottom:9rem}
+  #stickZone{bottom:8.25rem}
+  #touchActions{bottom:8.25rem}
 }
 
 /* ---------- real-phone safety net: touch controls never depend on Tailwind ---------- */
 #hud{pointer-events:none}
-#stickZone{position:absolute;left:12px;bottom:10.5rem;width:128px;height:128px;z-index:45;pointer-events:auto;display:block}
-#touchActions{position:absolute;right:12px;bottom:10.5rem;z-index:45;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+#stickZone{position:absolute;left:12px;bottom:8.5rem;width:112px;height:112px;z-index:45;pointer-events:auto;display:block}
+#touchActions{position:absolute;right:12px;bottom:8.5rem;z-index:45;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #touchActions .touch-btn{position:relative;z-index:46}
 @media (max-width:767px) and (max-height:700px){
-  #stickZone{bottom:9rem;width:112px;height:112px}
-  #touchActions{bottom:9rem}
+  #stickZone{bottom:8.25rem;width:104px;height:104px}
+  #touchActions{bottom:8.25rem}
 }
 
 /* ---------- tablet (Samsung Tab + Samsung Internet): big, easy thumbs ----------
@@ -302,9 +302,9 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   .touch-btn:active{transform:scale(.93)}
 }
 @media (pointer:coarse) and (min-width:600px){
-  #stickZone{width:clamp(156px,24vmin,214px);height:clamp(156px,24vmin,214px);left:calc(22px + env(safe-area-inset-left));bottom:calc(7.5rem + env(safe-area-inset-bottom));z-index:45}
-  #touchActions{right:calc(22px + env(safe-area-inset-right));bottom:calc(7.5rem + env(safe-area-inset-bottom));gap:14px;z-index:45}
-  #touchActions .touch-btn{width:clamp(76px,13vmin,104px);height:clamp(76px,13vmin,104px);font-size:clamp(13px,1.9vmin,17px);border-width:2px}
+  #stickZone{width:clamp(140px,22vmin,196px);height:clamp(140px,22vmin,196px);left:calc(22px + env(safe-area-inset-left));bottom:calc(8rem + env(safe-area-inset-bottom));z-index:45}
+  #touchActions{right:calc(22px + env(safe-area-inset-right));bottom:calc(8rem + env(safe-area-inset-bottom));gap:12px;z-index:45}
+  #touchActions .touch-btn{width:clamp(68px,11.5vmin,92px);height:clamp(68px,11.5vmin,92px);font-size:clamp(12px,1.7vmin,15px);border-width:2px}
   .hud-btn{min-height:54px;padding:10px 16px;gap:10px;font-size:13px;border-radius:16px}
   .hud-btn em{font-size:12.5px}
   .hud-btn span{width:33px;height:33px;font-size:16px;border-radius:10px}
@@ -319,7 +319,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   .reader-arrow{width:54px;height:78px;font-size:32px}
 }
 @media (pointer:coarse) and (min-width:600px) and (max-width:900px){
-  #touchActions .touch-btn{width:clamp(72px,12vmin,96px);height:clamp(72px,12vmin,96px)}
+  #touchActions .touch-btn{width:clamp(64px,10.5vmin,84px);height:clamp(64px,10.5vmin,84px)}
 }
 
 /* ---------- YouTube city screen player: floating dock, never traps the player ---------- */
@@ -373,7 +373,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #authGate input{touch-action:manipulation;-webkit-user-select:text;user-select:text;}
 
 /* ---- obrolan bersama ---- */
-#chatBox{position:absolute;left:12px;bottom:calc(300px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 24px));z-index:47;font-family:system-ui,sans-serif;}
+#chatBox{position:absolute;left:12px;bottom:calc(300px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 84px));z-index:47;font-family:system-ui,sans-serif;}
 #chatLog{max-height:190px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;}
 #chatLog.show{display:flex;}
 .chat-msg{background:rgba(10,14,28,.78);border:1px solid rgba(232,196,106,.28);border-radius:14px;padding:7px 10px;font-size:13px;line-height:1.35;color:#f7f1e4;backdrop-filter:blur(6px);max-width:88%;}
@@ -427,4 +427,22 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   .reader-toolbar{gap:5px;}
   .reader-toolbar .chip{min-height:42px;font-size:10.5px;padding:7px 9px;}
   .reader-iconbtn{min-height:42px;}
+}
+
+/* ---------- top bar: brand, coins and panel buttons in one row ---------- */
+#hud .top-brand{padding:8px 12px}
+#hud .brand-sub{display:block}
+@media (max-width:767px){
+  #hud .top-brand{padding:6px 9px}
+  #hud .top-brand .title-font{font-size:12px;letter-spacing:.2em}
+  #hud .brand-sub{display:none}
+  #hud .top-coins{padding:6px 8px;gap:6px}
+  #hud .top-coins #hudCoins{font-size:12px}
+  #hud .hud-btn{padding:4px;min-height:34px;gap:0;border-radius:11px}
+  #hud .hud-btn span{width:22px;height:22px;font-size:12px}
+  #hud .hud-btn em{display:none}
+}
+@media (max-width:400px){
+  #hud .hud-btn{padding:3px;min-height:32px}
+  #hud .hud-btn span{width:21px;height:21px;font-size:11px}
 }
