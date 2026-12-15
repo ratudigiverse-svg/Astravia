@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=112';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=113';
 import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=110';
-import { Player } from './player.js?v=112';
+import { Player } from './player.js?v=113';
 import { ui } from './ui.js?v=110';
 import { CharacterStudio } from './characterUI.js?v=110';
-import { createActivities, CAFE_MENU } from './activities.js?v=112';
-import { createLibrary } from './library.js?v=112';
+import { createActivities, CAFE_MENU } from './activities.js?v=113';
+import { createLibrary } from './library.js?v=113';
 import * as store from './store.js?v=110';
 import { net } from './multiplayer.js?v=110';
 import { createVoice } from './voice.js?v=110';
@@ -473,7 +473,8 @@ function goto(name, spawnOverride = null) {
     locationName = LOC_META[name].name;
     world.locations[name].visible = true;
     const meta = LOC_META[name];
-    const spawn = spawnOverride || meta.spawn;
+    let spawn = spawnOverride || meta.spawn;
+    if (name === 'aurora' && !spawnOverride && player && player.pos && player.pos.y > 8) spawn = [0, 10.4, -13.5];
     if (player) {
       player.cancelWalk?.();
       player.locked = false;

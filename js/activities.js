@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ui } from './ui.js?v=110';
-import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=112';
+import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=113';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
 } from './store.js?v=110';

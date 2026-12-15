@@ -377,28 +377,28 @@ export const COLLIDERS = {
     B(8.8, 19.2, -0.2, 8.2, 6.5),
     C(-6, -11, 0.6), C(6, -11, 0.6),
     C(-3, 14, 0.6), C(3, 14, 0.6),
-    C(0, -4, 1.35),
+    C(0, -2, 1.35),
     C(-8, -4, 0.45), C(8, -4, 0.45), C(-22, 12, 0.45), C(16, 16, 0.45),
     C(-24, -8, 0.45), C(24, -8, 0.45),
     C(-6, 12, 0.45), C(6, 12, 0.45),
     C(-5, -6, 0.3), C(5, -6, 0.3), C(-5, 10, 0.3), C(5, 10, 0.3),
     B(-5.6, -2.4, 8.9, 9.9, 1.2), B(2.4, 5.6, 8.9, 9.9, 1.2),
     B(-12.4, -7.6, 8.9, 9.9, 1.2), B(7.6, 12.4, 8.9, 9.9, 1.2),
-    B(19.55, 20.45, -6.45, -5.55, 1.0),
+    B(7.55, 8.45, -3.45, -2.55, 1.0),
     /* lantai lantai 2 (y=5.2): kafe langit + taman salju */
-    B(-17.6, -8.1, 1.6, 10.6, 8.6, 5.2),
-    B(-19.2, -13.6, 6.2, 12.4, 6.4, 5.2),
-    B(7.6, 12.4, 2.6, 3.4, 6.4, 5.2),
-    C(11, 8.5, 0.75, 6.4),
-    B(16.0, 18.2, 2.2, 3.0, 6.4, 5.2),
-    C(21, 8.5, 0.9, 6.4), C(-6, 15.5, 0.7, 6.4),
+    B(-9.8, -0.3, 1.6, 10.6, 8.6, 5.2),
+    B(-11.4, -5.8, 6.2, 12.4, 6.4, 5.2),
+    B(0.6, 5.4, 2.6, 3.4, 6.4, 5.2),
+    C(4, 8.5, 0.75, 6.4),
+    B(9.0, 11.2, 2.2, 3.0, 6.4, 5.2),
+    C(14, 8.5, 0.9, 6.4), C(-6, 15.5, 0.7, 6.4),
     /* pagar tepi lantai 2 (y=5.2) */
     B(-41.5, -40.5, 0, 31.5, 6.4, 5.2), B(40.5, 41.5, 0, 31.5, 6.4, 5.2),
     B(-41.5, -1.7, 31.6, 32.5, 6.4, 5.2), B(1.7, 41.5, 31.6, 32.5, 6.4, 5.2),
     /* lantai 3 (y=10.4): pagar tepi */
     B(-41.5, -40.5, -39.5, -13.5, 11.6, 10.4), B(40.5, 41.5, -39.5, -13.5, 11.6, 10.4),
     B(-41.5, -1.7, -40.0, -39.2, 11.6, 10.4), B(1.7, 41.5, -40.0, -39.2, 11.6, 10.4),
-    B(-16.2, 16.2, -25.9, -24.6, 20.0, 10.4)
+    B(-16.2, 16.2, -19.3, -18.0, 20.0, 10.4)
   ],
   academy: [
     /* dinding sekeliling, pintu keluar terbuka di tengah sisi selatan */
@@ -529,16 +529,16 @@ export const SPOTS = {
     { id: 'aurora_info', label: 'Papan Info Kota Aurora', pos: [0, 0, 11], radius: 3.0, icon: '✦', action: 'panel:auroraInfo' },
     { id: 'aurora_mission', label: 'Misi Jelajah Kota Aurora', pos: [0, 0, 12.2], radius: 3.0, icon: '🧭', action: 'panel:auroraMission' },
     { id: 'aurora_gallery', label: 'Lihat Galeri Aurora', pos: [-7.5, 0, 4], radius: 3.0, icon: '🎨', action: 'panel:auroraInfo' },
-    { id: 'aurora_dome', label: 'Kubah Polaris — Pusat Cahaya Kutub', pos: [0, 0, -1.2], radius: 3.4, icon: '🌈', action: 'panel:auroraPolar' },
+    { id: 'aurora_dome', label: 'Kubah Polaris — Pusat Cahaya Kutub', pos: [0, 0, 0.8], radius: 3.4, icon: '🌈', action: 'panel:auroraPolar' },
     { id: 'aurora_cafe', label: 'Mampir Kafe Aurora', pos: [14, 0, 9.5], radius: 3.2, icon: '☕', action: 'panel:auroraInfo' },
-    { id: 'aurora_balloon', label: 'Baca Cuaca di Balon Cuaca', pos: [20, 0, -3.6], radius: 3.4, icon: '🎈', action: 'panel:auroraBalloon' },
+    { id: 'aurora_balloon', label: 'Baca Cuaca di Balon Cuaca', pos: [8, 0, -3], radius: 3.4, icon: '🎈', action: 'panel:auroraBalloon' },
     { id: 'skycafe', label: 'Mampir ke Kafe Langit', pos: [0, 5.2, 13.2], radius: 4.0, icon: '☕', action: 'panel:skyCafe' },
     { id: 'snowplay', label: 'Main di Taman Bermain Salju', pos: [0, 5.2, 8.5], radius: 4.0, icon: '⛄', action: 'panel:snowPlay' },
     { id: 'lift_foot', label: 'Naik Lift ke Teras Langit (Lantai 2)', pos: [0, 5.2, 1.6], radius: 2.8, icon: '🛗', action: 'panel:liftUp' },
     { id: 'lift_mid', label: 'Naik Lift ke Akademi (Lantai 3)', pos: [0, 10.4, -5.6], radius: 2.8, icon: '🛗', action: 'panel:liftUpTop' },
     { id: 'lift_down', label: 'Turun Lift ke Plaza (Lantai 1)', pos: [0, 5.2, 1.6], radius: 2.8, icon: '🛗', action: 'panel:liftDown' },
     { id: 'lift_topdown', label: 'Turun Lift ke Plaza (Lantai 1)', pos: [0, 10.4, -5.6], radius: 2.8, icon: '🛗', action: 'panel:liftDown' },
-    { id: 'aurora_academy', label: 'Lihat Akademi Aurora', pos: [0, 10.4, -19.5], radius: 3.4, icon: '🎓', action: 'panel:auroraAcademy' }
+    { id: 'aurora_academy', label: 'Lihat Akademi Aurora', pos: [0, 10.4, -13.5], radius: 3.4, icon: '🎓', action: 'panel:auroraAcademy' }
   ],
   academy: [
     { id: 'ac_exit', label: 'Keluar ke Plaza Akademi', pos: [0, 0, 13.5], radius: 2.8, icon: '↩', action: 'goto:auroraTop' },
@@ -2998,7 +2998,7 @@ function buildAurora() {
   });
 
   /* KUBAH POLARIS — pusat belajar cahaya kutub & atmosfer (pembeda dari Astravia) */
-  const domeG = new THREE.Group(); domeG.position.set(0, 0, -4); g.add(domeG);
+  const domeG = new THREE.Group(); domeG.position.set(0, 0, -2); g.add(domeG);
   rawCyl(domeG, 1.0, 1.15, 0.5, cityMarbleMat, 0, 0.25, 0, 20);
   const domeGlass = mesh(domeG, smoothSeg(new THREE.SphereGeometry(0.95, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2)), M(0x9ff0c8, { transparent: true, opacity: 0.42, roughness: 0.15, metalness: 0.1, emissive: 0x2f9d6e, emissiveIntensity: 0.35, side: THREE.DoubleSide }), 0, 0.45, 0);
   domeGlass.castShadow = false;
@@ -3008,7 +3008,7 @@ function buildAurora() {
   sign(domeG, 'KUBAH POLARIS', 'Belajar cahaya kutub', 3.2, 0.85, 0, 0.95, 1.12);
 
   /* Balon cuaca mini di sisi timur plaza — tugas membaca udara */
-  const balloonG = new THREE.Group(); balloonG.position.set(20, 0, -6); g.add(balloonG);
+  const balloonG = new THREE.Group(); balloonG.position.set(8, 0, -3); g.add(balloonG);
   sph(balloonG, 1.1, 0xffb36b, 0, 5.2, 0, 20, { roughness: 0.55 });
   sph(balloonG, 0.34, 0xfff3d6, 0, 4.45, 0, 12, { emissive: 0xffc98a, emissiveIntensity: 1.2 });
   cyl(balloonG, 0.05, 0.05, 1.1, P.gold, 0, 3.6, 0, 6, { metalness: 0.6 });
@@ -3113,7 +3113,7 @@ function buildAurora() {
     mesh(tg, smoothSeg(new THREE.ConeGeometry(0.85, 1.9, 12)), snowMat, 0, 4.2, 0);
   });
   /* --- KAFE LANGIT di barat laut teras --- */
-  const sk = new THREE.Group(); sk.position.set(-12.8, 0, 6); l2.add(sk);
+  const sk = new THREE.Group(); sk.position.set(-5, 0, 6); l2.add(sk);
   rawBox(sk, 9, 3.1, 8.4, cityWallMat, 0, 1.55, 0);
   rawBox(sk, 9.8, 0.4, 9.2, M(0x5f7f9e, { roughness: 0.5 }), 0, 3.3, 0);
   rawBox(sk, 10.2, 0.2, 9.6, snowMat, 0, 3.55, 0);
@@ -3137,7 +3137,7 @@ function buildAurora() {
   const skLight = new THREE.PointLight(0xffe6c0, 20, 18, 1.8); skLight.position.set(3, 2.5, 3); sk.add(skLight);
 
   /* --- TAMAN BERMAIN SALJU di timur laut teras --- */
-  const sp2 = new THREE.Group(); sp2.position.set(12, 0, 10); l2.add(sp2);
+  const sp2 = new THREE.Group(); sp2.position.set(5, 0, 10); l2.add(sp2);
   /* gerbang salju */
   const snowM = M(0xf4fafd, { roughness: 0.95 });
   rawBox(sp2, 4.6, 0.6, 0.7, snowM, -2.2, 0.3, -6.2);
@@ -3183,7 +3183,7 @@ function buildAurora() {
   const walk3 = plane(l3, 4, 12, cityMarbleMat, 0, 0.17, -19.5); walk3.rotation.x = -Math.PI / 2;
 
   /* --- AKADEMI AURORA: megah, lebih besar dari Perpustakaan --- */
-  const ac = new THREE.Group(); ac.position.set(0, L3Y, -24.6); g.add(ac);
+  const ac = new THREE.Group(); ac.position.set(0, L3Y, -18); g.add(ac);
   const acWall = M(0xe6dcc4, { roughness: 0.55 });
   const acRoof = M(0x5f7f9e, { roughness: 0.45, metalness: 0.25 });
   rawBox(ac, 30, 9, 6, acWall, 0, 4.5, 0);
@@ -3234,7 +3234,7 @@ function buildAurora() {
   const missionMarkers = {};
   const markerSpots = {
     lift2: [0, 0, 1.6], skycafe: [0, 5.2, 13.2], snowplay: [0, 5.2, 8.5],
-    lift3: [0, 10.4, -5.6], academy: [0, 10.4, -19.5]
+    lift3: [0, 10.4, -5.6], academy: [0, 10.4, -13.5]
   };
   Object.entries(markerSpots).forEach(([id, [mx, my, mz]]) => {
     const mk = new THREE.Group();
