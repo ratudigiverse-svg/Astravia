@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=84';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=85';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -200,42 +200,42 @@ export const COLLIDERS = {
 
 export const SPOTS = {
   city: [
-    { id: 'enter_library', label: 'Masuk Perpustakaan', pos: [0, 0, -16.5], radius: 3.0, icon: '📚', action: 'goto:library' },
-    { id: 'enter_cafe', label: 'Masuk Cozy Café', pos: [-29, 0, 2.5], radius: 2.8, icon: '☕', action: 'goto:cafe' },
-    { id: 'enter_mall', label: 'Masuk Mini Mall', pos: [29, 0, 5.5], radius: 2.8, icon: '🛍', action: 'goto:mall' },
-    { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 21.5], radius: 2.8, icon: '🌿', action: 'goto:outdoor' },
-    { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [25, 0, 9.5], radius: 2.8, icon: '🔭', action: 'goto:observatory' },
+    { id: 'enter_library', label: 'Masuk Perpustakaan', pos: [0, 0, -16.5], radius: 6.0, icon: '📚', action: 'goto:library' },
+    { id: 'enter_cafe', label: 'Masuk Cozy Café', pos: [-29, 0, 2.5], radius: 5.0, icon: '☕', action: 'goto:cafe' },
+    { id: 'enter_mall', label: 'Masuk Mini Mall', pos: [29, 0, 5.5], radius: 5.0, icon: '🛍', action: 'goto:mall' },
+    { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 21.5], radius: 5.0, icon: '🌿', action: 'goto:outdoor' },
+    { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [25, 0, 9.5], radius: 5.0, icon: '🔭', action: 'goto:observatory' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
-    { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-29, 0, 2.5], radius: 2.8, icon: '⏱', action: 'goto:cafe' },
-    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 2.8, icon: '🕌', action: 'goto:mosque' }
+    { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-29, 0, 2.5], radius: 5.0, icon: '⏱', action: 'goto:cafe' },
+    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 5.0, icon: '🕌', action: 'goto:mosque' }
   ],
   library: [
-    { id: 'starwish', label: 'StarWish Corner', pos: [-11.5, 0, -4], radius: 3.2, icon: '✦', action: 'panel:starwish' },
-    { id: 'astrowalk', label: 'AstroWalk', pos: [7, 0, -4], radius: 3.4, icon: '🪐', action: 'panel:astrowalk' },
-    { id: 'bookshelf', label: '📚 Pilih Buku di Rak', pos: [-11.5, 0, 3], radius: 3.2, icon: '📚', action: 'panel:bookshelf' },
-    { id: 'textbooks', label: '📚 Buku Pelajaran (Lantai 2)', pos: [-11.5, 0, -4], radius: 3.2, icon: '📚', action: 'panel:textbooks' },
-    { id: 'story_portal', label: 'Masuk Dunia Cerita', pos: [0, 0, -8.6], radius: 3.6, icon: '📖', action: 'panel:stories' },
-    { id: 'digital', label: 'Digital Learning Corner', pos: [-7.2, 0, 9.0], radius: 3.4, icon: '💡', action: 'panel:learn' },
-    { id: 'librarian', label: 'Bicara dengan Kurator', pos: [-3, 0, 4], radius: 2.6, icon: '✧', action: 'dialog:librarian' },
-    { id: 'exit_library', label: 'Keluar ke Kota', pos: [0, 0, 12], radius: 2.6, icon: '↩', action: 'goto:city' }
+    { id: 'starwish', label: 'StarWish Corner', pos: [-11.5, 0, -4], radius: 4.0, icon: '✦', action: 'panel:starwish' },
+    { id: 'astrowalk', label: 'AstroWalk', pos: [7, 0, -4], radius: 4.0, icon: '🪐', action: 'panel:astrowalk' },
+    { id: 'bookshelf', label: '📚 Pilih Buku di Rak', pos: [-11.5, 0, 3], radius: 4.0, icon: '📚', action: 'panel:bookshelf' },
+    { id: 'textbooks', label: '📚 Buku Pelajaran (Lantai 2)', pos: [-11.5, 0, -4], radius: 4.0, icon: '📚', action: 'panel:textbooks' },
+    { id: 'story_portal', label: 'Masuk Dunia Cerita', pos: [0, 0, -8.6], radius: 4.5, icon: '📖', action: 'panel:stories' },
+    { id: 'digital', label: 'Digital Learning Corner', pos: [-7.2, 0, 9.0], radius: 4.0, icon: '💡', action: 'panel:learn' },
+    { id: 'librarian', label: 'Bicara dengan Kurator', pos: [-3, 0, 4], radius: 3.5, icon: '✧', action: 'dialog:librarian' },
+    { id: 'exit_library', label: 'Keluar ke Kota', pos: [0, 0, 12], radius: 4.0, icon: '↩', action: 'goto:city' }
   ],
   cafe: [
     { id: 'barista', label: 'Bicara dengan Barista', pos: [0, 0, -2.2], radius: 2.6, icon: '☕', action: 'dialog:barista' },
     { id: 'cafe_work', label: 'Bekerja Shift (30 Detik)', pos: [0, 0, -2.2], radius: 3, icon: '⏱', action: 'minigame:cafe' },
     { id: 'cafe_menu', label: 'Lihat Menu', pos: [4.6, 0, -3.1], radius: 2.4, icon: '📋', action: 'panel:cafemenu' },
-    { id: 'exit_cafe', label: 'Keluar ke Kota', pos: [0, 0, 7], radius: 2.4, icon: '↩', action: 'goto:city' }
+    { id: 'exit_cafe', label: 'Keluar ke Kota', pos: [0, 0, 7], radius: 4.0, icon: '↩', action: 'goto:city' }
   ],
   mall: [
     { id: 'shopkeeper', label: 'Bicara dengan Penjaga Toko', pos: [5, 0, -3.5], radius: 2.8, icon: '✧', action: 'dialog:shopkeeper' },
     { id: 'shop', label: 'Buka Toko Fashion', pos: [6.5, 0, -2], radius: 3, icon: '🛍', action: 'panel:shop' },
     { id: 'studio', label: 'Character Studio', pos: [0, 0, -6.4], radius: 3.4, icon: '◍', action: 'panel:studio' },
     { id: 'mall_work', label: 'Bekerja Shift (30 Detik)', pos: [5, 0, -3.5], radius: 3, icon: '⏱', action: 'minigame:fashion' },
-    { id: 'exit_mall', label: 'Keluar ke Kota', pos: [0, 0, 9], radius: 2.4, icon: '↩', action: 'goto:city' }
+    { id: 'exit_mall', label: 'Keluar ke Kota', pos: [0, 0, 9], radius: 4.0, icon: '↩', action: 'goto:city' }
   ],
   outdoor: [
     { id: 'outdoor_screen', label: 'Layar Informasi Digital', pos: [0, 0, -3], radius: 3, icon: '🖥', action: 'panel:learn' },
     { id: 'outdoor_group', label: 'Mulai Diskusi Kelompok', pos: [5, 0, 2], radius: 2.6, icon: '👥', action: 'dialog:discussion' },
-    { id: 'exit_outdoor', label: 'Kembali ke Kota', pos: [0, 0, 13], radius: 2.6, icon: '↩', action: 'goto:city' }
+    { id: 'exit_outdoor', label: 'Kembali ke Kota', pos: [0, 0, 13], radius: 4.0, icon: '↩', action: 'goto:city' }
   ],
   moon: [
     { id: 'flag', label: 'Tancapkan Bendera ASTRAVIA', pos: [0, 0, -3], radius: 2.8, icon: '⚑', action: 'moon:flag' },
@@ -243,25 +243,25 @@ export const SPOTS = {
     { id: 'meteor2', label: 'Ambil Batu Meteor', pos: [7, 0.3, -6], radius: 2.4, icon: '✦', action: 'moon:meteor:1' },
     { id: 'meteor3', label: 'Ambil Batu Meteor', pos: [-9, 0.3, 6], radius: 2.4, icon: '✦', action: 'moon:meteor:2' },
     { id: 'meteor4', label: 'Ambil Batu Meteor', pos: [10, 0.3, 7], radius: 2.4, icon: '✦', action: 'moon:meteor:3' },
-    { id: 'exit_moon', label: 'Kembali ke AstroWalk', pos: [0, 0, 13], radius: 2.6, icon: '↩', action: 'goto:library' }
+    { id: 'exit_moon', label: 'Kembali ke AstroWalk', pos: [0, 0, 13], radius: 4.0, icon: '↩', action: 'goto:library' }
   ],
   story_hist: [
     { id: 'hist_scribe', label: 'Dengar Kisah Penulis', pos: [-2, 0, 2], radius: 2.8, icon: '📜', action: 'story:hist:scribe' },
     { id: 'hist_pyramid', label: 'Periksa Piramida', pos: [7, 0, -4], radius: 3.2, icon: '△', action: 'story:hist:pyramid' },
     { id: 'hist_observe', label: 'Amati Obyek', pos: [2, 0, -4], radius: 3.0, icon: '✦', action: 'story:hist:observe' },
-    { id: 'exit_story', label: 'Kembali ke Perpustakaan', pos: [0, 0, 14], radius: 2.6, icon: '↩', action: 'goto:library' }
+    { id: 'exit_story', label: 'Kembali ke Perpustakaan', pos: [0, 0, 14], radius: 4.0, icon: '↩', action: 'goto:library' }
   ],
   story_atom: [
     { id: 'atom_nucleus', label: 'Sentuh Inti Atom', pos: [0, 0, -1], radius: 2.8, icon: '⚛', action: 'story:atom:nucleus' },
     { id: 'atom_electron', label: 'Ikuti Elektron', pos: [3.5, 0, 0], radius: 2.4, icon: '✧', action: 'story:atom:electron' },
     { id: 'atom_guide', label: 'Dengar Penjelasan', pos: [-3.5, 0, 0], radius: 2.6, icon: '✧', action: 'story:atom:guide' },
-    { id: 'exit_story', label: 'Kembali ke Perpustakaan', pos: [0, 0, 11], radius: 2.6, icon: '↩', action: 'goto:library' }
+    { id: 'exit_story', label: 'Kembali ke Perpustakaan', pos: [0, 0, 11], radius: 4.0, icon: '↩', action: 'goto:library' }
   ],
   story_nusa: [
     { id: 'nusa_elder', label: 'Dengar Cerita Rakyat', pos: [-3, 0, 2], radius: 2.8, icon: '✧', action: 'story:nusa:elder' },
     { id: 'nusa_volcano', label: 'Amati Gunung', pos: [5, 0, -1], radius: 3.2, icon: '▲', action: 'story:nusa:volcano' },
     { id: 'nusa_boat', label: 'Naiki Perahu', pos: [-7, 0, 5], radius: 2.8, icon: '⛵', action: 'story:nusa:boat' },
-    { id: 'exit_story', label: 'Kembali ke Perpustakaan', pos: [0, 0, 14], radius: 2.6, icon: '↩', action: 'goto:library' }
+    { id: 'exit_story', label: 'Kembali ke Perpustakaan', pos: [0, 0, 14], radius: 4.0, icon: '↩', action: 'goto:library' }
   ],
   observatory: [
     { id: 'obs_scope', label: 'Teleskop Kamera HP — Foto Langit', pos: [0, 0, -3.2], radius: 3.0, icon: '📱', action: 'panel:scope' },

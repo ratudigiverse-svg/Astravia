@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=84';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=84';
-import { Player } from './player.js?v=84';
-import { ui } from './ui.js?v=84';
-import { CharacterStudio } from './characterUI.js?v=84';
-import { createActivities, CAFE_MENU } from './activities.js?v=84';
-import { createLibrary } from './library.js?v=84';
-import * as store from './store.js?v=84';
-import { net } from './multiplayer.js?v=84';
-import { createVoice } from './voice.js?v=84';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=84';
-import { createVR, vrDeviceLabel } from './vr.js?v=84';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=85';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=85';
+import { Player } from './player.js?v=85';
+import { ui } from './ui.js?v=85';
+import { CharacterStudio } from './characterUI.js?v=85';
+import { createActivities, CAFE_MENU } from './activities.js?v=85';
+import { createLibrary } from './library.js?v=85';
+import * as store from './store.js?v=85';
+import { net } from './multiplayer.js?v=85';
+import { createVoice } from './voice.js?v=85';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=85';
+import { createVR, vrDeviceLabel } from './vr.js?v=85';
 
 /* ============================================================
    ASTRAVIA — main
@@ -361,6 +361,7 @@ function goto(name, spawnOverride = null) {
   if (!LOC_META[name] || transitioning) return;
   if (name === currentLoc && !spawnOverride) return;
   transitioning = true;
+  setTimeout(() => { transitioning = false; }, 2000);
   ui.prompt('', false);
   try { library?.closeReader(); } catch { /* not ready */ }
   ui.closeDialog();
@@ -370,6 +371,7 @@ function goto(name, spawnOverride = null) {
   camera.fov = 40;
   camera.updateProjectionMatrix();
   setTimeout(() => {
+    try {
     if (world.locations[currentLoc]) world.locations[currentLoc].visible = false;
     currentLoc = name;
     locationName = LOC_META[name].name;
@@ -393,6 +395,11 @@ function goto(name, spawnOverride = null) {
     ui.fade(false);
     if (name === 'library') setTimeout(() => library?.showWelcomeHint(), 650);
     if (name === 'observatory') applyObsMood();
+    } catch (e) {
+      console.warn('goto failed', e);
+      try { ui.fade(false); } catch { /* ignore */ }
+      transitioning = false;
+    }
 
     setTimeout(() => { transitioning = false; }, 160);
   }, 480);
@@ -2084,7 +2091,7 @@ function quickTravel(id) {
   if (transitioning) return;
   if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library' || id === 'observatory' || id === 'mosque') { goto(id); return; }
   const spawns = {
-    starwish: [-7, 0, -0.6],
+    starwish: [-11.5, 0, -2.6],
     astrowalk: [7, 0, -0.6],
     stories: [0, 0, -6.2]
   };
