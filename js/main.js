@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=88';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=88';
-import { Player } from './player.js?v=88';
-import { ui } from './ui.js?v=88';
-import { CharacterStudio } from './characterUI.js?v=88';
-import { createActivities, CAFE_MENU } from './activities.js?v=88';
-import { createLibrary } from './library.js?v=88';
-import * as store from './store.js?v=88';
-import { net } from './multiplayer.js?v=88';
-import { createVoice } from './voice.js?v=88';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=88';
-import { createVR, vrDeviceLabel } from './vr.js?v=88';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=89';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=89';
+import { Player } from './player.js?v=89';
+import { ui } from './ui.js?v=89';
+import { CharacterStudio } from './characterUI.js?v=89';
+import { createActivities, CAFE_MENU } from './activities.js?v=89';
+import { createLibrary } from './library.js?v=89';
+import * as store from './store.js?v=89';
+import { net } from './multiplayer.js?v=89';
+import { createVoice } from './voice.js?v=89';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=89';
+import { createVR, vrDeviceLabel } from './vr.js?v=89';
 
 /* ============================================================
    ASTRAVIA — main
@@ -44,6 +44,16 @@ let mode = 'game';
 let currentLoc = 'city';
 let transitioning = false;
 let desktopVr = false;
+let vrMirror = null;
+function ensureVrMirror() {
+  if (vrMirror) return vrMirror;
+  const c = document.createElement('canvas');
+  c.id = 'vrMirror';
+  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:none;background:#000;';
+  document.body.append(c);
+  vrMirror = c;
+  return c;
+}
 let dvrYaw = 0, dvrPitch = 0;
 let dvrPointerLocked = false;
 let elapsed = 0;
@@ -66,7 +76,7 @@ let previewAnimTime = 0;
 /* ---------------- renderer / scenes ---------------- */
 function initThree() {
   const canvas = $('#game');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -2270,6 +2280,18 @@ function loop(now) {
   }
 
   renderer.render(scene, camera);
+  /* mirror: keep the device screen in sync with the VR view */
+  const _mirror = ensureVrMirror();
+  if (vr?.active) {
+    _mirror.style.display = 'block';
+    const mw = _mirror.clientWidth || window.innerWidth;
+    const mh = _mirror.clientHeight || window.innerHeight;
+    if (_mirror.width !== mw || _mirror.height !== mh) { _mirror.width = mw; _mirror.height = mh; }
+    const mctx = _mirror.getContext('2d');
+    try { mctx.drawImage(renderer.domElement, 0, 0, mw, mh); } catch { /* ignore */ }
+  } else {
+    _mirror.style.display = 'none';
+  }
 
   /* adaptive quality: keep movement smooth on low-power devices */
   if (!vr?.active) {
