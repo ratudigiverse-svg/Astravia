@@ -1153,6 +1153,7 @@ async function openYouTube(arg) {
     }
   } catch { ytSetState('memuat…'); }
   ytUpdatePlayButton();
+  ytRefreshOwnerPanel();
   ytSyncDevButton();
 }
 function closeYouTube() {
@@ -1200,83 +1201,74 @@ function ytRefreshOwnerPanel() {
   if (pinConfirm) pinConfirm.style.display = hasPin ? 'none' : '';
   if (note) note.textContent = hasPin
     ? (ytOwnerUnlocked
-      ? 'PIN benar. Kolom link sudah terbuka. Tempel link baru, lalu tekan Simpan & Putar.'
+      ? 'PIN benar. Kolom link sudah terbuka. Tempel link YouTube baru, otomatis berganti.'
       : 'Masukkan PIN pemilik yang benar untuk membuka link. Tanpa PIN yang benar, link tidak bisa diganti.')
     : 'Belum ada PIN pemilik di perangkat ini. Buat PIN sekarang — hanya yang tahu PIN ini yang bisa mengganti video di perangkat ini.';
   const unlock = ytOwnerUnlocked && hasPin;
   if (link) link.disabled = !unlock;
   if (title) title.disabled = !unlock;
-  const saveBtn = $('#ytSaveBtn');
-  if (saveBtn) saveBtn.textContent = unlock ? 'Simpan & Putar' : 'Masukkan PIN & Buka Link';
   if (link && !link.value) { const c = ytGetCurrent(); link.value = `https://www.youtube.com/watch?v=${c.id}`; }
   if (title && !title.value) title.value = ytGetCurrent().title || '';
 }
 let ytSaveAt = 0;
 async function ytHandleOwnerSave() {
-  /* one physical press only: the button listens on pointerdown AND click,
-     and on touch both can fire for the same tap */
-  const pressAt = performance.now();
-  if (pressAt - ytSaveAt < 600) return;
-  ytSaveAt = pressAt;
+  if (!isDeveloper()) return;
   const stored = ytStoredOwner();
-  const pinInput = $('#ytPinInput');
+  const pinInput = document.getElementById('ytPinInput');
   const pin = (pinInput?.value || '').trim();
-  const confirmPin = ($('#ytPinConfirm')?.value || '').trim();
-  const link = ($('#ytLinkInput')?.value || '').trim();
-  const linkEl = $('#ytLinkInput');
-  const title = ($('#ytVideoTitle')?.value || '').trim() || 'ASTRAVIA — Video Kota';
-  const note = $('#ytOwnerNote');
+  const confirmPin = (document.getElementById('ytPinConfirm')?.value || '').trim();
+  const linkEl = document.getElementById('ytLinkInput');
+  const link = (linkEl?.value || '').trim();
+  const titleEl = document.getElementById('ytVideoTitle');
+  const title = (titleEl?.value || '').trim() || 'ASTRAVIA — Video Kota';
+  const note = document.getElementById('ytOwnerNote');
   const say = (t) => { if (note) note.textContent = t; };
-  /* already unlocked (PIN accepted earlier in this session): save the link */
-  if (ytOwnerUnlocked && stored?.hash) {
-    const vid = youtubeIdFrom(link);
-    if (!vid) { say('Tempel link YouTube dulu, baru tekan Simpan & Putar.'); ui.toast('Tempel link YouTube dulu.'); try { linkEl?.focus(); } catch { /* ignore */ } return; }
-    const next = { id: vid, title };
-    ytSetCurrent(next);
-    ytLastShared = { ...next, playing: true, role: 'developer', at: Date.now() };
-    try { net.sendVideo({ id: next.id, title: next.title, playing: true, role: 'developer', dev: true, at: Date.now() }); } catch { /* ignore */ }
-    ytRepaintCityScreen(next);
-    ytRefreshOwnerPanel();
-    ui.toast('Video layar kota diganti untuk semua pemain di kota.');
-    try { ytSetCurrent(next); ytRepaintCityScreen(next); net.sendPos(player?.pos || { x: 0, y: 0, z: 13 }, currentLoc); } catch { /* ignore */ }
-    closeYouTube();
-    return;
-  }
-  /* step 1: create or check the PIN. This only opens the link field;
-     it never saves a video, so the owner can type/paste the link next. */
+  const vid = youtubeIdFrom(link);
+
+  // Belum ada PIN: buat PIN dulu (butuh konfirmasi), lalu buka kolom link
   if (!stored?.hash) {
-    if (pin.length < 4) { say('Buat PIN minimal 4 karakter dulu.'); ui.toast('Buat PIN minimal 4 karakter.'); return; }
-    if (pin !== confirmPin) { say('PIN dan ulangi PIN harus sama.'); ui.toast('Ulangi PIN harus sama.'); return; }
+    if (pin.length < 4) return;          // tunggu input lengkap
+    if (pin !== confirmPin) { if (confirmPin.length >= pin.length) say('PIN dan ulangi PIN harus sama.'); return; }
+    if (confirmPin.length < 4) return;   // tunggu konfirmasi lengkap
     const hash = await ytHashPin(pin);
     ytSaveOwner({ hash, createdAt: Date.now() });
+    ytOwnerUnlocked = true;
+    if (pinInput) pinInput.value = '';
+    const ce = document.getElementById('ytPinConfirm'); if (ce) ce.value = '';
+    ytRefreshOwnerPanel();
+    if (!vid) { say('PIN dibuat. Kolom link sudah terbuka. Tempel link YouTube baru, otomatis berganti.'); return; }
+    // lanjut simpan di bawah
   } else {
-    if (!pin) { say('Masukkan PIN pemilik dulu, lalu tekan Masukkan PIN & Buka Link.'); ui.toast('Masukkan PIN dulu.'); return; }
-    const hash = await ytHashPin(pin);
-    if (hash !== stored.hash) {
-      ytOwnerUnlocked = false;
+    // Sudah ada PIN
+    if (!ytOwnerUnlocked) {
+      if (!pin) return;                  // tunggu input
+      const hash = await ytHashPin(pin);
+      if (hash !== stored.hash) { say('PIN salah. Link tidak diganti.'); return; }
+      ytOwnerUnlocked = true;
+      if (pinInput) pinInput.value = '';
+      const ce = document.getElementById('ytPinConfirm'); if (ce) ce.value = '';
       ytRefreshOwnerPanel();
-      say('PIN salah. Link tidak diganti.');
-      ui.toast('PIN salah. Link tidak diganti.');
-      return;
+      // jika link belum valid, berhenti di sini (buka kolom link)
+      if (!vid) { say('PIN benar. Kolom link sudah terbuka. Tempel link YouTube baru.'); return; }
     }
+    if (!vid) return;
   }
-  ytOwnerUnlocked = true;
-  if (pinInput) pinInput.value = '';
-  const confirmEl = $('#ytPinConfirm');
-  if (confirmEl) confirmEl.value = '';
+
+  // Sudah terbuka: simpan link jika berbeda dari yang sekarang
+  const cur = ytGetCurrent();
+  if (vid === cur.id) return;            // tidak perlu ganti
+  const next = { id: vid, title };
+  ytSetCurrent(next);
+  ytLastShared = { ...next, playing: true, role: 'developer', at: Date.now() };
+  try { net.sendVideo({ id: next.id, title: next.title, playing: true, role: 'developer', dev: true, at: Date.now() }); } catch { /* ignore */ }
+  ytRepaintCityScreen(next);
   ytRefreshOwnerPanel();
-  /* keep the owner's own stored link on screen: refresh must not blank it,
-     and the next save must read what the owner typed */
-  try {
-    const cur = ytGetCurrent();
-    if (linkEl && !linkEl.value) linkEl.value = `https://www.youtube.com/watch?v=${cur.id}`;
-    const tEl = $('#ytVideoTitle');
-    if (tEl && !tEl.value) tEl.value = cur.title || '';
-  } catch { /* ignore */ }
-  say('PIN benar. Kolom link sudah terbuka. Tempel link YouTube baru, lalu tekan Simpan & Putar.');
-  ui.toast('PIN benar. Kolom link sudah terbuka.');
-  try { linkEl?.focus(); } catch { /* ignore */ }
+  ui.toast('Video layar kota diganti untuk semua pemain di kota.');
+  try { ytSetCurrent(next); ytRepaintCityScreen(next); net.sendPos(player?.pos || { x: 0, y: 0, z: 13 }, currentLoc); } catch { /* ignore */ }
+  ytOwnerUnlocked = false;   // kunci lagi setelah ganti
+  ytRefreshOwnerPanel();
 }
+
 function ytBindControls() {
   const closeBtn = $('#ytClose');
   ytTapOnce(closeBtn, () => closeYouTube());
@@ -1304,30 +1296,30 @@ function ytBindControls() {
     if (miniBtn) miniBtn.textContent = mini ? '⤒ Perbesar' : '⤓ Kecilkan';
   };
   ytTapOnce(miniBtn, toggleMini);
-  const ownerBtn = $('#ytOwnerBtn');
-  let ytOwnerToggleAt = 0;
-  const toggleOwner = (e) => {
-    e?.preventDefault?.(); e?.stopPropagation?.();
-    if (!isDeveloper()) return;
-    const pressAt = performance.now();
-    if (pressAt - ytOwnerToggleAt < 600) return;
-    ytOwnerToggleAt = pressAt;
-    const panel = $('#ytOwnerPanel');
-    if (!panel) return;
-    const show = panel.classList.toggle('hidden') === false;
-    if (ownerBtn) ownerBtn.textContent = show ? '🔒 Sembunyikan Pengaturan' : '🔒 Ganti Video (Pemilik)';
-    if (show && !ytStoredOwner()?.hash) ytOwnerUnlocked = false;
-    ytRefreshOwnerPanel();
-  };
-  ytTapOnce(ownerBtn, toggleOwner);
-  const saveBtn = $('#ytSaveBtn');
-  ytTapOnce(saveBtn, () => ytHandleOwnerSave());
   // TYPING in the owner fields must never leak into the game keys (WASD/Esc)
   ['ytPinInput', 'ytPinConfirm', 'ytLinkInput', 'ytVideoTitle'].forEach((id) => {
     const el = document.getElementById(id);
     el?.addEventListener('keydown', (e) => e.stopPropagation());
     el?.addEventListener('keyup', (e) => e.stopPropagation());
     el?.addEventListener('pointerdown', (e) => e.stopPropagation());
+  });
+  // Otomatis: cukup ketik PIN + link, video langsung berganti (tanpa tombol).
+  const pinInput = document.getElementById('ytPinInput');
+  const confirmInput = document.getElementById('ytPinConfirm');
+  const linkInput = document.getElementById('ytLinkInput');
+  const titleInput = document.getElementById('ytVideoTitle');
+  let ytAutoTimer = 0;
+  function ytScheduleAuto() {
+    clearTimeout(ytAutoTimer);
+    ytAutoTimer = setTimeout(() => { try { ytHandleOwnerSave(); } catch { /* ignore */ } }, 450);
+  }
+  pinInput?.addEventListener('input', ytScheduleAuto);
+  confirmInput?.addEventListener('input', ytScheduleAuto);
+  linkInput?.addEventListener('input', ytScheduleAuto);
+  titleInput?.addEventListener('input', ytScheduleAuto);
+  // Enter juga langsung proses
+  [pinInput, confirmInput, linkInput, titleInput].forEach((el) => {
+    el?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ytHandleOwnerSave(); } });
   });
 }
 try { ytBindControls(); } catch { /* controls bind after DOM ready via module timing */ }
