@@ -452,4 +452,4 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .vr-btn span{background:rgba(143,212,255,.18);color:#9fe0ff;}
 .vr-btn:hover{border-color:rgba(143,212,255,.85);}
 .vr-active #hud,.vr-active #loading,.vr-active .vignette{display:none !important;}
-.vr-active #chatBox{display:none !important;}
+.vr-active #chatBox,.vr-active #modal,.vr-active #dialog,.vr-active #mini,.vr-active #reader,.vr-active #authGate,.vr-active #toastWrap{display:none !important;}

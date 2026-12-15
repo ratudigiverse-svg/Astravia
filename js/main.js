@@ -679,8 +679,9 @@ function vrStart() {
   if (!vr) return;
   if (vr.active) { vr.end(); return; }
   if (mode !== 'game' || !player) { ui.toast('Masuk ke dunia dulu sebelum mengaktifkan VR.'); return; }
-  if (vr.supported) { vr.start(); return; }
-  vrPanel();
+  /* try to enter VR right inside the tap: Quest Browser needs the user
+     gesture for the session request. Show the guide only when it fails. */
+  Promise.resolve(vr.start()).then((ok) => { if (!ok) vrPanel(); });
 }
 
 function vrPanel() {
@@ -688,31 +689,34 @@ function vrPanel() {
   box.className = 'space-y-3 text-sm leading-relaxed';
   const dev = vr?.device || vrDeviceLabel();
   const supported = !!vr?.supported;
+  const inGame = mode === 'game' && !!player;
   box.innerHTML = `
     <div class="card-item"><p class="gold text-sm mb-1">Status perangkat</p>
       <p class="text-xs text-[#cbb98a]">Perangkat terdeteksi: <b>${escapeHtml(dev)}</b></p>
-      <p class="text-xs text-[#cbb98a] mt-1">WebXR (mode VR): <b>${supported ? 'didukung di browser ini' : 'belum didukung di browser ini'}</b></p>
+      <p class="text-xs text-[#cbb98a] mt-1">WebXR (mode VR): <b>${supported ? 'didukung di browser ini' : 'belum terdeteksi di browser ini'}</b></p>
+      ${vr?.lastError ? `<p class="text-xs text-[#e8a46a] mt-1">Kendala terakhir: ${escapeHtml(vr.lastError)}</p>` : ''}
     </div>
-    <div class="card-item"><p class="gold text-sm mb-1">Cara sinkron dengan Meta Quest 2</p>
+    <div class="card-item"><p class="gold text-sm mb-1">Cara masuk ruang virtual</p>
       <ol class="text-xs text-[#cbb98a] list-decimal pl-4 space-y-1">
-        <li>Hubungkan Quest 2 ke Wi-Fi yang sama dengan HP/PC.</li>
-        <li>Buka situs ini di <b>Meta Quest Browser</b>: <span class="text-[#e8c46a]">https://ratudigiverse-svg.github.io/Astravia/</span></li>
-        <li>Masuk dengan akun yang sama. Progres, karakter, posisi, chat, video, dan aktivitas langsung tersinkron di satu ruang kota.</li>
-        <li>Tekan tombol <b>🥽 VR</b> di pojok kanan atas, lalu pilih <b>Masuk Mode VR</b>.</li>
-        <li>Di dalam headset, pakai controller Quest 2 untuk berjalan dan berinteraksi. Layar HP/PC tetap menjadi tampilan cermin.</li>
+        <li>Nyalakan Quest 2 dan sambungkan ke Wi-Fi.</li>
+        <li>Buka <b>Meta Quest Browser</b>, lalu buka: <span class="text-[#e8c46a]">https://ratudigiverse-svg.github.io/Astravia/</span></li>
+        <li>Buat akun atau masuk di headset, lalu buat karakter sampai berada di kota.</li>
+        <li>Tekan tombol <b>🥽 VR</b> di pojok kanan atas. Mode VR langsung aktif penuh tanpa panel perantara.</li>
+        <li>Di dalam headset, pakai controller Quest 2. Layar perangkat lain tetap menjadi tampilan cermin.</li>
       </ol>
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Kontrol controller Quest 2</p>
-      <p class="text-xs text-[#cbb98a]">Stick kiri: jalan · Stick kanan: putar 30° · Trigger: aksi · A/X: lompat · B/Y: lari atau tutup panel · Tekan stick: lari · Grip kiri: pindah lokasi · Grip kanan: reset arah.</p>
+      <p class="text-xs text-[#cbb98a]">Stick kiri: jalan · Stick kanan: putar 30° · Trigger: aksi atau lanjut dialog · A/X: lompat · B/Y: lari atau tutup panel · Tekan stick: lari · Grip kiri: pindah lokasi · Grip kanan: reset arah.</p>
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Sinkronisasi real-time</p>
       <p class="text-xs text-[#cbb98a]">Saat VR aktif, posisi pemain, avatar, nama, emote, dan aktivitas tetap dikirim ke ruang multiplayer yang sama. Pemain lain di HP/PC melihat avatarmu bergerak seperti biasa, dan kamu melihat mereka di dalam VR.</p>
     </div>
-    ${supported ? '<button id="vrGoBtn" class="btn-gold w-full">🥽 Masuk Mode VR Sekarang</button>' : '<p class="text-xs text-[#9aa0b8]">Tombol ini akan langsung mengaktifkan VR bila dibuka di Meta Quest Browser (Quest 2/3/Pro) atau browser yang mendukung WebXR.</p>'}`;
+    ${inGame ? '<button id="vrGoBtn" class="btn-gold w-full">🥽 Masuk Mode VR Sekarang</button>' : '<p class="text-xs text-[#9aa0b8]">Masuk ke dunia dulu, lalu tekan tombol ini untuk langsung masuk ruang virtual.</p>'}`;
   ui.modal({ title: 'MODE VR — META QUEST 2', content: box, wide: false });
   document.getElementById('vrGoBtn')?.addEventListener('click', () => {
     ui.closeModal();
-    setTimeout(() => vr?.start(), 120);
+    /* call start() directly in the click so the browser keeps the gesture */
+    Promise.resolve(vr?.start()).then((ok) => { if (!ok) vrPanel(); });
   });
 }
 
