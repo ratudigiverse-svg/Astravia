@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=106';
-import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=106';
+import { ui } from './ui.js?v=107';
+import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=107';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
-} from './store.js?v=106';
+} from './store.js?v=107';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1542,6 +1542,61 @@ export function createActivities(ctx) {
     const st = getState(); st.auroraAcademySeen = true; commit();
     addAchievement('aurora_academy', 'Mengunjungi Akademi Aurora di lantai 3');
     const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Akademi Aurora</b> — bangunan terbesar di Kota Aurora, jauh lebih besar dari perpustakaan di Astravia. Pintu di depanmu terbuka ke ruang belajar di dalamnya.'));
+    const card = el('div', 'card-item');
+    card.appendChild(el('p', 'gold text-sm mb-1', 'Di dalam akademi ada:'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Kubah Aurora mini bercahaya hijau di tengah aula, model Balon Cuaca di sudut barat, meja-meja belajar siswa, rak buku tinggi, dan meja guru di utara. Jalan masuk lewat tangga lebar di depan plaza.'));
+    box.appendChild(card);
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('🚪 Masuk Akademi', 'btn-gold', () => { ui.closeModal(); ctx.goto('academy'); }));
+    row.appendChild(btn('⬇ Turun Lift ke Plaza', 'btn-soft', () => startLift(0, 'Plaza')));
+    box.appendChild(row);
+    ui.modal({ title: 'AKADEMIA AURORA', content: box, wide: false });
+  }
+  function openAuroraAcademyPolar() {
+    addAchievement('academy_polar', 'Belajar cahaya kutub di ruang belajar Akademi Aurora');
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Ini <b>Ruang Belajar Cahaya Kutub</b> di dalam Akademi Aurora. Kubah kecil bercahaya hijau di tengah aula adalah miniatur aurora.'));
+    const card = el('div', 'card-item');
+    card.appendChild(el('p', 'gold text-sm mb-1', 'Dari mana aurora berasal?'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Partikel cepat dari Matahari menabrak udara di langit kutub. Tabrakan itu membuat udara menyala: hijau, biru, dan ungu. Di Astravia kamu melihat bintang jauh. Di sini kamu melihat udara kita menyala.'));
+    box.appendChild(card);
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('📝 Mulai Kuis Cahaya Kutub', 'btn-gold', () => startQuiz('aurora')));
+    row.appendChild(btn('Tutup', 'btn-soft', () => ui.closeModal()));
+    box.appendChild(row);
+    ui.modal({ title: 'RUANG BELAJAR CAHAYA KUTUB', content: box, wide: false });
+  }
+  function openAuroraAcademyWeather() {
+    addAchievement('academy_weather', 'Belajar udara dan cuaca di Akademi Aurora');
+    const r = weatherReading();
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Ini <b>Sudut Cuaca</b> di dalam Akademi Aurora. Model balon di sampingmu menunjukkan cara para penjaga cuaca membaca udara.'));
+    const list = el('div', 'space-y-2');
+    r.readings.forEach((x) => {
+      const c = el('div', 'card-item flex flex-col gap-1');
+      c.appendChild(el('p', 'text-sm gold', x.label + ': ' + x.value));
+      c.appendChild(el('p', 'text-[11px] text-[#9aa0b8]', x.note));
+      list.appendChild(c);
+    });
+    box.appendChild(list);
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('🎈 Lepaskan Balon (+25 koin)', 'btn-gold', () => {
+      const st = getState(); const todayKey = new Date().toDateString();
+      if (st.balloonClaimDay === todayKey) { ui.toast('Kamu sudah membaca balon hari ini. Besok lagi, ya.'); return; }
+      st.balloonClaimDay = todayKey; st.balloonReads = (st.balloonReads || 0) + 1; commit();
+      addCoins(25); addAchievement('balloon_read', 'Membaca suhu dan angin di Balon Cuaca Aurora');
+      ui.toast('Balon terbang membaca udara · +25 koin');
+      ui.closeModal();
+    }));
+    row.appendChild(btn('Tutup', 'btn-soft', () => ui.closeModal()));
+    box.appendChild(row);
+    ui.modal({ title: 'SUDUT CUACA AKADEMIA', content: box, wide: false });
+  }
+  function openAuroraAcademyOld_UNUSED() {
+    const st = getState(); st.auroraAcademySeen = true; commit();
+    addAchievement('aurora_academy', 'Mengunjungi Akademi Aurora di lantai 3');
+    const box = el('div', 'space-y-3');
     box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Akademi Aurora</b> — bangunan terbesar di Kota Aurora, jauh lebih besar dari perpustakaan di Astravia. Di Astravia ada perpustakaan bintang. Di sini ada akademi cahaya kutub.'));
     const card = el('div', 'card-item');
     card.appendChild(el('p', 'gold text-sm mb-1', 'Apa yang dipelajari di sini?'));
@@ -2184,7 +2239,7 @@ export function createActivities(ctx) {
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
-    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openLiftPanel, openAuroraAcademy, startTrainTrip, updateTrainTrip,
+    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openLiftPanel, openAuroraAcademy, openAuroraAcademyPolar, openAuroraAcademyWeather, startTrainTrip, updateTrainTrip,
     openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
     openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,

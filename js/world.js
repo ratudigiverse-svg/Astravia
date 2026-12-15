@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=106';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=107';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -18,7 +18,8 @@ export const LOC_META = {
   observatory: { name: 'Observatorium Astra', spawn: [0, 0, 9], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
   mosque: { name: 'Masjid Al-Astra', spawn: [0, 0, 8.5], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
   station: { name: 'Stasiun Kereta Astravia', spawn: [0, 0, 6], bounds: { minX: -13.2, maxX: 13.2, minZ: -12.6, maxZ: 12.6 } },
-  aurora: { name: 'Kota Aurora', spawn: [0, 0, -5.5], bounds: { minX: -44, maxX: 44, minZ: -30, maxZ: 26 } }
+  aurora: { name: 'Kota Aurora', spawn: [0, 0, -5.5], bounds: { minX: -44, maxX: 44, minZ: -30, maxZ: 26 } },
+  academy: { name: 'Akademi Aurora', spawn: [0, 0, 13.5], bounds: { minX: -27, maxX: 27, minZ: -16.5, maxZ: 14.5 } }
 };
 
 /* ============================================================
@@ -355,6 +356,26 @@ export const COLLIDERS = {
     B(-30.5, -29.5, -26, -13.5, 11.6, 10.4), B(29.5, 30.5, -26, -13.5, 11.6, 10.4),
     B(-30.5, -1.7, -26.5, -25.7, 11.6, 10.4), B(1.7, 30.5, -26.5, -25.7, 11.6, 10.4),
     B(-16.2, 16.2, -25.9, -24.6, 20.0, 10.4)
+  ],
+  academy: [
+    /* dinding sekeliling, pintu keluar terbuka di tengah sisi selatan */
+    B(-27.5, 27.5, -16.9, -16.1, 16),
+    B(-27.5, -26.7, -16.9, 15.9, 16), B(26.7, 27.5, -16.9, 15.9, 16),
+    B(-27.5, -2.2, 15.1, 15.9, 16), B(2.2, 27.5, 15.1, 15.9, 16),
+    /* meja belajar tengah */
+    B(-5.4, -3.6, -1.6, 1.6, 1.2), B(-1.8, 1.8, -1.6, 1.6, 1.2), B(3.6, 5.4, -1.6, 1.6, 1.2),
+    B(-5.4, -3.6, 4.4, 7.6, 1.2), B(-1.8, 1.8, 4.4, 7.6, 1.2), B(3.6, 5.4, 4.4, 7.6, 1.2),
+    /* rak buku dinding barat/timur/utara */
+    B(-23.8, -21.8, -13.5, 11.5, 4.6), B(21.8, 23.8, -13.5, 11.5, 4.6),
+    B(-23.8, 23.8, -15.9, -13.9, 4.6),
+    /* kubah aurora tengah: alas + tiang; bola kaca di atas jangkauan */
+    C(0, -5, 1.5),
+    /* model balon cuaca */
+    B(-11.55, -10.45, 5.95, 7.05, 3.4), C(-11, 6.5, 0.55),
+    /* meja guru + podium */
+    B(-2.4, 2.4, -10.6, -9.4, 1.3), B(-1.1, 1.1, -12.6, -11.6, 1.5),
+    /* pot sudut */
+    C(-24.5, 13.5, 0.65), C(24.5, 13.5, 0.65), C(-24.5, -14.5, 0.65), C(24.5, -14.5, 0.65)
   ]
 };
 
@@ -464,6 +485,13 @@ export const SPOTS = {
     { id: 'lift_down', label: 'Turun Lift ke Plaza (Lantai 1)', pos: [0, 5.2, 1.6], radius: 2.8, icon: '🛗', action: 'panel:liftDown' },
     { id: 'lift_topdown', label: 'Turun Lift ke Plaza (Lantai 1)', pos: [0, 10.4, -5.6], radius: 2.8, icon: '🛗', action: 'panel:liftDown' },
     { id: 'aurora_academy', label: 'Lihat Akademi Aurora', pos: [0, 10.4, -19.5], radius: 3.4, icon: '🎓', action: 'panel:auroraAcademy' }
+  ],
+  academy: [
+    { id: 'ac_exit', label: 'Keluar ke Plaza Akademi', pos: [0, 0, 13.5], radius: 2.8, icon: '↩', action: 'goto:auroraTop' },
+    { id: 'ac_polar', label: 'Belajar Cahaya Kutub', pos: [0, 0, -2.2], radius: 3.4, icon: '🌈', action: 'panel:auroraAcademyPolar' },
+    { id: 'ac_weather', label: 'Belajar Udara & Cuaca', pos: [-11, 0, 9.2], radius: 3.2, icon: '🎈', action: 'panel:auroraAcademyWeather' },
+    { id: 'ac_quiz', label: 'Kuis Cahaya Kutub & Udara', pos: [0, 0, -8.2], radius: 3.2, icon: '📝', action: 'panel:auroraQuizStart' },
+    { id: 'ac_dome', label: 'Lihat Kubah Aurora', pos: [0, 0, -2.2], radius: 3.2, icon: '✦', action: 'panel:auroraAcademyPolar' }
   ]
 };
 
@@ -2693,6 +2721,122 @@ function buildStation() {
    air mancur bertiang cahaya, dua sayap gedung galeri & kafe di barat/timur,
    taman dan lampu. Tirai cahaya aurora hijau-ungu bergelombang di langit.
    Kota lain menyusul setelah peta rel diperluas. */
+/* ================= AKADEMI AURORA (interior yang bisa dimasuki) ================= */
+/* Ruang belajar cahaya kutub & udara: aula besar 54x32 di lantai 3 Aurora.
+   Pintu selatan terbuka ke Plaza Akademi. Di dalamnya: kubah aurora mini,
+   model balon cuaca, meja-meja belajar, rak buku, dan meja guru. */
+function buildAcademy(nebulaTex) {
+  const g = new THREE.Group();
+
+  /* lantai marmer biru es + karpet tengah hijau aurora */
+  rawBox(g, 55, 0.3, 32.5, cityMarbleMat, 0, -0.15, 0);
+  const carpet = plane(g, 5, 26, M(0x2f6b57, { roughness: 0.95 }), 0, 0.02, 0);
+  carpet.rotation.x = -Math.PI / 2; carpet.castShadow = false;
+  goldTrim(g, 0.18, 0.04, 26, -2.55, 0.03, 0);
+  goldTrim(g, 0.18, 0.04, 26, 2.55, 0.03, 0);
+
+  /* dinding krem es — pintu selatan terbuka di tengah */
+  rawBox(g, 55, 11, 0.8, cityWallMat, 0, 5.5, -16.5);
+  rawBox(g, 0.8, 11, 32, cityWallMat, -27.1, 5.5, 0);
+  rawBox(g, 0.8, 11, 32, cityWallMat, 27.1, 5.5, 0);
+  rawBox(g, 24.9, 11, 0.8, cityWallMat, -14.65, 5.5, 15.5);
+  rawBox(g, 24.9, 11, 0.8, cityWallMat, 14.65, 5.5, 15.5);
+  /* pintu kaca hangat + kusen emas */
+  plane(g, 4.4, 6.4, G(0xffe4a8, 0.75), 0, 3.2, 15.15).rotation.y = Math.PI;
+  goldTrim(g, 0.18, 6.6, 0.2, -2.2, 3.3, 15.05);
+  goldTrim(g, 0.18, 6.6, 0.2, 2.2, 3.3, 15.05);
+  goldTrim(g, 4.6, 0.2, 0.2, 0, 6.6, 15.05);
+  sign(g, 'AKADEMIA AURORA', 'Ruang belajar cahaya kutub & udara', 8, 1.8, 0, 8.2, 15.0, Math.PI);
+
+  /* langit-langit tinggi + lis emas */
+  rawBox(g, 55, 0.4, 32.5, cityWallMat2, 0, 11.2, 0);
+  goldTrim(g, 52, 0.18, 0.3, 0, 10.85, -15.95);
+  goldTrim(g, 0.3, 0.18, 31, -26.5, 10.85, 0);
+  goldTrim(g, 0.3, 0.18, 31, 26.5, 10.85, 0);
+
+  /* jendela lengkung besar di dinding utara & barat/timur */
+  for (let i = -2; i <= 2; i++) {
+    plane(g, 5, 5, G(0x9fc4e8, 0.5), i * 10, 5.8, -16.05);
+    goldTrim(g, 5.4, 0.16, 0.16, i * 10, 8.4, -16.0);
+    goldTrim(g, 5.4, 0.16, 0.16, i * 10, 3.2, -16.0);
+  }
+  [-8, 0, 8].forEach((pz) => {
+    plane(g, 5, 5, G(0x9fc4e8, 0.5), -26.65, 5.8, pz).rotation.y = Math.PI / 2;
+    plane(g, 5, 5, G(0x9fc4e8, 0.5), 26.65, 5.8, pz).rotation.y = -Math.PI / 2;
+  });
+
+  /* KUBAH AURORA mini di tengah aula: alas bundar + tiang cahaya + bola kaca */
+  rawCyl(g, 1.3, 1.5, 0.5, cityMarbleMat, 0, 0.25, -5, 24);
+  cyl(g, 0.16, 0.22, 2.2, P.gold, 0, 1.6, -5, 10, { metalness: 0.8 });
+  const orb = sph(g, 1.05, 0xd9ffe8, 0, 4.4, -5, 24, { emissive: 0x4fc98a, emissiveIntensity: 1.1, transparent: true, opacity: 0.85 });
+  orb.castShadow = false;
+  halo(g, 0x9ff0c8, 5.5, 0, 4.4, -5, 0.4);
+  const orbLight = new THREE.PointLight(0x9ff0c8, 26, 22, 1.8); orbLight.position.set(0, 4.4, -5); g.add(orbLight);
+  sign(g, 'KUBAH AURORA', 'Cahaya kutub dalam kaca', 4, 1, 0, 2.2, -3.4);
+
+  /* meja guru + podium di utara, menghadap pintu */
+  rawBox(g, 4.8, 1.3, 1.2, cityWoodLightMat, 0, 0.65, -10);
+  rawBox(g, 5.2, 0.14, 1.6, cityMarbleMat, 0, 1.37, -10);
+  rawBox(g, 2.2, 1.1, 1.0, cityWoodDarkMat, 0, 0.55, -12.1);
+  sign(g, 'MEJA GURU', 'Tempat Berbagi Ilmu', 3.4, 0.9, 0, 2.6, -10.9);
+
+  /* meja-meja belajar siswa (3 kolom x 2 baris) */
+  [[-4.5, 0], [0, 0], [4.5, 0], [-4.5, 6], [0, 6], [4.5, 6]].forEach(([mx, mz]) => {
+    rawBox(g, 1.8, 0.1, 3.2, cityWoodLightMat, mx, 0.78, mz);
+    box(g, 0.12, 0.72, 0.12, P.gold, mx - 0.75, 0.36, mz - 1.4, { metalness: 0.4 });
+    box(g, 0.12, 0.72, 0.12, P.gold, mx + 0.75, 0.36, mz - 1.4, { metalness: 0.4 });
+    box(g, 0.12, 0.72, 0.12, P.gold, mx - 0.75, 0.36, mz + 1.4, { metalness: 0.4 });
+    box(g, 0.12, 0.72, 0.12, P.gold, mx + 0.75, 0.36, mz + 1.4, { metalness: 0.4 });
+    rawBox(g, 0.7, 0.08, 1.0, M(0xf7f1e4, { roughness: 0.8 }), mx, 0.87, mz);
+    rawBox(g, 0.55, 0.16, 0.8, M(0x7fe0a8, { roughness: 0.6 }), mx, 0.95, mz);
+  });
+
+  /* rak buku tinggi di dinding barat, timur, utara */
+  const shelfMat = cityWoodDarkMat;
+  [-22.8, 22.8].forEach((rx) => {
+    for (let i = 0; i < 6; i++) rawBox(g, 2, 4.6, 4, shelfMat, rx, 2.3, -12.5 + i * 4.4);
+    goldTrim(g, 2.2, 0.18, 24.6, rx, 4.75, 0);
+  });
+  for (let i = 0; i < 10; i++) rawBox(g, 4.6, 4.6, 2, shelfMat, -21.6 + i * 4.8, 2.3, -14.9);
+  rawBox(g, 48, 0.16, 2.2, cityMarbleMat, 0, 4.75, -14.9);
+
+  /* sudut cuaca barat: model balon cuaca + termometer */
+  const bal = new THREE.Group(); bal.position.set(-11, 0, 6.5); g.add(bal);
+  sph(bal, 1.15, 0xffb36b, 0, 5.4, 0, 20, { roughness: 0.55 });
+  sph(bal, 0.34, 0xfff3d6, 0, 4.6, 0, 12, { emissive: 0xffc98a, emissiveIntensity: 1.2 });
+  cyl(bal, 0.05, 0.05, 1.2, P.gold, 0, 3.7, 0, 6, { metalness: 0.6 });
+  box(bal, 0.55, 0.5, 0.55, cityWoodDarkMat, 0, 2.9, 0);
+  rawCyl(bal, 0.35, 0.45, 2.6, M(0x232a48, { roughness: 0.5 }), 0, 1.3, 0, 12);
+  sign(bal, 'BALON CUACA', 'Baca suhu & angin', 2.6, 0.8, 0, 2.0, 0.45);
+  /* termometer raksasa di dinding barat */
+  const th = new THREE.Group(); th.position.set(-25.8, 0, -4); g.add(th);
+  rawBox(th, 0.5, 6, 0.3, M(0xf4fafd, { roughness: 0.4 }), 0, 3.4, 0);
+  rawBox(th, 0.2, 3.6, 0.34, M(0xe07a5f, { roughness: 0.5 }), 0, 2.6, 0.02);
+  sph(th, 0.22, 0xe07a5f, 0, 0.7, 0.02, 12, { emissive: 0xc85a3a, emissiveIntensity: 0.6 });
+
+  /* sudut baca timur: dua kursi baca + lampu */
+  [[14, 8], [17, 8]].forEach(([cx, cz]) => {
+    rawBox(g, 1.4, 0.5, 1.3, cityFabricMat, cx, 0.35, cz);
+    rawBox(g, 1.4, 1.1, 0.3, cityFabricMat, cx, 0.9, cz + 0.55);
+  });
+  const rl = new THREE.PointLight(0xffe6c0, 22, 18, 1.8); rl.position.set(15.5, 4.5, 8); g.add(rl);
+
+  /* lampu hangat di bawah langit-langit */
+  [-12, 0, 12].forEach((lx) => {
+    const pl = new THREE.PointLight(0xffe6c0, 30, 22, 1.8);
+    pl.position.set(lx, 8.5, 4); g.add(pl);
+  });
+  const tl = new THREE.PointLight(0xffe6c0, 22, 18, 1.8); tl.position.set(0, 6, -10); g.add(tl);
+
+  /* tanaman hias sudut */
+  [[-24.5, 13.5], [24.5, 13.5], [-24.5, -14.5], [24.5, -14.5]].forEach(([px, pz], i) => {
+    rawCyl(g, 0.55, 0.42, 0.9, cityMarbleMat, px, 0.45, pz, 14);
+    mesh(g, smoothSeg(new THREE.SphereGeometry(0.85, 22, 16)), leafMats[i % 3], px, 1.6, pz);
+  });
+
+  return g;
+}
+
 function buildAurora() {
   const g = new THREE.Group();
   const railMetal = M(P.gold, { metalness: 0.85, roughness: 0.3 });
@@ -3032,7 +3176,8 @@ export function createWorld(scene) {
     observatory: buildObservatory(nebulaTex),
     mosque: buildMosqueInterior(nebulaTex),
     station: buildStation(),
-    aurora: buildAurora()
+    aurora: buildAurora(),
+    academy: buildAcademy(nebulaTex)
   };
   Object.values(locations).forEach((grp) => { try { mergeStatic(grp); } catch (e) { console.warn('merge skipped', e); } });
   Object.entries(locations).forEach(([key, grp]) => { grp.visible = false; root.add(grp); grp.userData.key = key; });

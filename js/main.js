@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=106';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=106';
-import { Player } from './player.js?v=106';
-import { ui } from './ui.js?v=106';
-import { CharacterStudio } from './characterUI.js?v=106';
-import { createActivities, CAFE_MENU } from './activities.js?v=106';
-import { createLibrary } from './library.js?v=106';
-import * as store from './store.js?v=106';
-import { net } from './multiplayer.js?v=106';
-import { createVoice } from './voice.js?v=106';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=106';
-import { createVR, vrDeviceLabel } from './vr.js?v=106';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=107';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=107';
+import { Player } from './player.js?v=107';
+import { ui } from './ui.js?v=107';
+import { CharacterStudio } from './characterUI.js?v=107';
+import { createActivities, CAFE_MENU } from './activities.js?v=107';
+import { createLibrary } from './library.js?v=107';
+import * as store from './store.js?v=107';
+import { net } from './multiplayer.js?v=107';
+import { createVoice } from './voice.js?v=107';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=107';
+import { createVR, vrDeviceLabel } from './vr.js?v=107';
 
 /* ============================================================
    ASTRAVIA — main
@@ -533,7 +533,7 @@ function interact() {
 function handleAction(action) {
   if (!action) return;
   const [kind, a, b] = action.split(':');
-  if (kind === 'goto') goto(a);
+  if (kind === 'goto') goto(a === 'auroraTop' ? 'aurora' : a);
   else if (kind === 'dialog') activities.openDialog(a);
   else if (kind === 'panel') {
     if (a === 'starwish') activities.openStarWish();
@@ -568,6 +568,9 @@ function handleAction(action) {
     else if (a === 'liftUpTop') activities.openLiftPanel('upTop');
     else if (a === 'liftDown') activities.openLiftPanel('down');
     else if (a === 'auroraAcademy') activities.openAuroraAcademy();
+    else if (a === 'auroraAcademyPolar') activities.openAuroraAcademyPolar();
+    else if (a === 'auroraAcademyWeather') activities.openAuroraAcademyWeather();
+    else if (a === 'auroraQuizStart') activities.openAuroraAcademyPolar();
   } else if (kind === 'minigame') {
     if (a === 'cafe') activities.startCafeShift();
     else if (a === 'fashion') activities.startFashionShift();
