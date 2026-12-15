@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=66';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=66';
-import { Player } from './player.js?v=66';
-import { ui } from './ui.js?v=66';
-import { CharacterStudio } from './characterUI.js?v=66';
-import { createActivities, CAFE_MENU } from './activities.js?v=66';
-import { createLibrary } from './library.js?v=66';
-import * as store from './store.js?v=66';
-import { net } from './multiplayer.js?v=66';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=66';
-import { createVR, vrDeviceLabel } from './vr.js?v=66';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=67';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=67';
+import { Player } from './player.js?v=67';
+import { ui } from './ui.js?v=67';
+import { CharacterStudio } from './characterUI.js?v=67';
+import { createActivities, CAFE_MENU } from './activities.js?v=67';
+import { createLibrary } from './library.js?v=67';
+import * as store from './store.js?v=67';
+import { net } from './multiplayer.js?v=67';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=67';
+import { createVR, vrDeviceLabel } from './vr.js?v=67';
 
 /* ============================================================
    ASTRAVIA — main
@@ -914,10 +914,25 @@ function updateRemotes(dt) {
       remotes.delete(id);
       return;
     }
-    r.char.group.visible = currentLoc === 'city' && (!r.loc || r.loc === 'city');
+    r.char.group.visible = (!r.loc || r.loc === currentLoc);
     const g = r.char.group;
-    g.position.lerp(r.target, Math.min(1, dt * 4));
-    r.char.update(dt, { anim: g.position.distanceTo(r.target) > 0.15 ? 'walk' : 'idle' });
+    const dist = g.position.distanceTo(r.target);
+    if (dist > 14) {
+      g.position.copy(r.target);
+    } else {
+      /* walk toward the target at a human pace (cap the catch-up speed) */
+      const step = Math.min(dist, Math.max(2.6, dist * 2.2) * dt);
+      if (step > 0) {
+        const dx = (r.target.x - g.position.x) / dist, dz = (r.target.z - g.position.z) / dist;
+        g.position.x += dx * step; g.position.z += dz * step;
+        const face = Math.atan2(dx, dz);
+        let df = face - g.rotation.y;
+        while (df > Math.PI) df -= Math.PI * 2;
+        while (df < -Math.PI) df += Math.PI * 2;
+        g.rotation.y += df * Math.min(1, dt * 8);
+      }
+    }
+    r.char.update(dt, { anim: dist > 0.15 ? 'walk' : 'idle' });
   });
 }
 
@@ -1722,10 +1737,12 @@ async function boot() {
   net.on('move', (p) => {
     if (p.id === net.clientId()) return;
     const r = remoteAvatar(p);
-    r.target.set(p.x, 0, p.z);
+    const changedLoc = p.loc && r.loc && p.loc !== r.loc;
+    r.target.set(p.x, typeof p.y === 'number' ? p.y : 0, p.z);
     r.loc = p.loc || r.loc || 'city';
     if (p.role) r.role = p.role;
     r.last = Date.now();
+    if (changedLoc) r.char.group.position.set(p.x, typeof p.y === 'number' ? p.y : 0, p.z);
   });
   net.on('emote', (p) => {
     if (p.id === net.clientId()) return;
@@ -1924,7 +1941,7 @@ function loop(now) {
 
   /* network position */
   saveTimer += dt;
-  if (saveTimer > 0.35) {
+  if (saveTimer > 0.15) {
     saveTimer = 0;
     net.sendPos(player.pos, currentLoc);
     if (net.connected) {
@@ -1988,6 +2005,7 @@ window.__ASTRAVIA = {
   toggleYouTubePlay: ytTogglePlayPause,
   get youtube() { return ytGetCurrent(); },
   get netState() { return { connected: net.connected, mode: net.mode, peers: net.peers.size, name: net.name }; },
+  get remotes() { return remotes; },
   chat: (t) => { bindChatBox(); startSharedRoom(); const p2 = net.sendChat(t); if (p2) chatAdd(p2, true); return p2; },
   sharedVideo: (v) => applySharedVideo(v, false),
   get shared() { return ytLastShared; },
