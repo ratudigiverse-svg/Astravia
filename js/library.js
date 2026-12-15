@@ -1,11 +1,28 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=63';
-import { STORIES } from './activities.js?v=63';
+import { ui } from './ui.js?v=64';
+import { STORIES } from './activities.js?v=64';
 
 /* ============================================================
-   ASTRAVIA library reading flow:
-   pick a book on the shelf -> avatar walks to the reading
-   table and sits -> flipbook reader opens and auto-flips
+   ASTRAVIA library flipbook reader
+   ------------------------------------------------------------
+   Alur: pilih buku di rak -> avatar berjalan ke meja baca,
+   duduk, memegang buku 3D -> pembaca flipbook terbuka.
+
+   Fitur pembaca (tanpa library luar, murni CSS 3D + Pointer
+   Events yang tipis di tiap frame):
+   - Dua halaman (spread) di layar lebar, satu halaman di layar
+     sempit (lebar buku < 680px atau viewport < 680px).
+   - Navigasi: tombol Sebelumnya/Berikutnya, panah pinggir,
+     ketuk separuh buku, geser (swipe), tarik sudut halaman
+     (drag), tombol panah keyboard, dan lompat ke nomor halaman.
+   - Kontrol: zoom masuk/keluar (0.7x - 2x), layar penuh
+     (Fullscreen API), daftar isi + thumbnail tiap halaman.
+   - Animasi balik halaman memakai transform rotateY dengan
+     cubic-bezier halus; tidak ada gambar per frame, jadi ringan.
+   - Data halaman berasal dari STORIES (js/activities.js) lewat
+     linearPages(). Untuk memakai PDF/gambar nanti, cukup buat
+     pageEl() yang menggambar <img>/canvas alih-alih teks —
+     sisanya (flip, zoom, daftar isi) tidak perlu berubah.
    ============================================================ */
 
 const BOOK_STYLE = {
@@ -19,10 +36,15 @@ const SEATS = [
 ];
 const AUTO_MS = 4200;
 const FLIP_MS = 980;
+const INTRO_MS = 1250;
+const ZOOM_STEPS = [0.7, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
+const SINGLE_MAX_W = 680; /* book narrower than this -> one page */
 
 const $ = (s) => document.querySelector(s);
-const titleCase = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+/* Ubah satu cerita (STORIES) menjadi daftar halaman linear.
+   Halaman: [0]=sampul depan, [1..n-2]=isi, [n-1]=sampul belakang. */
 function linearPages(loc) {
   const story = STORIES[loc];
   if (!story) return [];
@@ -54,11 +76,17 @@ export function createLibrary(ctx) {
     left: $('#pageLeft'), right: $('#pageRight'), leaf: $('#leaf'),
     leafFront: $('#leafFront'), leafBack: $('#leafBack'),
     info: $('#readerPageInfo'), hint: $('#readerHint'), prog: $('#readerProgFill'),
-    finish: $('#readerFinish'), autoBtn: $('#readerAutoBtn')
+    finish: $('#readerFinish'), autoBtn: $('#readerAutoBtn'),
+    book: $('#book'), bookZoom: $('#bookZoom'), scene: $('#bookScene'),
+    prevBtns: [$('#readerPrev'), $('#readerPrevBtn')],
+    nextBtns: [$('#readerNext'), $('#readerNextBtn')],
+    jump: $('#readerPageJump'), zoomLabel: $('#readerZoomLabel'),
+    toc: $('#readerToc'), tocBtn: $('#readerTocBtn')
   };
   let currentLoc = null;
   let pages = [];
-  let pageIndex = 0; /* left page of the spread */
+  let pageIndex = 0; /* indeks halaman kiri spread (atau halaman tunggal) */
+  let single = false;
   let flipping = false;
   let introTimer = null;
   let introDone = false;
@@ -66,14 +94,36 @@ export function createLibrary(ctx) {
   let autoTimer = null;
   let welcomed = false;
   let prop = null;
+  let zoomIdx = 2; /* ZOOM_STEPS[2] = 1 */
+  let drag = null; /* {side:'next'|'prev', id, startX, w} during corner drag */
 
-  const maxLeft = () => {
+  const step = () => (single ? 1 : 2);
+  const lastIndex = () => {
     const n = pages.length;
-    return n % 2 === 0 ? n - 2 : n - 1;
+    if (!n) return 0;
+    if (single) return n - 1;
+    return n % 2 === 0 ? n - 2 : n - 1; /* spread terakhir boleh satu halaman */
   };
   const isOpen = () => !!(els.root && !els.root.classList.contains('hidden'));
+  const zoomVal = () => ZOOM_STEPS[zoomIdx];
 
-  /* ---------- book prop held by the avatar ---------- */
+  /* ---------- mode satu / dua halaman ---------- */
+  function computeSingle() {
+    if (window.innerWidth < SINGLE_MAX_W) return true;
+    const bw = els.book?.parentElement?.clientWidth || 0;
+    return bw > 0 && bw < SINGLE_MAX_W;
+  }
+  function applySingleMode(keepIndex) {
+    const was = single;
+    single = computeSingle();
+    els.book?.classList.toggle('single', single);
+    if (was !== single || !keepIndex) {
+      pageIndex = clamp(pageIndex, 0, lastIndex());
+      if (!single && pageIndex % 2 !== 0) pageIndex -= 1; /* spread mulai genap */
+    }
+  }
+
+  /* ---------- buku 3D di tangan avatar ---------- */
   function attachProp(loc) {
     removeProp();
     const p = ctx.getPlayer?.();
@@ -102,7 +152,7 @@ export function createLibrary(ctx) {
     prop = null;
   }
 
-  /* ---------- page faces ---------- */
+  /* ---------- wajah halaman ---------- */
   function blankPage() {
     const d = document.createElement('div');
     d.className = 'book-page blank';
@@ -138,24 +188,50 @@ export function createLibrary(ctx) {
     el.appendChild(pageEl(page));
   }
 
+  /* ---------- render spread / halaman tunggal ---------- */
+  function syncNavState() {
+    const atStart = pageIndex <= 0;
+    const atEnd = pageIndex >= lastIndex();
+    els.prevBtns.forEach((b) => { if (b) b.disabled = atStart; });
+    els.nextBtns.forEach((b) => { if (b) b.disabled = atEnd; });
+    els.book?.classList.toggle('hide-corner-prev', atStart && !single);
+    els.book?.classList.toggle('hide-corner-next', atEnd);
+    if (els.jump) els.jump.value = String(pageIndex + 1);
+    els.toc?.querySelectorAll('.reader-thumb').forEach((th, i) => {
+      th.classList.toggle('active', i >= pageIndex && i < pageIndex + step());
+    });
+  }
   function renderSpread() {
-    setFace(els.left, pages[pageIndex]);
-    setFace(els.right, pages[pageIndex + 1]);
-    /* leaf rests over the right page, ready for the next flip */
-    els.leaf.classList.remove('prev-mode', 'flipping');
-    els.leaf.style.transition = 'none';
-    els.leaf.style.transform = 'rotateY(0deg)';
-    setFace(els.leafFront, pages[pageIndex + 1]);
-    setFace(els.leafBack, pages[pageIndex + 2]);
+    applySingleMode(true); /* mode ikut ukuran layar terbaru */
+    if (single) {
+      setFace(els.right, pages[pageIndex]);
+      setFace(els.left, null);
+    } else {
+      setFace(els.left, pages[pageIndex]);
+      setFace(els.right, pages[pageIndex + 1]);
+    }
+    const leaf = els.leaf;
+    leaf.classList.remove('prev-mode', 'flipping', 'intro-flip', 'cover-start');
+    leaf.style.transition = 'none';
+    leaf.style.transform = 'rotateY(0deg)';
+    if (single) {
+      setFace(els.leafFront, pages[pageIndex]);
+      setFace(els.leafBack, pages[pageIndex + 1]);
+    } else {
+      /* daun diam menutupi halaman kanan, siap dibalik */
+      setFace(els.leafFront, pages[pageIndex + 1]);
+      setFace(els.leafBack, pages[pageIndex + 2]);
+    }
     const a = Math.min(pageIndex + 1, pages.length);
-    const b = Math.min(pageIndex + 2, pages.length);
-    if (els.info) els.info.textContent = `Halaman ${a}–${b} dari ${pages.length}`;
+    const b = Math.min(pageIndex + step(), pages.length);
+    if (els.info) els.info.textContent = single ? `Halaman ${a} dari ${pages.length}` : `Halaman ${a}–${b} dari ${pages.length}`;
+    syncNavState();
     updateFinish();
     restartProgress();
   }
 
   function updateFinish() {
-    const done = pageIndex >= maxLeft();
+    const done = pageIndex >= lastIndex() && pages.length > 0;
     els.finish?.classList.toggle('hidden', !done);
     els.finish?.classList.toggle('flex', done);
     if (done) {
@@ -165,12 +241,77 @@ export function createLibrary(ctx) {
     }
   }
 
-  /* ---------- auto flip ---------- */
+  /* ---------- daftar isi / thumbnail ---------- */
+  function buildToc() {
+    const toc = els.toc;
+    if (!toc) return;
+    toc.innerHTML = '';
+    pages.forEach((pg, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'reader-thumb';
+      b.setAttribute('aria-label', `Ke halaman ${i + 1}: ${pg.title || ''}`);
+      const no = document.createElement('span'); no.className = 'th-no'; no.textContent = 'HAL. ' + (i + 1);
+      const t = document.createElement('span'); t.className = 'th-title'; t.textContent = pg.title || '';
+      const tx = document.createElement('span'); tx.className = 'th-text'; tx.textContent = (pg.text || '').slice(0, 60);
+      b.append(no, t, tx);
+      b.addEventListener('click', () => goToPage(i + 1));
+      toc.appendChild(b);
+    });
+    syncNavState();
+  }
+  function toggleToc(force) {
+    const toc = els.toc;
+    if (!toc) return;
+    const open = force !== undefined ? force : toc.classList.contains('hidden');
+    toc.classList.toggle('hidden', !open);
+    els.tocBtn?.setAttribute('aria-expanded', String(open));
+    els.tocBtn?.classList.toggle('active', open);
+    if (open) {
+      const act = toc.querySelector('.reader-thumb.active');
+      act?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }
+
+  /* ---------- lompat ke nomor halaman tertentu ---------- */
+  function goToPage(n) {
+    if (!pages.length || flipping) return false;
+    if (!introDone) finishIntroInstant();
+    let target = clamp(Math.round(Number(n) || 1) - 1, 0, pages.length - 1);
+    if (single) pageIndex = clamp(target, 0, lastIndex());
+    else pageIndex = clamp(target - (target % 2), 0, lastIndex());
+    stopAuto();
+    renderSpread();
+    armAuto();
+    return true;
+  }
+
+  /* ---------- zoom ---------- */
+  function applyZoom() {
+    const z = zoomVal();
+    if (els.bookZoom) els.bookZoom.style.transform = z === 1 ? '' : `scale(${z})`;
+    if (els.scene) {
+      els.scene.classList.toggle('zoomed', z > 1);
+      els.scene.style.overflow = z > 1 ? 'auto' : '';
+    }
+    if (els.bookZoom) {
+      const base = els.book?.offsetHeight || 0;
+      els.bookZoom.style.marginBottom = z > 1 && base ? `${Math.round(base * (z - 1))}px` : '';
+    }
+    if (els.zoomLabel) els.zoomLabel.textContent = Math.round(z * 100) + '%';
+    requestAnimationFrame(() => applySingleMode(true));
+  }
+  function setZoomIdx(i) {
+    zoomIdx = clamp(i, 0, ZOOM_STEPS.length - 1);
+    applyZoom();
+  }
+
+  /* ---------- putar otomatis ---------- */
   function restartProgress() {
     if (!els.prog) return;
     els.prog.style.transition = 'none';
     els.prog.style.width = '0%';
-    if (auto && isOpen() && pageIndex < maxLeft()) {
+    if (auto && isOpen() && pageIndex < lastIndex()) {
       void els.prog.offsetWidth;
       els.prog.style.transition = `width ${AUTO_MS}ms linear`;
       els.prog.style.width = '100%';
@@ -182,8 +323,8 @@ export function createLibrary(ctx) {
   }
   function armAuto() {
     stopAuto();
-    if (!auto || !isOpen() || flipping || pageIndex >= maxLeft()) return;
-    const delay = !introDone ? Math.max(0, AUTO_MS - 1250) : AUTO_MS;
+    if (!auto || !isOpen() || flipping || pageIndex >= lastIndex()) return;
+    const delay = !introDone ? Math.max(0, AUTO_MS - INTRO_MS) : AUTO_MS;
     autoTimer = setTimeout(() => { flipNext(); }, delay);
   }
   function restartAuto() {
@@ -193,15 +334,27 @@ export function createLibrary(ctx) {
   function setAuto(v) {
     auto = v;
     els.autoBtn?.classList.toggle('active', auto);
-    els.autoBtn.textContent = auto ? '⏸ Jeda Otomatis' : '▶ Otomatis';
+    if (els.autoBtn) els.autoBtn.textContent = auto ? '⏸ Jeda Otomatis' : '▶ Otomatis';
     if (auto) restartAuto(); else stopAuto();
   }
 
-  /* ---------- cover opening: a leaf turns over from the closed cover --- */
+  /* ---------- animasi buka sampul ---------- */
   function pageScale() {
     const w = els.leaf?.getBoundingClientRect?.().width || 0;
     return w > 0 ? Math.max(0.55, Math.min(1, w / 340)) : 1;
   }
+  function finishIntroInstant() {
+    if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    introDone = true;
+    els.leaf.classList.remove('intro-flip', 'cover-start');
+    els.leaf.style.transition = 'none';
+    els.leaf.style.transform = 'rotateY(0deg) scale(1)';
+    els.book?.classList.remove('cover-open');
+    flipping = false;
+    renderSpread();
+  }
+  function syncModeNow() { applySingleMode(true); }
+
   function playBookIntro() {
     const leaf = els.leaf;
     if (!leaf) return;
@@ -209,55 +362,55 @@ export function createLibrary(ctx) {
     if (introTimer) { clearTimeout(introTimer); introTimer = null; }
     stopAuto();
     leaf.classList.remove('prev-mode');
-    setFace(els.leafFront, pages[1]);
-    setFace(els.leafBack, pages[2]);
+    if (single) {
+      setFace(els.leafFront, pages[0]);
+      setFace(els.leafBack, pages[1]);
+    } else {
+      setFace(els.leafFront, pages[1]);
+      setFace(els.leafBack, pages[2]);
+    }
     leaf.style.transition = 'none';
     leaf.classList.add('cover-start');
     leaf.style.transform = `rotateY(0deg) scale(${pageScale()})`;
     void leaf.offsetWidth;
     leaf.classList.remove('cover-start');
     leaf.classList.add('intro-flip');
-    const bk = $('#book');
-    if (bk) { bk.classList.remove('cover-open'); void bk.offsetWidth; bk.classList.add('cover-open'); }
+    if (els.book) { els.book.classList.remove('cover-open'); void els.book.offsetWidth; els.book.classList.add('cover-open'); }
     leaf.style.transform = 'rotateY(-180deg) scale(1)';
     introTimer = setTimeout(() => {
       introTimer = null;
       introDone = true;
       leaf.classList.remove('intro-flip', 'cover-start');
       leaf.style.transform = 'rotateY(0deg) scale(1)';
-      const bk2 = $('#book');
-      if (bk2) bk2.classList.remove('cover-open');
+      els.book?.classList.remove('cover-open');
       flipping = false;
       renderSpread();
       armAuto();
-    }, 1250);
+    }, INTRO_MS);
   }
 
-  /* ---------- flipping ---------- */
-  function flipNext() {
-    if (flipping || pageIndex >= maxLeft()) return false;
-    if (!introDone) {
-      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
-      introDone = true;
-      els.leaf.classList.remove('intro-flip', 'cover-start');
-      els.leaf.style.transition = 'none';
-      els.leaf.style.transform = 'rotateY(0deg) scale(1)';
-      flipping = false;
-      renderSpread();
-    }
+  /* ---------- membalik halaman ---------- */
+  function flipNext(fromDrag) {
+    if (flipping || pageIndex >= lastIndex()) return false;
+    if (!introDone) finishIntroInstant();
     flipping = true;
     stopAuto();
     const leaf = els.leaf;
     leaf.classList.remove('prev-mode');
-    setFace(els.leafFront, pages[pageIndex + 1]);
-    setFace(els.leafBack, pages[pageIndex + 2]);
-    leaf.style.transition = 'none';
-    leaf.style.transform = 'rotateY(0deg)';
+    if (single) {
+      setFace(els.leafFront, pages[pageIndex]);
+      setFace(els.leafBack, pages[pageIndex + 1]);
+    } else {
+      setFace(els.leafFront, pages[pageIndex + 1]);
+      setFace(els.leafBack, pages[pageIndex + 2]);
+    }
+    leaf.style.transition = fromDrag ? '' : 'none';
+    leaf.style.transform = fromDrag ? leaf.style.transform : 'rotateY(0deg)';
     void leaf.offsetWidth;
     leaf.classList.add('flipping');
     leaf.style.transform = 'rotateY(-180deg)';
     setTimeout(() => {
-      pageIndex += 2;
+      pageIndex = clamp(pageIndex + step(), 0, lastIndex());
       flipping = false;
       renderSpread();
       armAuto();
@@ -265,30 +418,25 @@ export function createLibrary(ctx) {
     return true;
   }
 
-  function flipPrev() {
+  function flipPrev(fromDrag) {
     if (flipping || pageIndex <= 0) return false;
-    if (!introDone) {
-      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
-      introDone = true;
-      els.leaf.classList.remove('intro-flip', 'cover-start');
-      els.leaf.style.transition = 'none';
-      els.leaf.style.transform = 'rotateY(0deg) scale(1)';
-      flipping = false;
-      renderSpread();
-    }
+    if (!introDone) finishIntroInstant();
     flipping = true;
     stopAuto();
     const leaf = els.leaf;
-    const oldLeft = pageIndex;
-    pageIndex -= 2;
-    if (pageIndex < 0) pageIndex = 0;
+    const oldIndex = pageIndex;
+    pageIndex = clamp(pageIndex - step(), 0, lastIndex());
     renderSpread();
-    /* leaf now covers the left page showing the old left page (back face) */
     leaf.classList.add('prev-mode');
-    setFace(els.leafBack, pages[oldLeft]);
-    setFace(els.leafFront, pages[pageIndex + 1]);
-    leaf.style.transition = 'none';
-    leaf.style.transform = 'rotateY(180deg)';
+    if (single) {
+      setFace(els.leafBack, pages[oldIndex]);
+      setFace(els.leafFront, pages[pageIndex]);
+    } else {
+      setFace(els.leafBack, pages[oldIndex]);
+      setFace(els.leafFront, pages[pageIndex + 1]);
+    }
+    leaf.style.transition = fromDrag ? '' : 'none';
+    leaf.style.transform = fromDrag ? leaf.style.transform : 'rotateY(180deg)';
     void leaf.offsetWidth;
     leaf.classList.add('flipping');
     leaf.style.transform = 'rotateY(0deg)';
@@ -300,7 +448,129 @@ export function createLibrary(ctx) {
     return true;
   }
 
-  /* ---------- open / close ---------- */
+  /* ---------- tarik sudut halaman (drag) ---------- */
+  function bookRect() {
+    return els.book?.getBoundingClientRect?.();
+  }
+  function onBookPointerDown(e) {
+    if (!isOpen() || flipping || !els.book) return;
+    if (e.target?.closest?.('button, input, .reader-thumb')) return;
+    const r = bookRect();
+    if (!r) return;
+    const x = e.clientX, y = e.clientY;
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
+    const fx = (x - r.left) / r.width;
+    const fy = (y - r.top) / r.height;
+    const nearBottom = fy > 0.62;
+    let side = null;
+    if (fx > 0.72 && nearBottom && pageIndex < lastIndex()) side = 'next';
+    else if (!single && fx < 0.28 && nearBottom && pageIndex > 0) side = 'prev';
+    else if (fx >= 0.5 && pageIndex < lastIndex()) side = 'next';
+    else if (fx < 0.5 && pageIndex > 0) side = 'prev';
+    if (!side) return;
+    drag = { side, id: e.pointerId, startX: x, w: r.width, moved: false, lastX: x };
+    try { els.book.setPointerCapture?.(e.pointerId); } catch { /* abaikan */ }
+    e.preventDefault?.();
+  }
+  function onBookPointerMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (flipping && !drag.moved) return; /* flip lain sedang berjalan */
+    const dx = e.clientX - drag.startX;
+    drag.lastX = e.clientX;
+    if (Math.abs(dx) < 6) return;
+    if (!drag.moved) {
+      /* mulai membalik dari posisi saat ini, mengikuti jari */
+      drag.moved = true;
+      flipping = true;
+      stopAuto();
+      const leaf = els.leaf;
+      if (drag.side === 'next') {
+        leaf.classList.remove('prev-mode');
+        if (single) { setFace(els.leafFront, pages[pageIndex]); setFace(els.leafBack, pages[pageIndex + 1]); }
+        else { setFace(els.leafFront, pages[pageIndex + 1]); setFace(els.leafBack, pages[pageIndex + 2]); }
+        leaf.style.transition = 'none';
+        leaf.classList.remove('flipping');
+        leaf.style.transform = 'rotateY(0deg)';
+      } else {
+        const oldIndex = pageIndex;
+        pageIndex = clamp(pageIndex - step(), 0, lastIndex());
+        renderSpread();
+        leaf.classList.add('prev-mode');
+        if (single) { setFace(els.leafBack, pages[oldIndex]); setFace(els.leafFront, pages[pageIndex]); }
+        else { setFace(els.leafBack, pages[oldIndex]); setFace(els.leafFront, pages[pageIndex + 1]); }
+        leaf.style.transition = 'none';
+        leaf.classList.remove('flipping');
+        leaf.style.transform = 'rotateY(180deg)';
+        drag.prevNewIndex = pageIndex;
+      }
+      els.book?.classList.add('dragging');
+      void els.leaf.offsetWidth;
+    }
+    const dist = clamp(dx / Math.max(120, drag.w * 0.5), -1, 1);
+    const leaf = els.leaf;
+    if (drag.side === 'next') {
+      leaf.style.transform = `rotateY(${clamp(dist, -1, 0) * 180}deg)`;
+    } else {
+      leaf.style.transform = `rotateY(${180 + clamp(dist, 0, 1) * 180 - 180}deg)`;
+    }
+  }
+  function onBookPointerUp(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    els.book?.classList.remove('dragging');
+    if (!d.moved) {
+      /* ketukan biasa pada buku */
+      if (d.side === 'next') flipNext(); else flipPrev();
+      return;
+    }
+    const total = (d.lastX ?? e.clientX) - d.startX;
+    const goNext = d.side === 'next' && total < -dragThreshold(d);
+    const goPrev = d.side === 'prev' && total > dragThreshold(d);
+    if (d.side === 'next') {
+      if (goNext) {
+        els.leaf.classList.add('flipping');
+        els.leaf.style.transform = 'rotateY(-180deg)';
+        setTimeout(() => {
+          pageIndex = clamp(pageIndex + step(), 0, lastIndex());
+          flipping = false;
+          renderSpread();
+          armAuto();
+        }, FLIP_MS);
+      } else {
+        els.leaf.classList.add('flipping');
+        els.leaf.style.transform = 'rotateY(0deg)';
+        setTimeout(() => { flipping = false; renderSpread(); armAuto(); }, FLIP_MS);
+      }
+    } else {
+      if (goPrev) {
+        els.leaf.classList.add('flipping');
+        els.leaf.style.transform = 'rotateY(0deg)';
+        setTimeout(() => { flipping = false; renderSpread(); armAuto(); }, FLIP_MS);
+      } else {
+        /* kembali ke halaman sebelumnya */
+        pageIndex = clamp((d.prevNewIndex ?? pageIndex) + step(), 0, lastIndex());
+        els.leaf.classList.add('flipping');
+        els.leaf.style.transform = 'rotateY(180deg)';
+        setTimeout(() => { flipping = false; renderSpread(); armAuto(); }, FLIP_MS);
+      }
+    }
+  }
+  function dragThreshold(d) {
+    return Math.max(40, (d.w || 300) * 0.16);
+  }
+
+  /* ---------- layar penuh ---------- */
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await els.root?.requestFullscreen?.();
+    } catch {
+      ui.toast('Layar penuh tidak tersedia di perangkat ini.');
+    }
+  }
+
+  /* ---------- buka / tutup ---------- */
   function openReader(loc) {
     const story = STORIES[loc];
     if (!story || !els.root) return;
@@ -308,15 +578,23 @@ export function createLibrary(ctx) {
     pages = linearPages(loc);
     pageIndex = 0;
     flipping = false;
+    drag = null;
     if (els.title) els.title.textContent = story.title;
     if (els.sub) els.sub.textContent = story.book || 'ASTRAVIA Library';
     if (els.icon) els.icon.textContent = story.icon;
-    setAuto(true);
+    zoomIdx = 2;
+    applySingleMode(false);
+    applyZoom();
+    /* ukuran buku baru benar setelah panel terlihat */
+    requestAnimationFrame(() => syncModeNow());
+    setTimeout(syncModeNow, 60);
     els.root.classList.remove('hidden');
     els.root.classList.add('flex');
     $('#readerCard')?.classList.remove('fade-in');
     void $('#readerCard')?.offsetWidth;
     $('#readerCard')?.classList.add('fade-in');
+    buildToc();
+    setAuto(true);
     renderSpread();
     flipping = true;
     playBookIntro();
@@ -326,11 +604,14 @@ export function createLibrary(ctx) {
     if (!isOpen()) return;
     if (introTimer) { clearTimeout(introTimer); introTimer = null; }
     introDone = true;
+    drag = null;
     els.leaf?.classList.remove('intro-flip', 'cover-start');
-    const bk3 = $('#book'); if (bk3) bk3.classList.remove('cover-open');
-    els.leaf && (els.leaf.style.transform = 'rotateY(0deg) scale(1)');
+    els.book?.classList.remove('cover-open', 'dragging');
+    els.book?.classList.remove('single');
+    if (els.leaf) els.leaf.style.transform = 'rotateY(0deg) scale(1)';
     stopAuto();
     flipping = false;
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); }
     els.root.classList.add('hidden');
     els.root.classList.remove('flex');
     removeProp();
@@ -353,15 +634,15 @@ export function createLibrary(ctx) {
     ui.toast('Avatar menuju meja baca…');
     p.cancelWalk?.();
     p.walkTo(seat.x, seat.z, () => {
-      p.faceTarget = Math.PI; /* face the reading table */
-  p.locked = true;
-  p.play('sit', 3600);
+      p.faceTarget = Math.PI; /* menghadap meja baca */
+      p.locked = true;
+      p.play('sit', 3600);
       attachProp(loc);
       openReader(loc);
     });
   }
 
-  /* ---------- shelf picker ---------- */
+  /* ---------- pemilih rak buku ---------- */
   function openPicker() {
     const box = document.createElement('div');
     box.className = 'space-y-5';
@@ -385,7 +666,6 @@ export function createLibrary(ctx) {
       spine.append(icon, name);
       spine.addEventListener('click', () => startReading(loc));
 
-      /* a few decorative neighbouring spines */
       const deco = document.createElement('div');
       deco.className = 'lib-spines-deco';
       [st.dark, st.accent, '#5c4d8f', '#d9c4a3'].forEach((c, i) => {
@@ -431,10 +711,10 @@ export function createLibrary(ctx) {
     setTimeout(() => ui.toast('📚 Dekati rak buku, tekan E / Aksi, lalu pilih buku favoritmu.', 3200), 700);
   }
 
-  /* ---------- controls ---------- */
-  $('#readerPrev')?.addEventListener('click', () => flipPrev());
-  $('#readerNext')?.addEventListener('click', () => flipNext());
-  $('#readerAutoBtn')?.addEventListener('click', () => setAuto(!auto));
+  /* ---------- kontrol ---------- */
+  els.prevBtns.forEach((b) => b?.addEventListener('click', () => flipPrev()));
+  els.nextBtns.forEach((b) => b?.addEventListener('click', () => flipNext()));
+  els.autoBtn?.addEventListener('click', () => setAuto(!auto));
   document.querySelectorAll('.reader-close').forEach((b) => b.addEventListener('click', closeReader));
   $('#readerEnter')?.addEventListener('click', () => {
     const loc = currentLoc;
@@ -446,37 +726,70 @@ export function createLibrary(ctx) {
     renderSpread();
     setAuto(true);
   });
+  /* lompat ke halaman */
+  const doJump = () => goToPage(els.jump?.value || 1);
+  $('#readerPageGo')?.addEventListener('click', doJump);
+  els.jump?.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') doJump();
+  });
+  /* zoom */
+  $('#readerZoomIn')?.addEventListener('click', () => setZoomIdx(zoomIdx + 1));
+  $('#readerZoomOut')?.addEventListener('click', () => setZoomIdx(zoomIdx - 1));
+  /* daftar isi */
+  els.tocBtn?.addEventListener('click', () => toggleToc());
+  /* layar penuh */
+  $('#readerFullBtn')?.addEventListener('click', () => { toggleFullscreen(); });
+  document.addEventListener('fullscreenchange', () => {
+    requestAnimationFrame(() => { applySingleMode(true); if (isOpen()) renderSpread(); });
+  });
+  /* keyboard */
   document.addEventListener('keydown', (e) => {
     if (!isOpen()) return;
+    if (e.target?.closest?.('input, textarea')) return;
     if (e.code === 'ArrowRight' || e.code === 'Space') { e.preventDefault(); flipNext(); }
     if (e.code === 'ArrowLeft') { e.preventDefault(); flipPrev(); }
+    if (e.code === 'Escape') closeReader();
   });
-  /* tap on the book: right half = next page, left half = previous */
-  els.root?.addEventListener('pointerup', (e) => {
-    if (e.target?.closest?.('#readerCard .reader-arrow, #readerCard button')) return;
-    const bookEl = $('#book');
-    if (!bookEl || !isOpen()) return;
-    const r = bookEl.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
-    if (e.clientX >= r.left + r.width / 2) flipNext(); else flipPrev();
-  });
-
-  /* swipe on the book */
+  /* ketuk / tarik sudut buku (Pointer Events: mouse + sentuh) */
+  els.root?.addEventListener('pointerdown', onBookPointerDown);
+  els.root?.addEventListener('pointermove', onBookPointerMove);
+  els.root?.addEventListener('pointerup', onBookPointerUp);
+  els.root?.addEventListener('pointercancel', onBookPointerUp);
+  /* geser di luar sudut (swipe) — cadangan untuk sentuhan cepat */
   let touchX = null;
   els.root?.addEventListener('touchstart', (e) => { touchX = e.changedTouches?.[0]?.clientX ?? null; }, { passive: true });
   els.root?.addEventListener('touchend', (e) => {
-    if (touchX == null) return;
+    if (touchX == null || drag) return;
     const dx = (e.changedTouches?.[0]?.clientX ?? touchX) - touchX;
     touchX = null;
     if (Math.abs(dx) < 42) return;
     if (dx < 0) flipNext(); else flipPrev();
   }, { passive: true });
+  /* ganti mode satu/dua halaman saat ukuran layar berubah */
+  let resizeT = null;
+  function recheckModeAfterResize() {
+    if (!isOpen()) return;
+    const before = single;
+    applySingleMode(true);
+    if (single !== before) { if (!flipping) renderSpread(); }
+  }
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => {
+      if (!isOpen()) return;
+      if (flipping) { setTimeout(recheckModeAfterResize, 1400); return; }
+      recheckModeAfterResize();
+    }, 180);
+  });
 
   return {
     openPicker, openReader, closeReader, startReading, isOpen, showWelcomeHint,
-    flipNext, flipPrev,
+    flipNext, flipPrev, goToPage, toggleToc,
     get currentLoc() { return currentLoc; },
     get pageIndex() { return pageIndex; },
-    get pageCount() { return pages.length; }
+    get pageCount() { return pages.length; },
+    get single() { return single; },
+    get zoom() { return zoomVal(); }
   };
 }

@@ -6,7 +6,7 @@
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=63" />
+<link rel="stylesheet" href="css/style.css?v=64" />
 <script type="importmap">
 {
   "imports": {
@@ -208,17 +208,38 @@
         <button class="chip reader-close">Tutup</button>
       </div>
     </div>
+    <div class="reader-toolbar">
+      <button id="readerPrevBtn" class="chip reader-nav" type="button">‹ Sebelumnya</button>
+      <div class="reader-jump">
+        <label for="readerPageJump">Halaman</label>
+        <input id="readerPageJump" type="number" min="1" inputmode="numeric" autocomplete="off" />
+        <button id="readerPageGo" class="chip" type="button">Pergi</button>
+      </div>
+      <div class="reader-zoomctl" aria-label="Zoom halaman">
+        <button id="readerZoomOut" class="chip reader-iconbtn" type="button" aria-label="Zoom keluar">−</button>
+        <span id="readerZoomLabel">100%</span>
+        <button id="readerZoomIn" class="chip reader-iconbtn" type="button" aria-label="Zoom masuk">+</button>
+      </div>
+      <button id="readerTocBtn" class="chip" type="button" aria-expanded="false">☰ Daftar Isi</button>
+      <button id="readerFullBtn" class="chip" type="button">⛶ Layar Penuh</button>
+      <button id="readerNextBtn" class="chip reader-nav" type="button">Berikutnya ›</button>
+    </div>
+    <div id="readerToc" class="reader-toc hidden" aria-label="Daftar isi dan thumbnail halaman"></div>
     <div class="reader-stage">
       <button id="readerPrev" class="reader-arrow" aria-label="Halaman sebelumnya">‹</button>
-      <div class="book-scene">
+      <div class="book-scene" id="bookScene">
         <div class="book-shadow"></div>
-        <div class="book" id="book">
-          <div class="page-slot page-left" id="pageLeft"></div>
-          <div class="page-slot page-right" id="pageRight"></div>
-          <div class="book-spine"></div>
-          <div class="leaf" id="leaf">
-            <div class="leaf-face leaf-front" id="leafFront"></div>
-            <div class="leaf-face leaf-back" id="leafBack"></div>
+        <div class="book-zoom" id="bookZoom">
+          <div class="book" id="book">
+            <div class="page-slot page-left" id="pageLeft"></div>
+            <div class="page-slot page-right" id="pageRight"></div>
+            <div class="book-spine"></div>
+            <div class="leaf" id="leaf">
+              <div class="leaf-face leaf-front" id="leafFront"></div>
+              <div class="leaf-face leaf-back" id="leafBack"></div>
+            </div>
+            <div class="corner corner-prev" aria-hidden="true">‹</div>
+            <div class="corner corner-next" aria-hidden="true">›</div>
           </div>
         </div>
       </div>
@@ -231,7 +252,7 @@
     <div class="flex items-center gap-3 mt-2 md:mt-3">
       <p id="readerPageInfo" class="text-[11px] text-[#cbb98a] shrink-0">Halaman 1</p>
       <div class="reader-progress flex-1"><span id="readerProgFill"></span></div>
-      <p id="readerHint" class="text-[10px] text-[#9aa0b8] hidden sm:block">Klik › atau geser untuk membalik halaman</p>
+      <p id="readerHint" class="text-[10px] text-[#9aa0b8] hidden sm:block">Klik/tarik sudut halaman, atau geser</p>
     </div>
   </div>
 </div>
@@ -327,6 +348,6 @@
 
 <!-- satu dunia: semua pemain memakai ruang kota yang sama -->
 
-<script type="module" src="js/main.js?v=63"></script>
+<script type="module" src="js/main.js?v=64"></script>
 </body>
 </html>
