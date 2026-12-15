@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=71';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=72';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -174,7 +174,6 @@ export const SPOTS = {
     { id: 'enter_mall', label: 'Masuk Mini Mall', pos: [20, 0, -4], radius: 3.2, icon: '🛍', action: 'goto:mall' },
     { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 20], radius: 5.5, icon: '🌿', action: 'goto:outdoor' },
     { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [19.2, 0, 12.3], radius: 3.2, icon: '🔭', action: 'goto:observatory' },
-    { id: 'city_video', label: '▶ Tonton Video di Layar Kota', pos: [0, 0, 0], radius: 5, icon: '▶', action: 'panel:youtube' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
     { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '⏱', action: 'goto:cafe' },
     { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [26.5, 0, 33], radius: 3.4, icon: '🕌', action: 'dialog:mosque' }

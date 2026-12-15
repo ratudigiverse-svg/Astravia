@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=71';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=71';
-import { Player } from './player.js?v=71';
-import { ui } from './ui.js?v=71';
-import { CharacterStudio } from './characterUI.js?v=71';
-import { createActivities, CAFE_MENU } from './activities.js?v=71';
-import { createLibrary } from './library.js?v=71';
-import * as store from './store.js?v=71';
-import { net } from './multiplayer.js?v=71';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=71';
-import { createVR, vrDeviceLabel } from './vr.js?v=71';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=72';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=72';
+import { Player } from './player.js?v=72';
+import { ui } from './ui.js?v=72';
+import { CharacterStudio } from './characterUI.js?v=72';
+import { createActivities, CAFE_MENU } from './activities.js?v=72';
+import { createLibrary } from './library.js?v=72';
+import * as store from './store.js?v=72';
+import { net } from './multiplayer.js?v=72';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=72';
+import { createVR, vrDeviceLabel } from './vr.js?v=72';
 
 /* ============================================================
    ASTRAVIA — main
@@ -428,7 +428,7 @@ function handleAction(action) {
     else if (a === 'astrowalk') activities.openAstroWalk();
     else if (a === 'stories') activities.openStories();
     else if (a === 'bookshelf') library?.openPicker();
-    else if (a === 'youtube') openCityScreen();
+    else if (a === 'youtube') { /* panel YouTube hanya lewat tombol di atas */ }
     else if (a === 'learn') activities.openLearning();
     else if (a === 'cafemenu') activities.openCafeMenu();
     else if (a === 'shop') activities.openShop();
@@ -1087,6 +1087,16 @@ async function ytCreatePlayer(vid, title) {
     setTimeout(() => resolve(api), 4000);
   });
 }
+function ytSyncDevButton() {
+  const btn = $('#ytDevBtn');
+  if (!btn) return;
+  const dev = isDeveloper();
+  const box = $('#ytPlayer');
+  const open = !!(box && !box.classList.contains('hidden'));
+  btn.classList.toggle('hidden', !dev);
+  btn.classList.toggle('open', open);
+  btn.title = open ? 'Tutup panel YouTube' : 'Buka panel YouTube (Developer)';
+}
 function openCityScreen() {
   /* Visitors only watch from the big floating screen above the city.
      Only the developer (owner) gets the floating control panel. */
@@ -1129,6 +1139,7 @@ async function openYouTube(arg) {
     }
   } catch { ytSetState('memuat…'); }
   ytUpdatePlayButton();
+  ytSyncDevButton();
 }
 function closeYouTube() {
   ytClosedByUser = true;
@@ -1147,6 +1158,7 @@ function closeYouTube() {
   if (miniBtn) miniBtn.textContent = '⤓ Kecilkan';
   ytSetState('siap');
   ytUpdatePlayButton();
+  ytSyncDevButton();
 }
 function ytTogglePlayPause() {
   if (!isDeveloper()) return;
@@ -1254,6 +1266,18 @@ async function ytHandleOwnerSave() {
 function ytBindControls() {
   const closeBtn = $('#ytClose');
   ytTapOnce(closeBtn, () => closeYouTube());
+  const devBtn = $('#ytDevBtn');
+  const devFire = () => {
+    if (!isDeveloper()) return;
+    const box = $('#ytPlayer');
+    const isOpen = !!(box && !box.classList.contains('hidden'));
+    if (isOpen) closeYouTube(); else openCityScreen();
+    ytSyncDevButton();
+  };
+  if (devBtn) {
+    devBtn.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; e.preventDefault(); devFire(); });
+    devBtn.addEventListener('click', devFire);
+  }
   const playBtn = $('#ytPlayPause');
   ytTapOnce(playBtn, () => ytTogglePlayPause());
   const miniBtn = $('#ytMiniBtn');
@@ -1467,8 +1491,7 @@ function pickObject(e) {
   while (o && !o.userData.wishId && !o.userData.story && !o.userData.bot && !o.userData.youtubeScreen && o.parent) o = o.parent;
   if (o?.userData?.wishId) { activities.readWish(o.userData.wishId); return; }
   if (o?.userData?.youtubeScreen) {
-    if (performance.now() - ytClosedAt < 1200) return;
-    openCityScreen();
+    /* Ketukan di layar 3D tidak membuka panel. Panel hanya lewat tombol YouTube di atas (developer). */
     return;
   }
   if (o?.userData?.story) {
@@ -1514,6 +1537,7 @@ function authEnterGame(account) {
   /* apply the name to an existing character (signing back in skips creation) */
   if (player?.character) attachNameLabel(player.character, displayName());
   try { bindChatBox(); net.name = displayName(); net.role = state.role || 'explorer'; if (roomStarted && net.connected) net.connect(displayName(), state.role || 'explorer'); } catch { /* ignore */ }
+  try { ytSyncDevButton(); } catch { /* ignore */ }
   const resolve = authPendingResolve; authPendingResolve = null;
   if (resolve) resolve(true);
   return true;
@@ -1646,6 +1670,7 @@ function authEnsure() {
   return false;
 }
 function authFinishAfterSignIn() {
+  try { ytSyncDevButton(); } catch { /* ignore */ }
   try { startSharedRoom(); } catch { /* ignore */ }
   /* called from boot's auth branch once the account gate resolves */
   if (state.character) {
@@ -1666,6 +1691,7 @@ function authFinishAfterSignIn() {
     ui.setLoading(1, 'Siap menjelajah!');
     setTimeout(() => { ui.hideLoading(); ui.fade(false); }, 380);
     ui.toast('Selamat datang kembali, ' + displayName() + ' ✦');
+    try { ytSyncDevButton(); } catch { /* ignore */ }
   } else {
     mode = 'preview';
     const cfg = randomConfig(defaultConfig('human'));
@@ -1817,6 +1843,7 @@ async function boot() {
     ui.setLoading(1, 'Siap menjelajah!');
     setTimeout(() => { ui.hideLoading(); ui.fade(false); }, 380);
     ui.toast('Selamat datang kembali, ' + displayName() + ' ✦');
+    try { ytSyncDevButton(); } catch { /* ignore */ }
   } else {
     mode = 'preview';
     const cfg = randomConfig(defaultConfig('human'));
