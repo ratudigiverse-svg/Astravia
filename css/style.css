@@ -296,7 +296,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 @media (pointer:coarse) and (min-width:600px){
   #stickZone{width:clamp(156px,24vmin,214px);height:clamp(156px,24vmin,214px);left:calc(22px + env(safe-area-inset-left));bottom:calc(7.5rem + env(safe-area-inset-bottom));z-index:45}
   #touchActions{right:calc(22px + env(safe-area-inset-right));bottom:calc(7.5rem + env(safe-area-inset-bottom));gap:14px;z-index:45}
-  #touchActions .touch-btn{width:clamp(88px,15vmin,120px);height:clamp(88px,15vmin,120px);font-size:clamp(14px,2.1vmin,19px);border-width:2px}
+  #touchActions .touch-btn{width:clamp(76px,13vmin,104px);height:clamp(76px,13vmin,104px);font-size:clamp(13px,1.9vmin,17px);border-width:2px}
   .hud-btn{min-height:54px;padding:10px 16px;gap:10px;font-size:13px;border-radius:16px}
   .hud-btn em{font-size:12.5px}
   .hud-btn span{width:33px;height:33px;font-size:16px;border-radius:10px}
@@ -311,21 +311,21 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   .reader-arrow{width:54px;height:78px;font-size:32px}
 }
 @media (pointer:coarse) and (min-width:600px) and (max-width:900px){
-  #touchActions .touch-btn{width:clamp(84px,14vmin,108px);height:clamp(84px,14vmin,108px)}
+  #touchActions .touch-btn{width:clamp(72px,12vmin,96px);height:clamp(72px,12vmin,96px)}
 }
 
 /* ---------- YouTube city screen player: floating dock, never traps the player ---------- */
 .yt-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;border:1px solid rgba(232,196,106,.35)}
 .yt-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.yt-dock{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:min(520px,calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));z-index:72;pointer-events:none}
+.yt-dock{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));z-index:72;pointer-events:none}
 .yt-dock.hidden{display:none!important}
 .yt-box{pointer-events:auto;border-radius:20px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 .yt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
 .yt-title{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yt-sub{font-size:10px;color:#cbb98a;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.yt-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.yt-controls{display:flex;flex-wrap:nowrap;gap:6px;margin-top:10px}
 .yt-hint{font-size:11px;color:#9aa0b8;margin-top:10px;line-height:1.5}
-.yt-dock.mini{width:300px}
+.yt-dock.mini{width:260px}
 .yt-dock.mini .yt-hint,.yt-dock.mini .yt-owner{display:none}
 .yt-dock.mini .yt-box{padding:10px;border-radius:16px}
 .yt-dock.mini .yt-title{font-size:12px}
@@ -339,17 +339,19 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .yt-input:disabled{opacity:.45}
 .yt-owner-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 @media (max-width:640px){
-  .yt-dock{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));width:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
-  .yt-dock.mini{width:280px;right:calc(10px + env(safe-area-inset-right));left:auto}
+  .yt-dock{left:50%;right:auto;transform:translateX(-50%);width:min(400px,calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));top:calc(6px + env(safe-area-inset-top))}
+  .yt-dock.mini{width:240px}
 }
 @media (pointer:coarse) and (min-width:600px){
-  #ytClose,#ytPlayPause,#ytMiniBtn,#ytOwnerBtn,#ytSaveBtn{min-height:54px;padding:12px 20px;font-size:14px}
-  .yt-input{min-height:54px;font-size:15px}
-  .yt-title{font-size:19px}
+  #ytClose,#ytPlayPause,#ytMiniBtn,#ytOwnerBtn,#ytSaveBtn{min-height:44px;padding:8px 12px;font-size:12px;white-space:nowrap}
+  .yt-controls .btn-gold,.yt-controls .btn-soft{flex:1 1 auto;padding-left:8px;padding-right:8px}
+  .yt-input{min-height:46px;font-size:15px}
+  .yt-title{font-size:16px}
 }
 @media (pointer:coarse) and (max-width:599px){
-  #ytClose,#ytPlayPause,#ytMiniBtn,#ytOwnerBtn,#ytSaveBtn{min-height:48px;padding:11px 16px;font-size:13px}
-  .yt-input{min-height:48px}
+  #ytClose,#ytPlayPause,#ytMiniBtn,#ytOwnerBtn,#ytSaveBtn{min-height:42px;padding:7px 10px;font-size:11px;white-space:nowrap}
+  .yt-controls .btn-gold,.yt-controls .btn-soft{flex:1 1 auto;padding-left:6px;padding-right:6px}
+  .yt-input{min-height:44px}
 }
 
 /* ---- account gate (Sign In / Sign Up) ---- */
@@ -363,7 +365,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #authGate input{touch-action:manipulation;-webkit-user-select:text;user-select:text;}
 
 /* ---- obrolan bersama ---- */
-#chatBox{position:absolute;left:12px;bottom:196px;width:min(430px,calc(100vw - 24px));z-index:47;font-family:system-ui,sans-serif;}
+#chatBox{position:absolute;left:12px;bottom:calc(300px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 24px));z-index:47;font-family:system-ui,sans-serif;}
 #chatLog{max-height:190px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;}
 #chatLog.show{display:flex;}
 .chat-msg{background:rgba(10,14,28,.78);border:1px solid rgba(232,196,106,.28);border-radius:14px;padding:7px 10px;font-size:13px;line-height:1.35;color:#f7f1e4;backdrop-filter:blur(6px);max-width:88%;}
@@ -374,4 +376,4 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #chatInput{flex:1;min-height:50px;border-radius:999px;border:1px solid rgba(232,196,106,.4);background:rgba(8,10,22,.85);color:#f7f1e4;padding:0 16px;font-size:16px;outline:none;touch-action:manipulation;}
 #chatSend{min-height:50px;min-width:76px;border-radius:999px;border:0;background:linear-gradient(180deg,#f3db9d,#e8c46a);color:#241a05;font-weight:800;font-size:14px;padding:0 16px;touch-action:manipulation;}
 #chatStatus{margin-top:6px;font-size:11px;color:#cbb98a;text-shadow:0 1px 4px #000;}
-@media (pointer:coarse) and (min-width:600px){#chatBox{left:22px;bottom:250px}#chatInput,#chatSend{min-height:58px}}
+@media (pointer:coarse) and (min-width:600px){#chatBox{left:22px;bottom:calc(320px + env(safe-area-inset-bottom));width:min(400px,calc(100vw - 44px))}#chatInput,#chatSend{min-height:44px}}

@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=57';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=57';
-import { Player } from './player.js?v=57';
-import { ui } from './ui.js?v=57';
-import { CharacterStudio } from './characterUI.js?v=57';
-import { createActivities, CAFE_MENU } from './activities.js?v=57';
-import { createLibrary } from './library.js?v=57';
-import * as store from './store.js?v=57';
-import { net } from './multiplayer.js?v=57';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=57';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=58';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=58';
+import { Player } from './player.js?v=58';
+import { ui } from './ui.js?v=58';
+import { CharacterStudio } from './characterUI.js?v=58';
+import { createActivities, CAFE_MENU } from './activities.js?v=58';
+import { createLibrary } from './library.js?v=58';
+import * as store from './store.js?v=58';
+import { net } from './multiplayer.js?v=58';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=58';
 
 /* ============================================================
    ASTRAVIA — main
@@ -385,6 +385,8 @@ function interact() {
     closeYouTube();
     return;
   }
+  if (performance.now() - ytClosedAt < 1200) return;
+  if (ytBox && !ytBox.classList.contains('hidden') && performance.now() - ytClosedAt < 1200) return;
   if (player.animName === 'sit') { player.stop(); }
   player.play('interact', 1.1);
   if (!nearestSpot) { ui.toast('Dekati titik interaktif untuk beraksi.'); return; }
@@ -757,7 +759,15 @@ function startSharedRoom() {
     const r = remotes.get(p.id);
     if (r) showBubble(r.char, p.text, 3.5);
   });
-  net.on('presence', (list) => presenceCount(list));
+  net.on('presence', (list) => {
+    presenceCount(list);
+    (list || []).forEach((m) => {
+      if (!m?.id || remotes.has(m.id)) return;
+      const at = net.lastPos?.get(m.id) || m;
+      const r = remoteAvatar({ id: m.id, name: m.name, role: m.role, loc: m.loc || 'city', x: typeof at?.x === 'number' ? at.x : 0, z: typeof at?.z === 'number' ? at.z : 13 });
+      r.last = Date.now();
+    });
+  });
   net.on('video', (p) => applySharedVideo(p, false));
   net.connect(displayName(), state.role || 'explorer').then((res) => {
     if (res?.ok) {
@@ -770,12 +780,13 @@ function startSharedRoom() {
   }).catch(() => chatStatus('Mode lokal di perangkat ini.'));
 }
 function applySharedVideo(p, broadcastIt) {
-  if (!p || !p.id) return;
-  const vid = youtubeIdFrom(p.id); if (!vid) return;
-  const next = { id: vid, title: p.title || 'ASTRAVIA — Video Kota' };
+  if (!p) return;
+  const vid = youtubeIdFrom(p.vid || p.videoId || p.id); if (!vid) return;
+  const next = { id: vid, title: p.title || 'ASTRAVIA — Video Kota', playing: p.playing !== false };
+  ytLastShared = { ...next, at: Date.now() };
   ytSetCurrent(next);
-  ytRepaintCityScreen(next);
   ytRefreshOwnerPanel();
+  ytRepaintCityScreen(next);
   if (broadcastIt) { try { net.sendVideo({ id: next.id, title: next.title, playing: true, at: Date.now() }); } catch { /* ignore */ } }
 }
 function ytRepaintCityScreen(video) {
@@ -797,6 +808,28 @@ function ytRepaintCityScreen(video) {
     x.fillStyle = 'rgba(247,241,228,0.85)'; x.font = '28px system-ui, sans-serif';
     x.fillText('Tekan layar / tombol Aksi untuk menonton bersama', 64, 430);
     tex.needsUpdate = true;
+    /* paint the real video thumbnail (best effort, same-origin image load) */
+    const vidId = video?.id;
+    if (grp.userData.thumbFor !== vidId && ['aqz-KE-bpKQ','dQw4w9WgXcQ'].includes(vidId) === false) { /* default ids skip */ }
+    if (vidId && typeof Image !== 'undefined' && grp.userData.thumbFor !== vidId) {
+      grp.userData.thumbFor = vidId;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const c2 = x.canvas;
+          if (c2.width === 1024 && c2.height === 576) { x.drawImage(img, 0, 0, 1024, 576); }
+          x.fillStyle = 'rgba(13,20,40,0.45)'; x.fillRect(0, 0, 1024, 150);
+          x.fillStyle = '#e8c46a'; x.font = '600 34px system-ui, sans-serif'; x.textAlign = 'left';
+          x.fillText('▶ SEDANG DIPUTAR DI LAYAR KOTA', 64, 96);
+          x.fillStyle = '#f7f1e4'; x.font = '600 56px Georgia, serif';
+          x.fillText(String(video?.title || 'ASTRAVIA — Video Kota').slice(0, 42), 64, 180, 900);
+          tex.needsUpdate = true;
+        } catch { /* thumbnail blocked */ }
+      };
+      img.onerror = () => { grp.userData.thumbFor = null; };
+      img.src = `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`;
+    }
   } catch { /* decorative only */ }
 }
 
@@ -818,7 +851,13 @@ function remoteAvatar(p) {
   return rec;
 }
 function updateRemotes(dt) {
-  remotes.forEach((r) => {
+  const now = Date.now();
+  remotes.forEach((r, id) => {
+    if (now - (r.last || 0) > 45000) {
+      try { scene.remove(r.char.group); } catch { /* ignore */ }
+      remotes.delete(id);
+      return;
+    }
     r.char.group.visible = currentLoc === 'city' && (!r.loc || r.loc === 'city');
     const g = r.char.group;
     g.position.lerp(r.target, Math.min(1, dt * 4));
@@ -844,6 +883,23 @@ let ytApiPromise = null;
 let ytCurrent = null;
 let ytPlaying = false;
 let ytOwnerUnlocked = false;
+let ytLastShared = null;
+let ytClosedByUser = false;
+let ytClosedAt = 0;
+function ytTapOnce(el, fn) {
+  if (!el || el.dataset.ytBound) return;
+  el.dataset.ytBound = '1';
+  let at = 0;
+  const fire = (e) => {
+    e?.preventDefault?.(); e?.stopPropagation?.();
+    const now = performance.now();
+    if (now - at < 500) return;
+    at = now; el.__tapAt = now;
+    fn(e);
+  };
+  el.addEventListener('pointerdown', fire);
+  el.addEventListener('click', fire);
+}
 
 function ytStoredOwner() {
   try { return JSON.parse(localStorage.getItem(YT_OWNER_KEY) || 'null'); } catch { return null; }
@@ -944,6 +1000,7 @@ function openCityScreen() {
 }
 async function openYouTube(arg) {
   if (!isDeveloper()) return;
+  if (ytClosedByUser && performance.now() - ytClosedAt < 1200) return;
   const cur = ytGetCurrent();
   const want = arg && youtubeIdFrom(arg.id) ? arg : cur;
   const vid = youtubeIdFrom(want.id);
@@ -976,12 +1033,16 @@ async function openYouTube(arg) {
   ytUpdatePlayButton();
 }
 function closeYouTube() {
+  ytClosedByUser = true;
+  ytClosedAt = performance.now();
   try { ytPlayerApi?.stopVideo?.(); } catch { /* ignore */ }
   try { ytPlayerApi?.destroy?.(); } catch { /* ignore */ }
   ytPlayerApi = null;
   ytPlaying = false;
+  try { ytGetCurrent(); ytRepaintCityScreen(ytGetCurrent()); } catch { /* ignore */ }
   const host = $('#ytApi');
   if (host) host.innerHTML = '';
+  if (host) host.querySelectorAll('iframe').forEach((f) => { try { f.remove(); } catch { /* ignore */ } });
   const box = $('#ytPlayer');
   if (box) { box.classList.add('hidden'); box.classList.remove('flex'); box.classList.remove('mini'); }
   const miniBtn = $('#ytMiniBtn');
@@ -1052,8 +1113,8 @@ async function ytHandleOwnerSave() {
     ytRepaintCityScreen(next);
     ytRefreshOwnerPanel();
     ui.toast('Video layar kota diganti untuk semua pemain di kota.');
+    try { ytSetCurrent(next); ytRepaintCityScreen(next); net.sendPos(player?.pos || { x: 0, y: 0, z: 13 }, currentLoc); } catch { /* ignore */ }
     closeYouTube();
-    openYouTube(next);
     return;
   }
   /* step 1: create or check the PIN. This only opens the link field;
@@ -1086,11 +1147,9 @@ async function ytHandleOwnerSave() {
 }
 function ytBindControls() {
   const closeBtn = $('#ytClose');
-  closeBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); closeYouTube(); });
-  closeBtn?.addEventListener('click', closeYouTube);
+  ytTapOnce(closeBtn, () => closeYouTube());
   const playBtn = $('#ytPlayPause');
-  playBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ytTogglePlayPause(); });
-  playBtn?.addEventListener('click', ytTogglePlayPause);
+  ytTapOnce(playBtn, () => ytTogglePlayPause());
   const miniBtn = $('#ytMiniBtn');
   const toggleMini = (e) => {
     e?.preventDefault?.(); e?.stopPropagation?.();
@@ -1100,8 +1159,7 @@ function ytBindControls() {
     const mini = box.classList.toggle('mini');
     if (miniBtn) miniBtn.textContent = mini ? '⤒ Perbesar' : '⤓ Kecilkan';
   };
-  miniBtn?.addEventListener('pointerdown', toggleMini);
-  miniBtn?.addEventListener('click', toggleMini);
+  ytTapOnce(miniBtn, toggleMini);
   const ownerBtn = $('#ytOwnerBtn');
   let ytOwnerToggleAt = 0;
   const toggleOwner = (e) => {
@@ -1117,11 +1175,9 @@ function ytBindControls() {
     if (show && !ytStoredOwner()?.hash) ytOwnerUnlocked = false;
     ytRefreshOwnerPanel();
   };
-  ownerBtn?.addEventListener('pointerdown', toggleOwner);
-  ownerBtn?.addEventListener('click', toggleOwner);
+  ytTapOnce(ownerBtn, toggleOwner);
   const saveBtn = $('#ytSaveBtn');
-  saveBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ytHandleOwnerSave(); });
-  saveBtn?.addEventListener('click', ytHandleOwnerSave);
+  ytTapOnce(saveBtn, () => ytHandleOwnerSave());
   // TYPING in the owner fields must never leak into the game keys (WASD/Esc)
   ['ytPinInput', 'ytPinConfirm', 'ytLinkInput', 'ytVideoTitle'].forEach((id) => {
     const el = document.getElementById(id);
@@ -1141,7 +1197,7 @@ function bindInput() {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'Space' && !e.repeat) input.jump = true;
     if (e.code === 'KeyE' && !e.repeat) interact();
-    if (e.code === 'Escape') { ui.closeDialog(); ui.closeModal(); closeYouTube(); }
+    if (e.code === 'Escape') { ui.closeDialog(); ui.closeModal(); closeYouTube(); try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: false, at: Date.now() }); } catch { /* ignore */ } }
     if (e.code === 'KeyM' && !e.repeat) showMap();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -1297,7 +1353,11 @@ function pickObject(e) {
   let o = hits[0].object;
   while (o && !o.userData.wishId && !o.userData.story && !o.userData.bot && !o.userData.youtubeScreen && o.parent) o = o.parent;
   if (o?.userData?.wishId) { activities.readWish(o.userData.wishId); return; }
-  if (o?.userData?.youtubeScreen) { openCityScreen(); return; }
+  if (o?.userData?.youtubeScreen) {
+    if (performance.now() - ytClosedAt < 1200) return;
+    openCityScreen();
+    return;
+  }
   if (o?.userData?.story) {
     const loc = o.userData.story;
     ui.dialog({
@@ -1474,6 +1534,7 @@ async function boot() {
   await new Promise((r) => setTimeout(r, 60));
   ui.setLoading(0.3, 'Membangun kota futuristik…');
   world = createWorld(scene);
+  try { ytRepaintCityScreen(ytGetCurrent()); } catch { /* city screen draws later */ }
   await new Promise((r) => setTimeout(r, 40));
   ui.setLoading(0.6, 'Menghidupkan karakter…');
   createBots();
@@ -1775,6 +1836,8 @@ window.__ASTRAVIA = {
   get netState() { return { connected: net.connected, mode: net.mode, peers: net.peers.size, name: net.name }; },
   chat: (t) => { bindChatBox(); startSharedRoom(); const p2 = net.sendChat(t); if (p2) chatAdd(p2, true); return p2; },
   sharedVideo: (v) => applySharedVideo(v, false),
+  get shared() { return ytLastShared; },
+  get screenTitle() { return world?.locations?.city?.userData?.youtubeScreen?.userData?.videoTitle || world?.locations?.city?.userData?.youtubeScreen?.userData?.ytScreenGroup?.userData?.videoTitle || null; },
   get youtubePlaying() { return ytPlaying; },
   get youtubeOwner() { return { hasPin: !!ytStoredOwner()?.hash, unlocked: ytOwnerUnlocked }; },
   get role() { return state.role; },

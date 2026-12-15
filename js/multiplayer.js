@@ -7,11 +7,13 @@ let _cid = null;
 
 export const net = {
   client: null, channel: null, connected: false, mode: 'local',
-  name: 'Explorer', role: 'explorer', error: '', peers: new Map(),
+  name: 'Explorer', role: 'explorer', error: '', peers: new Map(), lastPos: new Map(),
   handlers: { move: null, emote: null, join: null, leave: null, chat: null, video: null, presence: null },
   config() {
-    try { const s = JSON.parse(localStorage.getItem(NET_KEY) || '{}'); if (s.url && s.key) return s; } catch { /* ignore */ }
+    /* the room is embedded in the page, so every device from the same link
+       lands in the same room; a stale manual key can never split it */
     if (typeof window !== 'undefined' && window.ASTRAVIA_SUPABASE?.url && window.ASTRAVIA_SUPABASE?.key) return window.ASTRAVIA_SUPABASE;
+    try { const s = JSON.parse(localStorage.getItem(NET_KEY) || '{}'); if (s.url && s.key) return s; } catch { /* ignore */ }
     return null;
   },
   saveConfig(url, key) { try { localStorage.setItem(NET_KEY, JSON.stringify({ url, key })); } catch { /* ignore */ } },
@@ -36,12 +38,16 @@ export const net = {
       this.channel = this.client.channel(ROOM, { config: { broadcast: { self: false }, presence: { key: this.clientId() } } });
       const ch = this.channel;
       const wire = (ev, fn) => ch.on('broadcast', { event: ev }, (m) => { const p = m?.payload; if (!p) return; fn(p); });
-      wire('pos', (p) => { if (p.id !== this.clientId()) this.handlers.move && this.handlers.move(p); });
+      wire('pos', (p) => {
+        if (p.id === this.clientId()) return;
+        this.lastPos.set(p.id, p);
+        this.handlers.move && this.handlers.move(p);
+      });
       wire('emote', (p) => { if (p.id !== this.clientId()) this.handlers.emote && this.handlers.emote(p); });
       wire('join', (p) => { this.handlers.join && this.handlers.join(p); });
       wire('leave', (p) => { this.handlers.leave && this.handlers.leave(p); });
       wire('chat', (p) => { if (p.id !== this.clientId()) this.handlers.chat && this.handlers.chat(p); });
-      wire('video', (p) => { this.handlers.video && this.handlers.video(p); });
+      wire('video', (p) => { if (p.from !== this.clientId()) this.handlers.video && this.handlers.video(p); });
       ch.on('presence', { event: 'sync' }, () => {
         const st = ch.presenceState() || {};
         const next = new Map();
@@ -97,6 +103,6 @@ export const net = {
     if (this.connected) this.broadcast('chat', p);
     return p;
   },
-  sendVideo(state) { if (this.connected) this.broadcast('video', { ...state, id: this.clientId(), t: Date.now() }); },
+  sendVideo(state) { if (this.connected) this.broadcast('video', { ...state, from: this.clientId(), t: Date.now() }); },
   broadcast(event, payload) { try { this.channel?.send({ type: 'broadcast', event, payload }); } catch { /* ignore */ } }
 };
