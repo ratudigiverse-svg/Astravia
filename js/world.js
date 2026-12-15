@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=78';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=79';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -1790,8 +1790,19 @@ function buildMosqueInterior(nebulaTex) {
   goldTrim(bs, 4.8, 0.14, 0.7, 0, 0.1, -0.05);
   for (let lvl = 0; lvl < 3; lvl++) {
     box(bs, 4.5, 0.09, 0.68, P.woodLight, 0, 0.72 + lvl * 1.06, -0.02);
-    // fill the whole shelf with books, varied widths and colours
-    const bookCols = [0x2e8b83, 0xc9a24b, 0xf1e6cf, 0x1e6b63, 0xb98a4b, 0x7fb3a8, 0xd9c4a3];
+    // fill the whole shelf with books, every book gets its own colour
+    const bookCols = [
+      0x2e8b83, 0xc9a24b, 0xf1e6cf, 0x1e6b63, 0xb98a4b, 0x7fb3a8, 0xd9c4a3,
+      0x8f7bd6, 0x4a6fa5, 0xa55a5a, 0x6a9a5b, 0xc97b9a, 0x5a7f8f, 0xd98a4b,
+      0x9a6ab5, 0x3f8f5f, 0xb54a6a, 0xd4b84a, 0x6a8fc9, 0xa56a3f,
+      0x87b8a8, 0xe0a37b, 0x7a9e6a, 0xbf8fb8, 0x4a8fa5, 0xc46a5a,
+      0xe8d49a, 0x5f708c, 0x8a6a4a, 0x3a7f7f, 0xc9853f, 0x9dbb9a,
+      0xd97b8f, 0x6a5a9a, 0x4a9a6a, 0xb54a3f, 0xe0c46a, 0x6aaa9a,
+      0x9a5a7a, 0x3f6a8f, 0xc9a24b, 0x7fb35a, 0x8f4a5a, 0x5a8f4a,
+      0xd4a05a, 0x6a7fbf, 0xa54a8a, 0x4a7f8f, 0xbf7a3f, 0x8a9a5a,
+      0xe09ab0, 0x5a6a9a, 0x9a7a3f, 0x3f9a7a, 0xc95a5a, 0x6a9a3f,
+      0xf0e0b8, 0x7a5aa5, 0x4a8aa5, 0xb58a5a, 0x5a9a8a, 0xd49a6a
+    ];
     const baseY = 0.765 + lvl * 1.06;
     let bx = -2.22;
     let n = 0;
@@ -1808,7 +1819,7 @@ function buildMosqueInterior(nebulaTex) {
       if (bx + w > 2.24) w = 2.24 - bx;
       const h = 0.56 + ((seed * 11) % 10) / 10 * 0.24;
       const fz = -0.05 + ((seed * 3) % 10) / 10 * 0.07;
-      box(bs, w, h, 0.42, bookCols[seed % bookCols.length], bx + w / 2, baseY + h / 2, fz);
+      box(bs, w, h, 0.42, bookCols[(lvl * 31 + n) % bookCols.length], bx + w / 2, baseY + h / 2, fz);
       if (seed % 3 === 0) goldTrim(bs, w + 0.02, 0.05, 0.44, bx + w / 2, baseY + h * 0.74, fz);
       bx += w + 0.015; n++;
     }
