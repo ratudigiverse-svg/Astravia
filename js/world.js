@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=77';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=78';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -1790,16 +1790,27 @@ function buildMosqueInterior(nebulaTex) {
   goldTrim(bs, 4.8, 0.14, 0.7, 0, 0.1, -0.05);
   for (let lvl = 0; lvl < 3; lvl++) {
     box(bs, 4.5, 0.09, 0.68, P.woodLight, 0, 0.72 + lvl * 1.06, -0.02);
-    for (let b = 0; b < 13; b++) {
-      const bx = -2.05 + b * 0.34;
-      // middle shelf center: a larger green Qur'an with gold band, slightly forward
-      if (lvl === 1 && b === 6) {
-        box(bs, 0.42, 0.78, 0.5, 0x1e6b63, bx, 1.5, 0.08);
-        goldTrim(bs, 0.44, 0.1, 0.52, bx, 1.62, 0.08);
-        goldTrim(bs, 0.44, 0.06, 0.52, bx, 1.32, 0.08);
-        continue;
+    // fill the whole shelf with books, varied widths and colours
+    const bookCols = [0x2e8b83, 0xc9a24b, 0xf1e6cf, 0x1e6b63, 0xb98a4b, 0x7fb3a8, 0xd9c4a3];
+    const baseY = 0.765 + lvl * 1.06;
+    let bx = -2.22;
+    let n = 0;
+    while (bx < 2.2) {
+      const seed = lvl * 91 + n * 17 + 5;
+      // leave the center of the middle shelf for the big green Qur'an
+      if (lvl === 1 && bx + 0.2 > -0.26 && bx < 0.26) {
+        box(bs, 0.42, 0.78, 0.5, 0x1e6b63, 0, baseY + 0.39, 0.08);
+        goldTrim(bs, 0.44, 0.1, 0.52, 0, baseY + 0.52, 0.08);
+        goldTrim(bs, 0.44, 0.06, 0.52, 0, baseY + 0.22, 0.08);
+        bx = 0.27; n++; continue;
       }
-      box(bs, 0.24, 0.62, 0.4, b % 2 ? 0x2e8b83 : 0xc9a24b, bx, 1.07 + lvl * 1.06, -0.02);
+      let w = 0.16 + ((seed * 7) % 10) / 10 * 0.13;
+      if (bx + w > 2.24) w = 2.24 - bx;
+      const h = 0.56 + ((seed * 11) % 10) / 10 * 0.24;
+      const fz = -0.05 + ((seed * 3) % 10) / 10 * 0.07;
+      box(bs, w, h, 0.42, bookCols[seed % bookCols.length], bx + w / 2, baseY + h / 2, fz);
+      if (seed % 3 === 0) goldTrim(bs, w + 0.02, 0.05, 0.44, bx + w / 2, baseY + h * 0.74, fz);
+      bx += w + 0.015; n++;
     }
   }
   sign(bs, 'RAK AL-QUR\u2019AN', null, 3.2, 0.65, 0, 4.02, 0.3);
