@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=108';
-import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=108';
+import { ui } from './ui.js?v=109';
+import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=109';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
-} from './store.js?v=108';
+} from './store.js?v=109';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1466,6 +1466,65 @@ export function createActivities(ctx) {
     ui.modal({ title: 'SIANG / MALAM OBSERVATORIUM', content: box, wide: true });
   }
 
+  /* ---------- Misi Jelajah Kota Aurora ---------- */
+  const AURORA_MISSION_STEPS = [
+    { id: 'lift2', label: 'Naik lift ke Lantai 2 · Teras Langit', icon: '🛗' },
+    { id: 'skycafe', label: 'Mampir ke Kafe Langit', icon: '☕' },
+    { id: 'snowplay', label: 'Main di Taman Bermain Salju', icon: '⛄' },
+    { id: 'lift3', label: 'Naik lift ke Lantai 3 · Plaza Akademi', icon: '🛗' },
+    { id: 'academy', label: 'Masuk Akademi Aurora', icon: '🎓' }
+  ];
+  function auroraMission() {
+    const st = getState();
+    st.auroraMission = st.auroraMission || {};
+    return st.auroraMission;
+  }
+  function auroraMissionDone() { return !!auroraMission().done; }
+  function auroraMissionStep(id) {
+    const m = auroraMission();
+    if (m.done || m[id]) return;
+    m[id] = true; commit();
+    const doneCount = AURORA_MISSION_STEPS.filter((x) => m[x.id]).length;
+    const step = AURORA_MISSION_STEPS.find((x) => x.id === id);
+    const next = AURORA_MISSION_STEPS.find((x) => !m[x.id]);
+    if (next) {
+      ui.toast('Misi jelajah Aurora ' + doneCount + '/5: ' + (step ? step.label : '') + ' ✓ Berikutnya: ' + next.label);
+    } else {
+      m.done = true; commit();
+      addCoins(100);
+      addAchievement('aurora_explorer', 'Menyelesaikan Misi Jelajah Kota Aurora');
+      ui.toast('Misi Jelajah Kota Aurora selesai · +100 koin ✦');
+    }
+  }
+  function openAuroraMission() {
+    const m = auroraMission();
+    addAchievement('aurora_mission_start', 'Memulai Misi Jelajah Kota Aurora');
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', m.done
+      ? 'Misi Jelajah Kota Aurora sudah selesai. Kamu sudah menjelajahi semua lantai kota bertingkat ini.'
+      : 'Jelajahi Kota Aurora selangkah demi selangkah. Setiap langkah yang selesai akan tercatat di bawah.'));
+    const list = el('div', 'space-y-2');
+    AURORA_MISSION_STEPS.forEach((step, i) => {
+      const done = m.done || m[step.id];
+      const row = el('div', 'card-item flex items-center gap-3');
+      row.appendChild(el('div', 'text-lg', done ? '✅' : (i + 1) + ''));
+      const info = el('div', 'flex-1');
+      info.appendChild(el('p', 'text-sm ' + (done ? 'gold' : ''), step.icon + ' ' + step.label));
+      info.appendChild(el('p', 'text-[10px] text-[#9aa0b8]', done ? 'Selesai' : 'Belum'));
+      row.appendChild(info);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    const row = el('div', 'flex gap-2 flex-wrap');
+    if (!m.done) {
+      row.appendChild(btn('🛗 Ke Lift di Plaza', 'btn-gold', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(0, 1.6); else ui.toast('Misi dimulai dari lift di Plaza Aurora.'); }));
+      row.appendChild(btn('🌈 Ke Kubah Polaris', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(0, -1.2); }));
+    }
+    row.appendChild(btn('Tutup', 'btn-soft', () => ui.closeModal()));
+    box.appendChild(row);
+    ui.modal({ title: 'MISI JELAJAH KOTA AURORA', content: box, wide: false });
+  }
+
   /* ---------- lift Kota Aurora: L1 (0) <-> L2 (5.2) <-> L3 (10.4) ---------- */
   let liftTrip = null; /* { phase, t, fromY, toY, fromZ, toZ } */
   const LIFT_Z = { low: 1.6, mid: -6.6 };
@@ -1514,6 +1573,8 @@ export function createActivities(ctx) {
       }
       ui.toast('Tiba di ' + (tr.toY > 8 ? 'Lantai 3 · Plaza Akademi' : tr.toY > 2 ? 'Lantai 2 · Teras Langit' : 'Lantai 1 · Plaza') + ' ✦');
       addAchievement('lift_ride', 'Naik lift Kota Aurora');
+      if (tr.toY > 2 && tr.toY <= 8) auroraMissionStep('lift2');
+      if (tr.toY > 8) auroraMissionStep('lift3');
     }
   }
   function openLiftPanel(kind) {
@@ -1540,6 +1601,7 @@ export function createActivities(ctx) {
   }
   /* Teras Langit (L2): Kafe Langit + Taman Bermain Salju */
   function openSkyCafe() {
+    auroraMissionStep('skycafe');
     const box = el('div', 'space-y-3');
     box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Kafe Langit</b> di Lantai 2 Kota Aurora. Duduk di meja bundar di depan kafe, hangat dan jauh dari angin dingin plaza.'));
     const card = el('div', 'card-item');
@@ -1553,6 +1615,7 @@ export function createActivities(ctx) {
     ui.modal({ title: 'KAFE LANGIT', content: box, wide: false });
   }
   function openSnowPlay() {
+    auroraMissionStep('snowplay');
     const st = getState();
     const box = el('div', 'space-y-3');
     box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Taman Bermain Salju</b> di Teras Langit. Ada manusia salju bersyal ungu, iglo kecil, dan toboggan biru es.'));
@@ -1576,6 +1639,7 @@ export function createActivities(ctx) {
   }
 
   function openAuroraAcademy() {
+    auroraMissionStep('academy');
     const st = getState(); st.auroraAcademySeen = true; commit();
     addAchievement('aurora_academy', 'Mengunjungi Akademi Aurora di lantai 3');
     const box = el('div', 'space-y-3');
@@ -1585,7 +1649,7 @@ export function createActivities(ctx) {
     card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Kubah Aurora mini bercahaya hijau di tengah aula, model Balon Cuaca di sudut barat, meja-meja belajar siswa, rak buku tinggi, dan meja guru di utara. Jalan masuk lewat tangga lebar di depan plaza.'));
     box.appendChild(card);
     const row = el('div', 'flex gap-2 flex-wrap');
-    row.appendChild(btn('🚪 Masuk Akademi', 'btn-gold', () => { ui.closeModal(); ctx.goto('academy'); }));
+    row.appendChild(btn('🚪 Masuk Akademi', 'btn-gold', () => { auroraMissionStep('academy'); ui.closeModal(); ctx.goto('academy'); }));
     row.appendChild(btn('⬇ Turun Lift ke Plaza', 'btn-soft', () => startLift(0, 'Plaza')));
     box.appendChild(row);
     ui.modal({ title: 'AKADEMIA AURORA', content: box, wide: false });
@@ -2276,7 +2340,7 @@ export function createActivities(ctx) {
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
-    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openSkyCafe, openSnowPlay, openLiftPanel, openAuroraAcademy, openAuroraAcademyPolar, openAuroraAcademyWeather, startTrainTrip, updateTrainTrip,
+    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openSkyCafe, openSnowPlay, openAuroraMission, openLiftPanel, openAuroraAcademy, openAuroraAcademyPolar, openAuroraAcademyWeather, startTrainTrip, updateTrainTrip,
     openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
     openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,

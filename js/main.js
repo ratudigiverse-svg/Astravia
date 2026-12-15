@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=108';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=108';
-import { Player } from './player.js?v=108';
-import { ui } from './ui.js?v=108';
-import { CharacterStudio } from './characterUI.js?v=108';
-import { createActivities, CAFE_MENU } from './activities.js?v=108';
-import { createLibrary } from './library.js?v=108';
-import * as store from './store.js?v=108';
-import { net } from './multiplayer.js?v=108';
-import { createVoice } from './voice.js?v=108';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=108';
-import { createVR, vrDeviceLabel } from './vr.js?v=108';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=109';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=109';
+import { Player } from './player.js?v=109';
+import { ui } from './ui.js?v=109';
+import { CharacterStudio } from './characterUI.js?v=109';
+import { createActivities, CAFE_MENU } from './activities.js?v=109';
+import { createLibrary } from './library.js?v=109';
+import * as store from './store.js?v=109';
+import { net } from './multiplayer.js?v=109';
+import { createVoice } from './voice.js?v=109';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=109';
+import { createVR, vrDeviceLabel } from './vr.js?v=109';
 
 /* ============================================================
    ASTRAVIA — main
@@ -570,6 +570,7 @@ function handleAction(action) {
     else if (a === 'auroraAcademy') activities.openAuroraAcademy();
     else if (a === 'auroraAcademyPolar') activities.openAuroraAcademyPolar();
     else if (a === 'skyCafe') activities.openSkyCafe();
+    else if (a === 'auroraMission') activities.openAuroraMission();
     else if (a === 'snowPlay') activities.openSnowPlay();
     else if (a === 'auroraAcademyWeather') activities.openAuroraAcademyWeather();
     else if (a === 'auroraQuizStart') activities.openAuroraAcademyPolar();

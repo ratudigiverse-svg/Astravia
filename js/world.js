@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=108';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=109';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -483,6 +483,7 @@ export const SPOTS = {
   aurora: [
     { id: 'aurora_train', label: 'Naik Kereta ke Kota Astravia (30 koin)', pos: [0, 0, -7.5], radius: 3.5, icon: '🚆', action: 'panel:train' },
     { id: 'aurora_info', label: 'Papan Info Kota Aurora', pos: [0, 0, 11], radius: 3.0, icon: '✦', action: 'panel:auroraInfo' },
+    { id: 'aurora_mission', label: 'Misi Jelajah Kota Aurora', pos: [0, 0, 12.2], radius: 3.0, icon: '🧭', action: 'panel:auroraMission' },
     { id: 'aurora_gallery', label: 'Lihat Galeri Aurora', pos: [-7.5, 0, 4], radius: 3.0, icon: '🎨', action: 'panel:auroraInfo' },
     { id: 'aurora_dome', label: 'Kubah Polaris — Pusat Cahaya Kutub', pos: [0, 0, -1.2], radius: 3.4, icon: '🌈', action: 'panel:auroraPolar' },
     { id: 'aurora_cafe', label: 'Mampir Kafe Aurora', pos: [14, 0, 9.5], radius: 3.2, icon: '☕', action: 'panel:auroraInfo' },
