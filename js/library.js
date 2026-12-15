@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=83';
-import { STORIES } from './activities.js?v=83';
+import { ui } from './ui.js?v=84';
+import { STORIES } from './activities.js?v=84';
 
 /* ============================================================
    ASTRAVIA library flipbook reader
@@ -29,7 +29,8 @@ const BOOK_STYLE = {
   story_hist: { color: '#a97e50', dark: '#7a5a36', accent: '#e8c46a' },
   story_atom: { color: '#8f7bd6', dark: '#5f4da8', accent: '#d9c8ff' },
   story_nusa: { color: '#6fae94', dark: '#47755f', accent: '#ffe9b8' },
-  quran: { color: '#1e6b63', dark: '#0f3f3a', accent: '#e8c46a' }
+  quran: { color: '#1e6b63', dark: '#0f3f3a', accent: '#e8c46a' },
+  default: { color: '#5c4d8f', dark: '#3a2f6a', accent: '#e8c46a' }
 };
 const SEATS = [
   { x: -4.6, z: 4.7 },
@@ -129,7 +130,7 @@ export function createLibrary(ctx) {
     removeProp();
     const p = ctx.getPlayer?.();
     if (!p?.group) return;
-    const st = BOOK_STYLE[loc] || BOOK_STYLE.story_hist;
+    const st = BOOK_STYLE[loc] || BOOK_STYLE.default;
     const g = new THREE.Group();
     const coverMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(st.color), roughness: 0.55 });
     const pageMat = new THREE.MeshStandardMaterial({ color: 0xfdf6e3, roughness: 0.85 });
@@ -164,7 +165,7 @@ export function createLibrary(ctx) {
     const wrap = document.createElement('div');
     wrap.className = 'book-page ' + page.kind;
     if (page.kind === 'cover' || page.kind === 'backcover') {
-      const st = BOOK_STYLE[currentLoc] || {};
+      const st = BOOK_STYLE[currentLoc] || BOOK_STYLE.default;
       wrap.style.background = `linear-gradient(155deg, ${st.color || '#8f7bd6'}, ${st.dark || '#4a3f7a'})`;
       wrap.style.color = '#f7f1e4';
       const icon = document.createElement('div'); icon.className = 'page-icon'; icon.textContent = page.icon || '✦';
@@ -243,11 +244,16 @@ export function createLibrary(ctx) {
   }
 
   function updateFinish() {
-    const done = pageIndex >= lastIndex() && pages.length > 0;
+    const isWorld = STORIES[currentLoc]?.world !== false;
+    const done = isWorld && pageIndex >= lastIndex() && pages.length > 0;
     els.finish?.classList.toggle('hidden', !done);
     els.finish?.classList.toggle('flex', done);
     if (done) {
       ui.toast('Selesai membaca ✦ Buku ini siap dibuka dunianya.');
+      ctx.addAchievement?.('read_' + currentLoc, 'Membaca: ' + (STORIES[currentLoc]?.title || 'buku'));
+      stopAuto();
+    }
+    if (pageIndex >= lastIndex() && pages.length > 0 && !isWorld) {
       ctx.addAchievement?.('read_' + currentLoc, 'Membaca: ' + (STORIES[currentLoc]?.title || 'buku'));
       stopAuto();
     }
@@ -664,8 +670,8 @@ export function createLibrary(ctx) {
     intro.textContent = 'Jelajahi rak buku perpustakaan. Pilih buku favoritmu — avatarmu akan berjalan ke meja baca, duduk, lalu membaca dengan flipbook otomatis.';
     box.appendChild(intro);
 
-    Object.entries(STORIES).forEach(([loc, story]) => {
-      const st = BOOK_STYLE[loc] || BOOK_STYLE.story_hist;
+    Object.entries(STORIES).filter(([, s]) => !s.textbook).forEach(([loc, story]) => {
+      const st = BOOK_STYLE[loc] || BOOK_STYLE.default;
       const shelf = document.createElement('div');
       shelf.className = 'lib-shelf';
 
@@ -716,6 +722,78 @@ export function createLibrary(ctx) {
     foot.textContent = 'Setelah membaca sampai halaman terakhir, kamu bisa masuk langsung ke dunia ceritanya.';
     box.appendChild(foot);
     ui.modal({ title: 'RAK BUKU PERPUSTAKAAN', content: box, wide: true });
+  }
+
+  /* ---------- pemilih buku pelajaran (lantai 2) ---------- */
+  function openTextbookPicker() {
+    const box = document.createElement('div');
+    box.className = 'space-y-5';
+    const intro = document.createElement('p');
+    intro.className = 'text-sm text-[#cbb98a] leading-relaxed';
+    intro.textContent = 'Buku pelajaran untuk siswa: Kurikulum Merdeka dan Cambridge. Semua tersedia di rak lantai 2. Pilih buku untuk dibaca di meja baca.';
+    box.appendChild(intro);
+
+    Object.entries(STORIES).filter(([, s]) => s.textbook).forEach(([loc, story]) => {
+      const st = BOOK_STYLE[loc] || BOOK_STYLE.default;
+      const shelf = document.createElement('div');
+      shelf.className = 'lib-shelf';
+
+      const spine = document.createElement('button');
+      spine.className = 'lib-spine';
+      spine.style.background = `linear-gradient(180deg, ${st.color}, ${st.dark})`;
+      spine.style.setProperty('--spine-accent', st.accent);
+      spine.setAttribute('aria-label', 'Baca ' + story.title);
+      const icon = document.createElement('span'); icon.className = 'lib-spine-icon'; icon.textContent = story.icon;
+      const name = document.createElement('span'); name.className = 'lib-spine-name'; name.textContent = story.title;
+      spine.append(icon, name);
+      spine.addEventListener('click', () => startReading(loc));
+
+      const deco = document.createElement('div');
+      deco.className = 'lib-spines-deco';
+      [st.dark, st.accent, '#5c4d8f', '#d9c4a3'].forEach((c, i) => {
+        const d = document.createElement('span');
+        d.className = 'lib-spine-mini';
+        d.style.background = c;
+        d.style.height = `${64 + (i % 3) * 10}px`;
+        deco.appendChild(d);
+      });
+
+      const row = document.createElement('div');
+      row.className = 'lib-shelf-row';
+      row.append(deco, spine);
+      shelf.appendChild(row);
+
+      const meta = document.createElement('div');
+      meta.className = 'flex items-start justify-between gap-3 pt-3';
+      const texts = document.createElement('div');
+      const t = document.createElement('p'); t.className = 'title-font text-base'; t.textContent = story.title;
+      const sub = document.createElement('p');
+      sub.className = 'text-[11px] text-[#cbb98a] leading-relaxed mt-1';
+      sub.textContent = story.book + ' · ' + (story.nodes[story.start].text.slice(0, 90)) + '…';
+      texts.append(t, sub);
+      const btns = document.createElement('div');
+      btns.className = 'flex flex-col gap-2 shrink-0';
+      const readBtn = document.createElement('button');
+      readBtn.className = 'btn-gold';
+      readBtn.textContent = '📖 Baca';
+      readBtn.addEventListener('click', () => startReading(loc));
+      const pdfBtn = document.createElement('a');
+      pdfBtn.className = 'btn-soft';
+      pdfBtn.textContent = '🔎 Cari PDF';
+      pdfBtn.target = '_blank';
+      pdfBtn.rel = 'noopener';
+      pdfBtn.href = 'https://www.google.com/search?q=' + encodeURIComponent(story.title + ' ' + story.book + ' pdf');
+      btns.append(readBtn, pdfBtn);
+      meta.append(texts, btns);
+      shelf.appendChild(meta);
+      box.appendChild(shelf);
+    });
+
+    const foot = document.createElement('p');
+    foot.className = 'text-[11px] text-[#9aa0b8]';
+    foot.textContent = 'Kurikulum Merdeka kecuali buku bertanda Cambridge (Kurikulum Cambridge).';
+    box.appendChild(foot);
+    ui.modal({ title: 'BUKU PELAJARAN — LANTAI 2', content: box, wide: true });
   }
 
   function showWelcomeHint() {
@@ -797,7 +875,7 @@ export function createLibrary(ctx) {
   });
 
   return {
-    openPicker, openReader, openBook, closeReader, startReading, isOpen, showWelcomeHint,
+    openPicker, openTextbookPicker, openReader, openBook, closeReader, startReading, isOpen, showWelcomeHint,
     flipNext, flipPrev, goToPage, toggleToc,
     get currentLoc() { return currentLoc; },
     get pageIndex() { return pageIndex; },

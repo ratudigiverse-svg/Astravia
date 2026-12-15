@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=83';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=84';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -20,19 +20,35 @@ export const LOC_META = {
 };
 
 export const STAIR = { x0: -9.55, x1: -6.25, zBot: 3.2, zTop: -11, topY: 5.38 };
+/* Tinggi permukaan tangga yang sesuai dengan kotak anak tangga (visual).
+   Anak tangga ke-i (0..13) berpusat di z = 2.55 - i, dengan kedalaman 1.15,
+   sehingga permukaannya berada pada y = (i+1)/14 * topY. Sebelumnya dipakai
+   ramp linear yang lebih rendah dari permukaan anak tangga, sehingga saat
+   naik tangga pemain 'jatuh' ke lubang. */
 export function stairHeightAt(z) {
-  const t = Math.max(0, Math.min(1, (3.0 - z) / 13.6));
-  return t * STAIR.topY;
+  const halfDepth = 0.575;
+  const center0 = 2.55;
+  const steps = 14;
+  let best = 0;
+  for (let i = 0; i < steps; i++) {
+    const center = center0 - i;
+    const lo = center - halfDepth;
+    const hi = center + halfDepth;
+    if (z >= lo && z <= hi) {
+      const h = (STAIR.topY * (i + 1)) / steps;
+      if (h > best) best = h;
+    }
+  }
+  return best;
 }
 /* ground height under the player: library stairs + balcony, 0 elsewhere */
 export function floorHeightAt(loc, x, z, curY = 0) {
   if (loc !== 'library') return 0;
   const inStair = x >= STAIR.x0 && x <= STAIR.x1 && z <= STAIR.zBot && z >= STAIR.zTop;
-  /* balcony floor is walkable only in the strip near the rail and at the
-     top landing; the rear strip next to the stairs is open below. */
-  const balcStrip = x >= -12.1 && x <= -9.15 && z >= -11 && z <= 9;
-  const balcRear = x >= -13.65 && x <= -9.5 && z >= -11 && z <= -6;
-  const balcFront = x >= -13.65 && x <= -9.5 && z >= 6 && z <= 9;
+  const inBalc = x >= -13.65 && x <= -9.5 && z >= -11 && z <= 9;
+  /* seluruh slab balkon kiri (visual) bisa diinjak saat berada di lantai 2,
+     agar tidak ada lantai yang 'bolong' / pemain jatuh menembus slab. */
+  if (inBalc && curY > 2.5) return STAIR.topY;
   if (inStair) {
     const sy = stairHeightAt(z);
     if (curY > 2.5 || sy - curY <= 0.6) return sy;
@@ -103,7 +119,8 @@ export const COLLIDERS = {
     C(15.6, 24.5, 1.25, 1.2), C(-15.6, 24.5, 1.25, 1.2), C(24.5, 33.65, 1.25, 1.2), C(-24.5, 33.65, 1.25, 1.2),
     B(28.65, 41.65, 25.85, 40.15),
     B(29.32, 29.82, 26.42, 39.58),
-    C(27.6, 38.4, 1.8, 1.2)
+    C(27.6, 38.4, 1.8, 1.2),
+    B(-18, -2.8, -19.2, -17.2, 1.2), B(2.8, 18, -19.2, -17.2, 1.2)
   ],
   library: [
     ...shelfBoxes,
@@ -183,19 +200,20 @@ export const COLLIDERS = {
 
 export const SPOTS = {
   city: [
-    { id: 'enter_library', label: 'Masuk Perpustakaan', pos: [0, 0, -15.5], radius: 6.2, icon: '📚', action: 'goto:library' },
-    { id: 'enter_cafe', label: 'Masuk Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '☕', action: 'goto:cafe' },
-    { id: 'enter_mall', label: 'Masuk Mini Mall', pos: [20, 0, -4], radius: 3.2, icon: '🛍', action: 'goto:mall' },
-    { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 20], radius: 5.5, icon: '🌿', action: 'goto:outdoor' },
-    { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [19.2, 0, 12.3], radius: 3.2, icon: '🔭', action: 'goto:observatory' },
+    { id: 'enter_library', label: 'Masuk Perpustakaan', pos: [0, 0, -16.5], radius: 3.0, icon: '📚', action: 'goto:library' },
+    { id: 'enter_cafe', label: 'Masuk Cozy Café', pos: [-29, 0, 2.5], radius: 2.8, icon: '☕', action: 'goto:cafe' },
+    { id: 'enter_mall', label: 'Masuk Mini Mall', pos: [29, 0, 5.5], radius: 2.8, icon: '🛍', action: 'goto:mall' },
+    { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 21.5], radius: 2.8, icon: '🌿', action: 'goto:outdoor' },
+    { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [25, 0, 9.5], radius: 2.8, icon: '🔭', action: 'goto:observatory' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
-    { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '⏱', action: 'goto:cafe' },
-    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [26.5, 0, 33], radius: 3.4, icon: '🕌', action: 'goto:mosque' }
+    { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-29, 0, 2.5], radius: 2.8, icon: '⏱', action: 'goto:cafe' },
+    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 2.8, icon: '🕌', action: 'goto:mosque' }
   ],
   library: [
-    { id: 'starwish', label: 'StarWish Corner', pos: [-7, 0, -4], radius: 3.2, icon: '✦', action: 'panel:starwish' },
+    { id: 'starwish', label: 'StarWish Corner', pos: [-11.5, 0, -4], radius: 3.2, icon: '✦', action: 'panel:starwish' },
     { id: 'astrowalk', label: 'AstroWalk', pos: [7, 0, -4], radius: 3.4, icon: '🪐', action: 'panel:astrowalk' },
     { id: 'bookshelf', label: '📚 Pilih Buku di Rak', pos: [-11.5, 0, 3], radius: 3.2, icon: '📚', action: 'panel:bookshelf' },
+    { id: 'textbooks', label: '📚 Buku Pelajaran (Lantai 2)', pos: [-11.5, 0, -4], radius: 3.2, icon: '📚', action: 'panel:textbooks' },
     { id: 'story_portal', label: 'Masuk Dunia Cerita', pos: [0, 0, -8.6], radius: 3.6, icon: '📖', action: 'panel:stories' },
     { id: 'digital', label: 'Digital Learning Corner', pos: [-7.2, 0, 9.0], radius: 3.4, icon: '💡', action: 'panel:learn' },
     { id: 'librarian', label: 'Bicara dengan Kurator', pos: [-3, 0, 4], radius: 2.6, icon: '✧', action: 'dialog:librarian' },
@@ -611,11 +629,12 @@ function buildCity(nebulaTex) {
   addYoutubeScreen(g);
 
   /* beacon doors markers */
-  addDoorMarker(g, 'library', 0, -15.2);
-  addDoorMarker(g, 'cafe', -20, -4);
-  addDoorMarker(g, 'mall', 20, -4);
-  addDoorMarker(g, 'outdoor', 0, 20.5);
-  addDoorMarker(g, 'observatory', 19.2, 12.3);
+  addDoorMarker(g, 'library', 0, -16.5);
+  addDoorMarker(g, 'cafe', -29, 2.5);
+  addDoorMarker(g, 'mall', 29, 5.5);
+  addDoorMarker(g, 'outdoor', 0, 21.5);
+  addDoorMarker(g, 'observatory', 25, 9.5);
+  addDoorMarker(g, 'mosque', 27.0, 33);
 
   return g;
 }
@@ -993,6 +1012,11 @@ function buildLibrary(nebulaTex) {
     }
   });
 
+  /* tanda lantai 2: buku pelajaran */
+  sign(g, 'BUKU PELAJARAN', 'Lantai 2 — Kurikulum Merdeka & Cambridge', 8.6, 2.0, -9.6, 6.2, 2.0, -Math.PI / 2);
+  /* sign dipindah ke samping (kiri) agar tidak menutup jalan tangga */
+  sign(g, 'TANGGA KE LANTAI 2', 'Rak buku pelajaran', 7.2, 1.6, -12.6, 2.4, 0.0, Math.PI / 2);
+
   /* straight staircase (left): rises from the open floor to the balcony.
      Walkable height is handled by floorHeightAt() above. */
   const stairs = new THREE.Group(); g.add(stairs);
@@ -1062,7 +1086,8 @@ function buildLibrary(nebulaTex) {
   });
 
   /* Zone A: StarWish desk */
-  const sw = new THREE.Group(); sw.position.set(-7, 0, -4); g.add(sw);
+  /* dipindah ke kiri (di bawah balkon) agar tidak menutup jalan tangga */
+  const sw = new THREE.Group(); sw.position.set(-11.5, 0, -4); g.add(sw);
   box(sw, 3.4, 0.14, 1.8, P.marble, 0, 0.92, 0, { roughness: 0.25 });
   [[-1.5, -0.7], [1.5, -0.7], [-1.5, 0.7], [1.5, 0.7]].forEach(([x, z]) => box(sw, 0.12, 0.92, 0.12, P.gold, x, 0.46, z, { metalness: 0.75 }));
   box(sw, 1.1, 0.06, 0.8, 0xfdf8ea, -0.4, 1.03, 0);
