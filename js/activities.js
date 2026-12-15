@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=109';
-import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=109';
+import { ui } from './ui.js?v=110';
+import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=110';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
-} from './store.js?v=109';
+} from './store.js?v=110';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1480,10 +1480,20 @@ export function createActivities(ctx) {
     return st.auroraMission;
   }
   function auroraMissionDone() { return !!auroraMission().done; }
+  function syncMissionMarker() {
+    try {
+      const g = ctx.world?.locations?.aurora;
+      if (!g?.userData) return;
+      const m = auroraMission();
+      if (m.done) { g.userData.missionNext = null; return; }
+      const next = AURORA_MISSION_STEPS.find((x) => !m[x.id]);
+      g.userData.missionNext = next ? next.id : null;
+    } catch { /* abaikan */ }
+  }
   function auroraMissionStep(id) {
     const m = auroraMission();
     if (m.done || m[id]) return;
-    m[id] = true; commit();
+    m[id] = true; commit(); syncMissionMarker();
     const doneCount = AURORA_MISSION_STEPS.filter((x) => m[x.id]).length;
     const step = AURORA_MISSION_STEPS.find((x) => x.id === id);
     const next = AURORA_MISSION_STEPS.find((x) => !m[x.id]);
@@ -1497,12 +1507,12 @@ export function createActivities(ctx) {
     }
   }
   function openAuroraMission() {
-    const m = auroraMission();
+    const m = auroraMission(); syncMissionMarker();
     addAchievement('aurora_mission_start', 'Memulai Misi Jelajah Kota Aurora');
     const box = el('div', 'space-y-3');
     box.appendChild(el('p', 'text-sm leading-relaxed', m.done
       ? 'Misi Jelajah Kota Aurora sudah selesai. Kamu sudah menjelajahi semua lantai kota bertingkat ini.'
-      : 'Jelajahi Kota Aurora selangkah demi selangkah. Setiap langkah yang selesai akan tercatat di bawah.'));
+      : 'Jelajahi Kota Aurora selangkah demi selangkah. Penanda cahaya hijau melayang di tempat langkah berikutnya — ikuti tiang cahayanya dari jauh. Setiap langkah yang selesai akan tercatat di bawah.'));
     const list = el('div', 'space-y-2');
     AURORA_MISSION_STEPS.forEach((step, i) => {
       const done = m.done || m[step.id];

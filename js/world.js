@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=109';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=110';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -3176,6 +3176,37 @@ function buildAurora() {
   const acl = new THREE.PointLight(0xffe6b8, 26, 26, 1.8); acl.position.set(0, 6, 8); ac.add(acl);
   const acl2 = new THREE.PointLight(0x9ff0c8, 18, 20, 1.8); acl2.position.set(0, 13, 5); ac.add(acl2);
 
+  /* ===== PENANDA ARAH MISI JELAJAH =====
+     Tiang cahaya hijau + cincin emas melayang di langkah berikutnya.
+     Posisi diperbarui di update() dunia dari status misi pemain. */
+  const missionMarkers = {};
+  const markerSpots = {
+    lift2: [0, 0, 1.6], skycafe: [0, 5.2, 13.2], snowplay: [0, 5.2, 8.5],
+    lift3: [0, 10.4, -5.6], academy: [0, 10.4, -19.5]
+  };
+  Object.entries(markerSpots).forEach(([id, [mx, my, mz]]) => {
+    const mk = new THREE.Group();
+    mk.position.set(mx, my + 3.2, mz);
+    mk.userData.noMerge = true;
+    mk.userData.stepId = id;
+    mk.userData.baseY = my + 3.2;
+    mk.userData.phase = Math.random() * 6;
+    mk.visible = false;
+    g.add(mk);
+    const beam = mesh(mk, new THREE.CylinderGeometry(0.09, 0.16, 9, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x7fe0a8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 0, -2, 0);
+    beam.castShadow = false;
+    const arrow = mesh(mk, new THREE.ConeGeometry(0.55, 1.5, 14), M(0x9ff0c8, { emissive: 0x4fc98a, emissiveIntensity: 1.2, roughness: 0.4 }), 0, 0.75, 0);
+    arrow.rotation.x = Math.PI; arrow.castShadow = false;
+    const ring = mesh(mk, new THREE.TorusGeometry(1.15, 0.09, 10, 32), M(P.gold, { metalness: 0.8, emissive: 0xc9a24a, emissiveIntensity: 0.5 }), 0, -3.05, 0);
+    ring.rotation.x = Math.PI / 2; ring.castShadow = false;
+    sph(mk, 0.28, 0xd9ffe8, 0, 0, 0, 12, { emissive: 0x7fe0a8, emissiveIntensity: 2 });
+    halo(mk, 0x9ff0c8, 3.4, 0, 0, 0, 0.4);
+    missionMarkers[id] = mk;
+  });
+  g.userData.missionMarkers = missionMarkers;
+  g.userData.missionNext = null;
+
   /* tirai cahaya aurora di langit */
   const ribbons = [];
   const ribbonCols = [0x7fe0a8, 0x9ff0c8, 0xb79cff, 0x6fd3e8];
@@ -3328,6 +3359,17 @@ export function createWorld(scene) {
     /* aurora ribbons sway */
     const aur = locations.aurora;
     if (aur && aur.userData.ribbons) aur.userData.ribbons.forEach((r, i) => { r.rotation.z = Math.sin(t * 0.18 + i * 1.7) * 0.08; r.material.opacity = 0.28 + Math.sin(t * 0.3 + i) * 0.1; });
+    /* penanda arah misi: tampil hanya di langkah berikutnya, naik-turun pelan */
+    if (aur && aur.userData.missionMarkers) {
+      const nextId = aur.userData.missionNext;
+      Object.entries(aur.userData.missionMarkers).forEach(([id, mk]) => {
+        mk.visible = id === nextId;
+        if (mk.visible) {
+          mk.position.y = mk.userData.baseY + Math.sin(t * 1.6 + mk.userData.phase) * 0.35;
+          mk.rotation.y += dt * 0.8;
+        }
+      });
+    }
     /* city markers pulse via emissive shared materials - fine */
   }
 
