@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=64';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=65';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -17,12 +17,111 @@ export const LOC_META = {
   story_nusa: { name: 'Misteri Nusantara', spawn: [0, 0, 12], bounds: { minX: -22, maxX: 22, minZ: -22, maxZ: 16 } }
 };
 
+export const STAIR = { x0: -9.55, x1: -6.25, zBot: 3.2, zTop: -11, topY: 5.38 };
+export function stairHeightAt(z) {
+  const t = Math.max(0, Math.min(1, (3.0 - z) / 13.6));
+  return t * STAIR.topY;
+}
+/* ground height under the player: library stairs + balcony, 0 elsewhere */
+export function floorHeightAt(loc, x, z, curY = 0) {
+  if (loc !== 'library') return 0;
+  const inStair = x >= STAIR.x0 && x <= STAIR.x1 && z <= STAIR.zBot && z >= STAIR.zTop;
+  const inBalc = x >= -13.65 && x <= -9.5 && z >= -11 && z <= 9;
+  /* balcony floor is walkable only in the strip near the rail and at the
+     top landing; the rear strip next to the stairs is open below. */
+  const balcStrip = x >= -12.1 && x <= -9.15 && z >= -11 && z <= 9;
+  const balcRear = x >= -13.65 && x <= -9.5 && z >= -11 && z <= -6;
+  const balcFront = x >= -13.65 && x <= -9.5 && z >= 6 && z <= 9;
+  if ((balcStrip || balcRear || balcFront) && curY > 2.5) return STAIR.topY;
+  if (inStair) {
+    const sy = stairHeightAt(z);
+    if (curY > 2.5 || sy - curY <= 0.6) return sy;
+  }
+  return 0;
+}
+
+const B = (x0, x1, z0, z1, y1 = 99, y0 = 0) => ({ x0, x1, z0, z1, y0, y1 });
+const C = (x, z, r, y1 = 99) => ({ x, z, r, y0: 0, y1 });
+const shelfBoxes = [];
+[-1, 1].forEach((side) => {
+  for (let bay = 0; bay < 4; bay++) {
+    const z = -8.4 + bay * 4.6;
+    shelfBoxes.push(side < 0 ? B(-15.2, -13.25, z - 2.3, z + 2.3, 8.4) : B(13.25, 15.2, z - 2.3, z + 2.3, 8.4));
+  }
+});
+
+/* solid shapes per location: boxes {x0,x1,z0,z1,y0,y1} and circles {x,z,r,y0,y1} */
+export const COLLIDERS = {
+  city: [
+    C(0, 0, 4.35, 2.2),
+    B(-18.3, 18.3, -41, -21.3),
+    B(-37.4, -20.6, -12.9, 0.7),
+    B(18.5, 39.5, -15.4, 2.7),
+    B(-31.4, -18.6, 13.1, 22.9),
+    C(25, 18, 5.95),
+    B(19.1, 30.9, -30.4, -19.5),
+    B(-30.2, -27.0, -27.2, -24.9, 1.5),
+    B(-26.6, -23.4, -27.2, -24.9, 1.5),
+    B(-23.0, -19.8, -27.2, -24.9, 1.5),
+    B(-30.8, -28.0, -22.2, -21.0, 1.8),
+    B(-22.0, -19.2, -22.2, -21.0, 1.8),
+    B(-39.3, -36.1, 28.6, 29.8, 1.1),
+    C(-39, 24, 0.45), C(-31, 24, 0.45), C(-39, 30, 0.45), C(-31, 30, 0.45),
+    B(-3.6, 3.6, 24.1, 24.8, 3.2),
+    C(6, 29, 0.55), C(3, 34.2, 0.55), C(-3, 34.2, 0.55), C(-6, 29, 0.55), C(-3, 23.8, 0.55), C(3, 23.8, 0.55),
+    C(8.7, 32.7, 1.8, 1.2), C(-3.7, 37.8, 1.8, 1.2), C(-8.7, 25.3, 1.8, 1.2), C(3.7, 20.2, 1.8, 1.2),
+    C(-6.5, 7, 1.15, 1.6), C(6.5, 7, 1.15, 1.6), C(-6.5, 15, 1.15, 1.6), C(6.5, 15, 1.15, 1.6),
+    B(-6.2, -5.0, 8.8, 12.2, 1.2), B(5.0, 6.2, 8.8, 12.2, 1.2)
+  ],
+  library: [
+    ...shelfBoxes,
+    B(-15, -4, 12.6, 13.4, 9), B(4, 15, 12.6, 13.4, 9),
+    B(-11.25, -10.75, -6, 6, 7.0, 5.0),
+    C(-4.6, 2.8, 1.5, 1.15), C(6, 2.5, 1.5, 1.15), C(-6, -7, 1.5, 1.15), C(6, -7, 1.5, 1.15),
+    B(-8.35, -5.65, 4.75, 6.05, 1.2), B(-3.55, -0.85, 4.75, 6.05, 1.2),
+    B(2.25, 4.95, 4.45, 5.75, 1.2), B(7.05, 9.75, 4.45, 5.75, 1.2),
+    B(-8.9, -5.1, -5.1, -2.9, 1.15),
+    C(7, -4, 1.95, 1.4), C(5.1, -3.3, 1.15, 2.6),
+    C(0, -9.6, 3.55, 1.1),
+    B(-13.1, -3.7, 6.6, 7.4, 3.8),
+    B(-11.3, -5.5, 9.3, 11.1, 1.3),
+    C(-12.5, 11, 1.1, 2.2), C(12.5, 11, 1.1, 2.2), C(-12.8, -10.8, 1.1, 2.2), C(12.8, -10.8, 1.1, 2.2)
+  ],
+  cafe: [
+    B(-9.4, 9.4, -8.4, -7.7), B(-9.4, -8.7, -8, 8), B(8.7, 9.4, -8, 8),
+    B(-9.4, -4.8, 7.7, 8.4), B(4.8, 9.4, 7.7, 8.4),
+    B(-6.3, 6.3, -6.6, -4.6, 1.3),
+    C(-5, 2, 1.1, 1.1), C(5, 2, 1.1, 1.1), C(-3, 5.5, 1.1, 1.1), C(3, 5.5, 1.1, 1.1),
+    C(-7.5, 6.5, 0.8, 1.8), C(7.5, 6.5, 0.8, 1.8), C(-7.8, -1, 0.8, 1.8)
+  ],
+  mall: [
+    B(-12.4, 12.4, -10.4, -9.7), B(-12.4, -11.7, -10, 10), B(11.7, 12.4, -10, 10),
+    B(-12.4, -5.8, 9.7, 10.4), B(5.8, 12.4, 9.7, 10.4),
+    B(-12.4, -5.6, -9.9, -9.3, 4.8), B(5.6, 12.4, -9.9, -9.3, 4.8),
+    B(-8.15, -5.85, -7.0, -6.0, 1.8), B(5.85, 8.15, -7.0, -6.0, 1.8),
+    B(-8.15, -5.85, -3.9, -2.9, 1.8), B(5.85, 8.15, -3.9, -2.9, 1.8),
+    C(-4.5, -6.5, 0.9, 2.4), C(4.5, -6.5, 0.9, 2.4),
+    C(0, -7.3, 3.4, 1.0),
+    C(-10.5, 7, 0.9, 1.8), C(10.5, 7, 0.9, 1.8)
+  ],
+  outdoor: [
+    B(-4.8, 4.8, -5.3, -4.7, 4.6),
+    C(0, 0, 2.1, 1.1),
+    C(4.5, 0.9, 1.5, 1.1), C(1.8, 4.2, 1.5, 1.1), C(-2.7, 3.3, 1.5, 1.1),
+    C(-4.5, -0.9, 1.5, 1.1), C(-1.8, -4.2, 1.5, 1.1), C(2.7, -3.3, 1.5, 1.1)
+  ],
+  moon: [C(0, -3, 0.5, 4.4), C(11, -11, 3.35)],
+  story_hist: [B(-9.4, 1.4, -10.4, -1.6), B(2.2, 3.8, 1.2, 2.8)],
+  story_atom: [B(3.6, 5.4, 0.6, 2.4, 1.5), C(3.6, 0, 1.15, 1.2)],
+  story_nusa: [B(-9.9, -2.1, -5.9, -0.1, 3), C(-11, 7, 2.5, 2.2), C(-12, -8, 9.3, 6)]
+};
+
 export const SPOTS = {
   city: [
-    { id: 'enter_library', label: 'Masuk Perpustakaan', pos: [0, 0, -15.5], radius: 3.4, icon: '📚', action: 'goto:library' },
+    { id: 'enter_library', label: 'Masuk Perpustakaan', pos: [0, 0, -15.5], radius: 6.2, icon: '📚', action: 'goto:library' },
     { id: 'enter_cafe', label: 'Masuk Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '☕', action: 'goto:cafe' },
     { id: 'enter_mall', label: 'Masuk Mini Mall', pos: [20, 0, -4], radius: 3.2, icon: '🛍', action: 'goto:mall' },
-    { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 20], radius: 3.4, icon: '🌿', action: 'goto:outdoor' },
+    { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 20], radius: 5.5, icon: '🌿', action: 'goto:outdoor' },
     { id: 'city_video', label: '▶ Tonton Video di Layar Kota', pos: [0, 0, 0], radius: 5, icon: '▶', action: 'panel:youtube' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
     { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '⏱', action: 'goto:cafe' }
@@ -45,7 +144,7 @@ export const SPOTS = {
   mall: [
     { id: 'shopkeeper', label: 'Bicara dengan Penjaga Toko', pos: [5, 0, -3.5], radius: 2.8, icon: '✧', action: 'dialog:shopkeeper' },
     { id: 'shop', label: 'Buka Toko Fashion', pos: [6.5, 0, -2], radius: 3, icon: '🛍', action: 'panel:shop' },
-    { id: 'studio', label: 'Character Studio', pos: [0, 0, -6.4], radius: 3, icon: '◍', action: 'panel:studio' },
+    { id: 'studio', label: 'Character Studio', pos: [0, 0, -6.4], radius: 3.4, icon: '◍', action: 'panel:studio' },
     { id: 'mall_work', label: 'Bekerja Shift (30 Detik)', pos: [5, 0, -3.5], radius: 3, icon: '⏱', action: 'minigame:fashion' },
     { id: 'exit_mall', label: 'Keluar ke Kota', pos: [0, 0, 9], radius: 2.4, icon: '↩', action: 'goto:city' }
   ],
@@ -690,29 +789,47 @@ function buildLibrary(nebulaTex) {
     }
   });
 
-  /* balcony */
+  /* balcony (left one is reached by the straight staircase; opening at its back end) */
   [-1, 1].forEach((side) => {
     box(g, 4.2, 0.35, 20, P.marble, side * 11.6, 5.2, -1, { roughness: 0.25, metalness: 0.2 });
-    for (let i = 0; i < 20; i++) goldTrim(g, 0.06, 1.1, 0.06, side * 9.5, 5.9, -10.5 + i);
-    goldTrim(g, 0.14, 0.14, 20, side * 9.5, 6.45, -1);
+    for (let i = 0; i < 20; i++) {
+      const rz = -10.5 + i;
+      if (side < 0 && rz < -8.6) continue; /* the staircase arrives here */
+      goldTrim(g, 0.06, 1.1, 0.06, side * 9.5, 5.9, rz);
+    }
+    if (side < 0) {
+      goldTrim(g, 0.14, 0.14, 12, side * 9.5, 6.45, -2.6);
+      goldTrim(g, 0.14, 0.14, 5.6, side * 9.5, 6.45, 6.2);
+    } else {
+      goldTrim(g, 0.14, 0.14, 20, side * 9.5, 6.45, -1);
+    }
   });
 
-  /* curved staircase (left) */
-  const stairs = new THREE.Group(); stairs.position.set(-9.5, 0, 7); g.add(stairs);
-  let ang = -0.4;
-  for (let i = 0; i < 18; i++) {
-    const r = 6.4;
-    const x = Math.sin(ang) * r, z = -Math.cos(ang) * r + 4;
-    const step = box(stairs, 2.6, 0.3, 1.5, i % 2 ? P.marble : P.cream, x, 0.15 + i * 0.29, z, { roughness: 0.3 });
-    step.rotation.y = -ang;
-    ang += 0.12;
+  /* straight staircase (left): rises from the open floor to the balcony.
+     Walkable height is handled by floorHeightAt() above. */
+  const stairs = new THREE.Group(); g.add(stairs);
+  const STAIR_STEPS = 14, STAIR_TOP = 5.38;
+  for (let i = 0; i < STAIR_STEPS; i++) {
+    const topY = (STAIR_TOP * (i + 1)) / STAIR_STEPS;
+    const zc = 2.55 - i * 1.0;
+    box(stairs, 3.2, topY, 1.15, i % 2 ? P.marble : P.cream, -7.9, topY / 2, zc, { roughness: 0.3 });
+    goldTrim(stairs, 3.2, 0.07, 0.18, -7.9, topY - 0.02, zc + 0.5);
   }
-  /* stair rail */
-  for (let i = 0; i < 10; i++) {
-    const t = i / 9;
-    const x = Math.sin(-0.4 + t * 2.0) * 6.4, z = -Math.cos(-0.4 + t * 2.0) * 6.4 + 4;
-    const p = cyl(stairs, 0.04, 0.04, 1.2, P.gold, x + 1.15, 0.75 + t * 5.1, z, 6, { metalness: 0.8 });
-  }
+  /* sloped handrails + posts on both sides */
+  const slopeAng = Math.atan2(STAIR_TOP, 13.6);
+  [-9.42, -6.38].forEach((hx) => {
+    const rail = box(stairs, 0.12, 0.12, 14.6, P.gold, hx, STAIR_TOP / 2 + 1.02, -3.8, { metalness: 0.8, roughness: 0.25 });
+    rail.rotation.x = slopeAng;
+    for (let i = 1; i < STAIR_STEPS; i += 2) {
+      const topY = (STAIR_TOP * (i + 1)) / STAIR_STEPS;
+      cyl(stairs, 0.045, 0.045, 1.0, P.gold, hx, topY + 0.5, 2.55 - i * 1.0, 6, { metalness: 0.8 });
+    }
+  });
+  /* newel posts with glowing finials at stair foot and top */
+  [[2.9, 0.35], [-10.7, STAIR_TOP + 0.1]].forEach(([nz, ny]) => {
+    cyl(stairs, 0.11, 0.14, 1.25, P.gold, -6.38, ny + 0.55, nz, 8, { metalness: 0.8 });
+    sph(stairs, 0.17, 0xffe9b8, -6.38, ny + 1.28, nz, 10, { emissive: 0xffd98a, emissiveIntensity: 1.2 });
+  });
 
   /* chandelier */
   const ch = new THREE.Group(); ch.position.set(0, 11.2, -1); ch.userData.noMerge = true; g.add(ch);
@@ -731,7 +848,7 @@ function buildLibrary(nebulaTex) {
   g.userData.chandelier = { ch, crystals };
 
   /* reading tables + sofas */
-  const tableSpots = [[-6, 2.5], [6, 2.5], [-6, -7], [6, -7]];
+  const tableSpots = [[-4.6, 2.8], [6, 2.5], [-6, -7], [6, -7]];
   tableSpots.forEach(([x, z], idx) => {
     const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t);
     cyl(t, 1.15, 1.15, 0.12, P.marble, 0, 0.78, 0, 24, { roughness: 0.2, metalness: 0.2 });

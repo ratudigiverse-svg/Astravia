@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=64';
-import { STORIES } from './activities.js?v=64';
+import { ui } from './ui.js?v=65';
+import { STORIES } from './activities.js?v=65';
 
 /* ============================================================
    ASTRAVIA library flipbook reader
@@ -31,7 +31,7 @@ const BOOK_STYLE = {
   story_nusa: { color: '#6fae94', dark: '#47755f', accent: '#ffe9b8' }
 };
 const SEATS = [
-  { x: -6, z: 4.4 },
+  { x: -4.6, z: 4.7 },
   { x: 6, z: 4.4 }
 ];
 const AUTO_MS = 4200;

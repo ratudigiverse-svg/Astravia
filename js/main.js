@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=64';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=64';
-import { Player } from './player.js?v=64';
-import { ui } from './ui.js?v=64';
-import { CharacterStudio } from './characterUI.js?v=64';
-import { createActivities, CAFE_MENU } from './activities.js?v=64';
-import { createLibrary } from './library.js?v=64';
-import * as store from './store.js?v=64';
-import { net } from './multiplayer.js?v=64';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=64';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=65';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=65';
+import { Player } from './player.js?v=65';
+import { ui } from './ui.js?v=65';
+import { CharacterStudio } from './characterUI.js?v=65';
+import { createActivities, CAFE_MENU } from './activities.js?v=65';
+import { createLibrary } from './library.js?v=65';
+import * as store from './store.js?v=65';
+import { net } from './multiplayer.js?v=65';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=65';
 
 /* ============================================================
    ASTRAVIA — main
@@ -200,6 +200,7 @@ function buildPlayer(cfg) {
     scene.add(playerShadow);
     const meta = LOC_META[currentLoc] || LOC_META.city;
     player.setBounds(meta.bounds, currentLoc === 'moon');
+    player.setSolids(COLLIDERS[currentLoc] || [], currentLoc);
     player.teleport(meta.spawn);
     controls.target.set(meta.spawn[0], 1.2, meta.spawn[2]);
     camera.position.set(meta.spawn[0], 3.4, meta.spawn[2] + 7);
@@ -235,8 +236,8 @@ const BOT_DEFS = [
   { name: 'Lyra', loc: 'city', role: 'Penjelajah', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[-8, 0, 6], [8, 0, 6], [8, 0, -8], [-8, 0, -8]], speed: 1.25 },
   { name: 'Orion', loc: 'city', role: 'Astral Stellaris', cfg: botConfigHybrid('stellaris'), waypoints: [[-14, 0, 2], [-14, 0, -12], [14, 0, -12], [14, 0, 2]], speed: 1.05 },
   { name: 'Mira', loc: 'city', role: 'Pemandu Kota', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[5, 0, 4], [10, 0, 10], [0, 0, 12], [-6, 0, 8]], speed: 0.9 },
-  { name: 'Elara', loc: 'library', role: 'Pembaca', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[-9, 0, 6], [-3, 0, 3], [3, 0, -1], [-3, 0, 3]], speed: 0.7 },
-  { name: 'Tavi', loc: 'library', role: 'Hybrid Nebulyn', cfg: botConfigHybrid('nebulyn'), waypoints: [[9, 0, 0], [9, 0, 8], [2, 0, 8], [9, 0, 8]], speed: 0.8 },
+  { name: 'Elara', loc: 'library', role: 'Pembaca', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[-7.5, 0, 7.5], [-3, 0, 3], [3, 0, -1], [-3, 0, 3]], speed: 0.7 },
+  { name: 'Tavi', loc: 'library', role: 'Hybrid Nebulyn', cfg: botConfigHybrid('nebulyn'), waypoints: [[9, 0, -1], [9, 0, 3.2], [2.5, 0, 8], [9, 0, 8]], speed: 0.8 },
   { name: 'Barista Ara', loc: 'cafe', role: 'Barista', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[0, 0, -4.4], [2.6, 0, -4.4], [0, 0, -4.4], [-2.6, 0, -4.4]], speed: 0.55 },
   { name: 'Penjaga Nao', loc: 'mall', role: 'Shopkeeper', cfg: botConfigHybrid('lunara'), waypoints: [[4, 0, -4.6], [7, 0, -1.5], [4, 0, -4.6]], speed: 0.6 },
   { name: 'Nova', loc: 'outdoor', role: 'Fasilitator', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-3, 0, 2], [3, 0, 3], [2, 0, -2], [-3, 0, 2]], speed: 0.7 },
@@ -356,6 +357,7 @@ function goto(name, spawnOverride = null) {
       player.stop();
     }
     player.setBounds(meta.bounds, name === 'moon');
+    player.setSolids(COLLIDERS[name] || [], name);
     player.teleport(spawn);
     resetCamera(spawn);
     ui.setLocation(locationName);
@@ -1561,6 +1563,7 @@ function authFinishAfterSignIn() {
     Object.entries(world.locations).forEach(([k, g]) => { g.visible = k === currentLoc; });
     const meta = LOC_META[currentLoc];
     player.setBounds(meta.bounds, currentLoc === 'moon');
+    player.setSolids(COLLIDERS[currentLoc] || [], currentLoc);
     player.teleport(meta.spawn);
     resetCamera(meta.spawn);
     ui.setLocation(meta.name);
@@ -1692,6 +1695,7 @@ async function boot() {
     Object.entries(world.locations).forEach(([k, g]) => { g.visible = k === currentLoc; });
     const meta = LOC_META[currentLoc];
     player.setBounds(meta.bounds, currentLoc === 'moon');
+    player.setSolids(COLLIDERS[currentLoc] || [], currentLoc);
     player.teleport(meta.spawn);
     resetCamera(meta.spawn);
     ui.setLocation(meta.name);
@@ -1733,6 +1737,7 @@ function finishCharacter(cfg, m) {
   ui.fade(false);
   const meta = LOC_META[currentLoc] || LOC_META.city;
   player.setBounds(meta.bounds, currentLoc === 'moon');
+  player.setSolids(COLLIDERS[currentLoc] || [], currentLoc);
   resetCamera([player.pos.x, 0, player.pos.z]);
   ui.setLocation(meta.name);
   if (m === 'create') {

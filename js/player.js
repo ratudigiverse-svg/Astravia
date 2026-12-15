@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { floorHeightAt, stairHeightAt, STAIR } from './world.js?v=65';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -12,6 +13,9 @@ export class Player {
     this.speed = 0;
     this.facing = Math.PI;
     this.bounds = { minX: -40, maxX: 40, minZ: -40, maxZ: 40 };
+    this.solids = [];
+    this._walkStuck = 0;
+    this.locName = null;
     this.lowGravity = false;
     this.height = 0;
     this.override = null;
@@ -47,6 +51,57 @@ export class Player {
     this.lowGravity = lowGravity;
     this.vel.set(0, 0, 0);
     this.grounded = true;
+  }
+
+  setSolids(solids, locName) {
+    this.solids = solids || [];
+    this.locName = locName || null;
+  }
+
+  _floorAt(x, z) { return floorHeightAt(this.locName, x, z, this.pos.y); }
+
+  /* push the player out of every solid shape (and off the stair sides) */
+  _resolveCollisions() {
+    const PR = 0.35;
+    const p = this.pos;
+    for (const s of this.solids) {
+      if (p.y >= s.y1 || p.y + 1.7 <= s.y0) continue;
+      if (s.r !== undefined) {
+        const dx = p.x - s.x, dz = p.z - s.z;
+        const minD = s.r + PR;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD * minD && d2 > 0.0001) {
+          const d = Math.sqrt(d2);
+          p.x = s.x + (dx / d) * minD;
+          p.z = s.z + (dz / d) * minD;
+        } else if (d2 <= 0.0001) {
+          p.z = s.z + minD;
+        }
+      } else {
+        const x0 = s.x0 - PR, x1 = s.x1 + PR, z0 = s.z0 - PR, z1 = s.z1 + PR;
+        if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) {
+          const dl = p.x - x0, dr = x1 - p.x, dn = p.z - z0, df = z1 - p.z;
+          const m = Math.min(dl, dr, dn, df);
+          if (m === dl) p.x = x0; else if (m === dr) p.x = x1; else if (m === dn) p.z = z0; else p.z = z1;
+        }
+      }
+    }
+    /* stair side wall: never enter the staircase halfway up from the side.
+       Push back along the incoming move axis only when the step is too high. */
+    const pushOut = (m, dl, dr, dn, df, x0, x1, z0, z1) => {
+      if (m === dl) p.x = x0; else if (m === dr) p.x = x1; else if (m === dn) p.z = z0; else p.z = z1;
+    };
+    if (this.locName === 'library') {
+      const sy = stairHeightAt(p.z);
+      const x0 = STAIR.x0 - PR, x1 = STAIR.x1 + PR, z0 = STAIR.zTop - PR, z1 = STAIR.zBot + PR;
+      if (sy - p.y > 0.6 && p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) {
+        const dl = p.x - x0, dr = x1 - p.x, dn = p.z - z0, df = z1 - p.z;
+        const m = Math.min(dl, dr, dn, df);
+        if ((m === dl && this.vel.x > 0) || (m === dr && this.vel.x < 0) || (m === dn && this.vel.z > 0) || (m === df && this.vel.z < 0)) {
+          pushOut(m, dl, dr, dn, df, x0, x1, z0, z1);
+        }
+      }
+    }
   }
 
   teleport(spawn, facing = Math.PI) {
@@ -90,14 +145,29 @@ export class Player {
       this.speed = 0;
       cb && cb();
     };
-    if (dist < 0.12) { done(); return; }
+    if (dist < 0.12) { try { done(); } catch {} return; }
     const sp = 3.1;
-    this.pos.x += (dx / dist) * Math.min(sp * dt, dist);
-    this.pos.z += (dz / dist) * Math.min(sp * dt, dist);
+    const step = Math.min(sp * dt, dist);
+    this.pos.x += (dx / dist) * step;
+    this._resolveCollisions();
+    this.pos.z += (dz / dist) * step;
     const b = this.bounds;
     this.pos.x = Math.max(b.minX, Math.min(b.maxX, this.pos.x));
     this.pos.z = Math.max(b.minZ, Math.min(b.maxZ, this.pos.z));
-    this.pos.y = 0;
+    const beforeX = this.pos.x, beforeZ = this.pos.z;
+    this._resolveCollisions();
+    this.pos.y = this._floorAt(this.pos.x, this.pos.z);
+    this._walkStuck = this._walkStuck || 0;
+    if (Math.abs(this.pos.x - beforeX) + Math.abs(this.pos.z - beforeZ) < 0.002) {
+      this._walkStuck += dt;
+    } else {
+      this._walkStuck = 0;
+    }
+    if (this._walkStuck > 0.8) {
+      this._walkStuck = 0;
+      try { done(); } catch {}
+      return;
+    }
     this.vel.set(0, 0, 0);
     this.speed = sp;
     this.grounded = true;
@@ -164,15 +234,41 @@ export class Player {
     const gravity = this.lowGravity ? -3.4 : -16;
     this.vel.y += gravity * dt;
 
-    this.pos.x += this.vel.x * dt;
-    this.pos.z += this.vel.z * dt;
-    this.pos.y += this.vel.y * dt;
-
-    if (this.pos.y <= 0) { this.pos.y = 0; this.vel.y = 0; this.grounded = true; }
-
+    /* substeps: fast/low-fps frames cannot tunnel through thin walls */
+    const steps = Math.max(1, Math.min(4, Math.ceil((Math.hypot(this.vel.x, this.vel.z) * dt) / 0.2)));
+    const sdt = dt / steps;
+    for (let si = 0; si < steps; si++) {
+      const px0 = this.pos.x, pz0 = this.pos.z;
+      this.pos.x += this.vel.x * sdt;
+      this._resolveCollisions();
+      this.pos.z += this.vel.z * sdt;
+      this._resolveCollisions();
+      void px0; void pz0;
+      const b0 = this.bounds;
+      this.pos.x = Math.max(b0.minX, Math.min(b0.maxX, this.pos.x));
+      this.pos.z = Math.max(b0.minZ, Math.min(b0.maxZ, this.pos.z));
+    }
+    /* never slide sideways inside a wall: cancel velocity into blocked axes */
     const b = this.bounds;
     this.pos.x = Math.max(b.minX, Math.min(b.maxX, this.pos.x));
     this.pos.z = Math.max(b.minZ, Math.min(b.maxZ, this.pos.z));
+    this._resolveCollisions();
+
+    const prevY = this.pos.y;
+    this.pos.y += this.vel.y * dt;
+    const fh = this._floorAt(this.pos.x, this.pos.z);
+    if (this.grounded) {
+      if (fh >= this.pos.y - 0.55 && fh - this.pos.y <= 0.65) {
+        this.pos.y = fh; this.vel.y = 0;
+      } else if (fh < this.pos.y - 0.55) {
+        this.grounded = false; /* walked off an edge */
+      } else {
+        this.pos.y = prevY; this.vel.y = Math.max(0, this.vel.y); /* step too high: stay */
+      }
+    }
+    if (!this.grounded && this.vel.y <= 0 && prevY >= fh - 0.001 && this.pos.y <= fh) {
+      this.pos.y = fh; this.vel.y = 0; this.grounded = true;
+    }
 
     this.speed = Math.hypot(this.vel.x, this.vel.z);
     if (this.speed > 0.35) {
