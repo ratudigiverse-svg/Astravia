@@ -34,9 +34,15 @@ export function createVR(opts) {
   rig.name = 'xrRig';
   scene.add(rig);
 
+  /* XR stays enabled so a tap on the VR button can open the session
+     immediately, without an extra setup step inside the gesture */
+  renderer.xr.enabled = true;
+  try { renderer.xr.setReferenceSpaceType('local-floor'); } catch { /* older three */ }
+
   const api = {
     active: false,
     supported: false,
+    lastError: '',
     device: vrDeviceLabel(),
     move: { x: 0, z: 0 },
     running: false
@@ -75,7 +81,68 @@ export function createVR(opts) {
     c.closePath();
   }
 
-  function drawPanel(prompt, stamina, dirty) {
+  function wrapLines(text, maxWidth, maxLines) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = '';
+    for (let i = 0; i < words.length; i++) {
+      const test = cur ? cur + ' ' + words[i] : words[i];
+      if (!cur || ctx.measureText(test).width <= maxWidth) { cur = test; continue; }
+      lines.push(cur);
+      cur = words[i];
+      if (lines.length >= maxLines) {
+        lines[lines.length - 1] += ' …';
+        cur = '';
+        break;
+      }
+    }
+    if (cur) {
+      if (lines.length < maxLines) lines.push(cur);
+      else lines[lines.length - 1] += ' …';
+    }
+    return lines;
+  }
+
+  const isShown = (el) => !!el && !el.classList.contains('hidden') && el.style.display !== 'none';
+  const cleanText = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+  /* read an open 2D dialog/modal so it can be shown inside the headset */
+  function readOpenUI() {
+    const dialog = document.getElementById('dialog');
+    const modal = document.getElementById('modal');
+    if (isShown(dialog)) {
+      return {
+        kind: 'dialog',
+        title: cleanText(dialog.querySelector('#dlgWho')?.textContent) || 'Percakapan',
+        body: cleanText(dialog.querySelector('#dlgBody')?.textContent),
+        actions: [...dialog.querySelectorAll('#dlgActions button')].map((b) => cleanText(b.textContent)).filter(Boolean)
+      };
+    }
+    if (isShown(modal)) {
+      return {
+        kind: 'panel',
+        title: cleanText(modal.querySelector('#modalTitle')?.textContent) || 'Panel',
+        body: cleanText(modal.querySelector('#modalBody')?.textContent),
+        actions: [...modal.querySelectorAll('#modalBody .btn-gold')].map((b) => cleanText(b.textContent)).filter(Boolean).slice(0, 1)
+      };
+    }
+    return null;
+  }
+
+  /* Trigger on an open dialog/panel picks its main action */
+  function confirmVR() {
+    const dialog = document.getElementById('dialog');
+    const modal = document.getElementById('modal');
+    if (isShown(dialog)) {
+      const btn = dialog.querySelector('#dlgActions .btn-gold') || dialog.querySelector('#dlgActions button') || document.getElementById('dlgClose');
+      btn?.click();
+    } else if (isShown(modal)) {
+      const btn = modal.querySelector('#modalBody .btn-gold') || document.getElementById('modalClose');
+      btn?.click();
+    }
+  }
+
+  function drawPanel(prompt, stamina, dirty, overlay) {
     if (!ctx) return;
     const W = pc.width, H = pc.height;
     ctx.clearRect(0, 0, W, H);
@@ -100,6 +167,24 @@ export function createVR(opts) {
     ctx.fillStyle = '#f7f1e4';
     ctx.font = '700 52px system-ui, sans-serif';
     ctx.fillText(String(loc.name || 'Astravia').slice(0, 26), 44, 92);
+
+    /* an open conversation or panel is drawn inside the VR panel, so the
+       player can read and continue without leaving the headset */
+    if (overlay) {
+      ctx.fillStyle = '#e8c46a';
+      ctx.font = '700 36px system-ui, sans-serif';
+      ctx.fillText(String(overlay.title).slice(0, 40), 44, 158);
+      ctx.fillStyle = '#f7f1e4';
+      ctx.font = '500 27px system-ui, sans-serif';
+      const lines = wrapLines(overlay.body, W - 88, 6);
+      lines.forEach((ln, i) => ctx.fillText(ln, 44, 210 + i * 36));
+      ctx.fillStyle = '#9fe0ff';
+      ctx.font = '600 26px system-ui, sans-serif';
+      const main = overlay.actions && overlay.actions[0] ? ('Trigger: ' + overlay.actions[0]) : 'Trigger: lanjut';
+      ctx.fillText((main + '  ·  B/Y: tutup').slice(0, 52), 44, 456);
+      panelTex.needsUpdate = true;
+      return;
+    }
 
     ctx.font = '600 30px system-ui, sans-serif';
     if (dirty) {
@@ -158,7 +243,8 @@ export function createVR(opts) {
     tip.position.set(0, 0, -1.15);
     c.add(tip);
     c.visible = false;
-    scene.add(c);
+    /* child of the rig: the rays follow the player's virtual position */
+    rig.add(c);
     c.addEventListener('connected', () => { c.visible = true; });
     c.addEventListener('disconnected', () => { c.visible = false; });
     rays.push(c);
@@ -185,14 +271,23 @@ export function createVR(opts) {
     if (getMode && getMode() !== 'game') { onToast?.('Masuk ke dunia dulu sebelum mengaktifkan VR.'); return false; }
     const player = getPlayer && getPlayer();
     if (!player) { onToast?.('Karakter belum siap.'); return false; }
-    const ok = await refreshSupport();
-    if (!ok) { onToast?.('Browser ini tidak mendukung WebXR. Buka di Meta Quest Browser.'); return false; }
+    api.lastError = '';
+    const xr = navigator.xr;
+    if (!xr || !xr.requestSession) {
+      api.supported = false;
+      api.lastError = 'WebXR tidak tersedia di browser ini.';
+      onToast?.('Browser ini tidak mendukung WebXR. Buka di Meta Quest Browser.');
+      return false;
+    }
     starting = true;
     try {
-      const s = await navigator.xr.requestSession('immersive-vr', {
+      /* request the session first, inside the tap gesture: awaiting a support
+         check or a timer before this can lose the gesture on Quest Browser */
+      const s = await xr.requestSession('immersive-vr', {
         optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']
       });
       session = s;
+      api.supported = true;
       renderer.xr.enabled = true;
       renderer.xr.setReferenceSpaceType('local-floor');
       try { renderer.xr.setFoveation?.(1); } catch { /* not supported */ }
@@ -225,8 +320,11 @@ export function createVR(opts) {
       return true;
     } catch (err) {
       console.warn('VR start failed', err);
+      api.lastError = String((err && (err.message || err.name)) || 'Tidak diketahui');
       session = null;
       starting = false;
+      onToast?.('Gagal masuk mode VR: ' + api.lastError);
+      refreshSupport();
       try { if (renderer.xr.isPresenting) await renderer.xr.getSession()?.end(); } catch { /* ignore */ }
       return false;
     } finally {
@@ -268,6 +366,7 @@ export function createVR(opts) {
 
   /* ---------- per-frame update (only while presenting) ---------- */
   const tmpDir = new THREE.Vector3();
+  const panelFwd = new THREE.Vector3();
 
   function pollSource(src, index, now) {
     const gp = src.gamepad;
@@ -309,11 +408,11 @@ export function createVR(opts) {
       }
     }
 
-    /* trigger: interact (also closes 2D dialogs if needed) */
+    /* trigger: interact; on an open dialog/panel it picks the main action */
     if (pressed('trigger')) {
       haptic(src, 0.4, 40);
       if (isDirtyUI && isDirtyUI()) {
-        /* leave closing to B/Y so a stray trigger never cancels a read */
+        confirmVR();
       } else {
         onInteract?.();
       }
@@ -384,16 +483,29 @@ export function createVR(opts) {
     const ml = Math.hypot(api.move.x, api.move.z);
     if (ml > 1) { api.move.x /= ml; api.move.z /= ml; }
 
+    /* keep the floating HUD in front of the headset, slightly below eye line */
+    panelFwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    panelFwd.y = 0;
+    if (panelFwd.lengthSq() < 0.0001) panelFwd.set(0, 0, -1);
+    panelFwd.normalize();
+    panel.position.set(
+      camera.position.x + panelFwd.x * 1.9,
+      camera.position.y - 0.55,
+      camera.position.z + panelFwd.z * 1.9
+    );
+    panel.rotation.set(0, Math.atan2(-panelFwd.x, -panelFwd.z), 0);
+
     /* panel refresh (4 times per second, or immediately when text changes) */
     panelTimer -= dt;
     const spot = getNearestSpot && getNearestSpot();
     const prompt = spot ? (spot.label || 'Aksi') : '';
     const dirty = !!(isDirtyUI && isDirtyUI());
-    const key = prompt + '|' + dirty + '|' + api.running + '|' + ((getLocation && getLocation())?.name || '');
+    const overlay = dirty ? readOpenUI() : null;
+    const key = prompt + '|' + dirty + '|' + api.running + '|' + ((getLocation && getLocation())?.name || '') + '|' + (overlay ? overlay.kind + ':' + overlay.title + ':' + overlay.body.slice(0, 80) : '');
     if (panelTimer <= 0 || key !== panelKey) {
       panelTimer = 0.25;
       panelKey = key;
-      drawPanel(prompt, getStamina && getStamina(), dirty);
+      drawPanel(prompt, getStamina && getStamina(), dirty, overlay);
     }
   };
 
