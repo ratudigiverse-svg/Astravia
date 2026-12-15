@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=83';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=83';
-import { Player } from './player.js?v=83';
-import { ui } from './ui.js?v=83';
-import { CharacterStudio } from './characterUI.js?v=83';
-import { createActivities, CAFE_MENU } from './activities.js?v=83';
-import { createLibrary } from './library.js?v=83';
-import * as store from './store.js?v=83';
-import { net } from './multiplayer.js?v=83';
-import { createVoice } from './voice.js?v=83';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=83';
-import { createVR, vrDeviceLabel } from './vr.js?v=83';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=84';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=84';
+import { Player } from './player.js?v=84';
+import { ui } from './ui.js?v=84';
+import { CharacterStudio } from './characterUI.js?v=84';
+import { createActivities, CAFE_MENU } from './activities.js?v=84';
+import { createLibrary } from './library.js?v=84';
+import * as store from './store.js?v=84';
+import { net } from './multiplayer.js?v=84';
+import { createVoice } from './voice.js?v=84';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=84';
+import { createVR, vrDeviceLabel } from './vr.js?v=84';
 
 /* ============================================================
    ASTRAVIA — main
@@ -400,7 +400,8 @@ function goto(name, spawnOverride = null) {
 
 /* ---------------- interactions ---------------- */
 function spotDistance(spot) {
-  return Math.hypot(player.pos.x - spot.pos[0], player.pos.z - spot.pos[2]);
+  /* jarak 3D: titik di lantai atas hanya aktif saat pemain berada di ketinggian itu */
+  return Math.hypot(player.pos.x - spot.pos[0], (player.pos.y - (spot.pos[1] || 0)) * 1.6, player.pos.z - spot.pos[2]);
 }
 function updateProximity() {
   const list = SPOTS[currentLoc] || [];
@@ -439,6 +440,9 @@ function handleAction(action) {
     else if (a === 'astrowalk') activities.openAstroWalk();
     else if (a === 'stories') activities.openStories();
     else if (a === 'bookshelf') library?.openPicker();
+    else if (a === 'starbridge') activities.openStarBridge();
+    else if (a === 'rarecase') activities.openRareCase();
+    else if (a === 'nook') activities.openReadingNook();
     else if (a === 'youtube') { /* panel YouTube hanya lewat tombol di atas */ }
     else if (a === 'learn') activities.openLearning();
     else if (a === 'cafemenu') activities.openCafeMenu();
@@ -2153,7 +2157,8 @@ function loop(now) {
       const b = LOC_META[currentLoc].bounds;
       camera.position.x = Math.max(b.minX + 0.7, Math.min(b.maxX - 0.7, camera.position.x));
       camera.position.z = Math.max(b.minZ + 0.7, Math.min(b.maxZ - 0.7, camera.position.z));
-      camera.position.y = Math.min(camera.position.y, 8.6);
+      /* perpustakaan punya 3 tingkat: kamera boleh naik sampai galeri atas */
+      camera.position.y = Math.min(camera.position.y, currentLoc === 'library' ? 13.2 : 8.6);
     }
   }
 

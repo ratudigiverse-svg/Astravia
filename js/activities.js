@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=83';
+import { ui } from './ui.js?v=84';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=83';
+} from './store.js?v=84';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -171,6 +171,138 @@ export const STORIES = {
         title: 'Satu Nusantara, Banyak Warna', text: 'Budaya Nusantara kaya karena beragam. Kita menjaganya dengan mengenal, menghargai, dan merawat warisan bersama.',
         ending: true,
         choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }]
+      }
+    }
+  }
+,
+  /* ---------- buku bacaan baru (lantai 2 & 3): world:false = tanpa dunia cerita ---------- */
+  book_stars: {
+    title: 'Penjelajah Bintang Kecil', icon: '🚀', book: 'a little starborn tale', world: false, floor: 2,
+    start: 'start',
+    nodes: {
+      start: {
+        title: 'Mimpi di Atap', text: 'Di sebuah kota kecil, seorang anak bernama Lio suka berbaring di atap rumah dan menghitung bintang. Ia bertanya-tanya, sejauh apa langit itu sebenarnya.',
+        choices: [{ label: 'Lanjutkan cerita', next: 'launch' }]
+      },
+      launch: {
+        title: 'Meluncur ke Angkasa', text: 'Lio membangun roket dari kertas, kardus, dan imajinasi. Saat hitungan mundur selesai, ia melayang melewati awan dan melihat Bumi yang bulat biru dari atas.',
+        choices: [{ label: 'Lanjutkan cerita', next: 'planets' }]
+      },
+      planets: {
+        title: 'Taman Planet', text: 'Roketnya mendarat di antara planet-planet yang berputar lembut. Mars berwarna merah, Saturnus memakai cincin es, dan Jupiter bertabur badai raksasa.',
+        choices: [{ label: 'Lanjutkan cerita', next: 'lesson' }]
+      },
+      lesson: {
+        title: 'Bintang yang Menunggu', text: 'Lio sadar setiap bintang bersinar berani karena gelap di sekitarnya. Ia pulang membawa satu pelajaran: rasa ingin tahu adalah bahan bakar terbaik.',
+        choices: [{ label: 'Lanjutkan cerita', next: 'end' }]
+      },
+      end: {
+        title: 'Pulang Membawa Cahaya', text: 'Sejak malam itu, Lio sering bercerita kepada teman-temannya. Mereka belajar bahwa langit bukan batas, melainkan pintu untuk bertanya.',
+        ending: true, choices: []
+      }
+    }
+  },
+  book_herbs: {
+    title: 'Ensiklopedia Mini: Tumbuhan Nusantara', icon: '🌿', book: 'a pocket guide to Indonesian plants', world: false, floor: 2,
+    start: 'start',
+    nodes: {
+      start: {
+        title: 'Tumbuhan Obat dari Pekarangan', text: 'Di halaman rumah banyak tumbuhan kecil yang punya khasiat. Jahe menghangatkan tubuh, kunyit mewarnai masakan, dan daun sirih dipakai sejak lama.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'rempah' }]
+      },
+      rempah: {
+        title: 'Rempah yang Mendunia', text: 'Cengkih, pala, dan kayu manis tumbuh subur di kepulauan Nusantara. Aromanya membuat kapal-kapal dari negeri jauh datang berdagang.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'pohon' }]
+      },
+      pohon: {
+        title: 'Pohon Peneduh', text: 'Beringin dan trembesi berdaun lebat mampu meneduhkan jalan. Akarnya yang kuat menjaga tanah agar tidak mudah longsor saat hujan deras.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'rawat' }]
+      },
+      rawat: {
+        title: 'Menanam dan Merawat', text: 'Tanaman butuh cahaya, air, dan tanah yang subur. Menyiram secukupnya dan memberi kompos membuat tanaman tumbuh sehat.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'end' }]
+      },
+      end: {
+        title: 'Hijau yang Menjaga Kehidupan', text: 'Tumbuhan menghasilkan oksigen dan menjadi sumber makanan serta obat. Merawat satu pot tanaman di rumah adalah langkah kecil yang berarti.',
+        ending: true, choices: []
+      }
+    }
+  },
+  book_kertas: {
+    title: 'Seni Melipat Kertas', icon: '🦢', book: 'the paper folding handbook', world: false, floor: 3,
+    start: 'start',
+    nodes: {
+      start: {
+        title: 'Satu Lembar, Banyak Bentuk', text: 'Selembar kertas persegi bisa berubah menjadi burung, perahu, atau bintang. Seni melipat kertas melatih kesabaran dan ketelitian.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'dasar' }]
+      },
+      dasar: {
+        title: 'Lipatan Dasar', text: 'Semua bentuk berawal dari lipatan dasar: lipat dua, lipat sudut ke tengah, lalu balik. Tekan setiap lipatan dengan rapi agar hasilnya bagus.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'bangau' }]
+      },
+      bangau: {
+        title: 'Bangau Kertas', text: 'Bangau adalah bentuk klasik yang melambangkan panjang umur. Lipat bertahap, lalu tarik sayap dan lehernya dengan hati-hati.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'karya' }]
+      },
+      karya: {
+        title: 'Berbagi Karya', text: 'Karya kertas bisa menjadi hadiah, hiasan meja, atau mainan. Cobalah mengajari teman satu lipatan baru.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'end' }]
+      },
+      end: {
+        title: 'Kreasi dari Kesabaran', text: 'Tidak ada lipatan yang sia-sia. Setiap kesalahan mengajarkan cara baru, dan setiap karya buatan sendiri punya cerita.',
+        ending: true, choices: []
+      }
+    }
+  },
+  book_senja: {
+    title: 'Kumpulan Puisi: Senja & Bintang', icon: '🌙', book: 'poems for dusk and stars', world: false, floor: 3,
+    start: 'start',
+    nodes: {
+      start: {
+        title: 'Puisi 1 — Senja di Jendela', text: 'Langit jingga perlahan padam, jendela perpustakaan menyala temaram. Halaman buku seperti sayap yang tenang, membawaku pulang tanpa perlu berjalan.',
+        choices: [{ label: 'Baca puisi berikutnya', next: 'rak' }]
+      },
+      rak: {
+        title: 'Puisi 2 — Rak Tinggi', text: 'Di rak paling tinggi ada bintang menunggu, debu halus seperti sisa mimpi yang lalu. Satu per satu anak tangga kudaki, mencari cerita yang belum kukenal lagi.',
+        choices: [{ label: 'Baca puisi berikutnya', next: 'meja' }]
+      },
+      meja: {
+        title: 'Puisi 3 — Teman di Meja Baca', text: 'Lampu kuning di meja baca, secangkir hangat dan satu buku saja. Waktu berjalan lebih lambat rasanya, saat kata-kata menjadi teman setia.',
+        choices: [{ label: 'Baca puisi berikutnya', next: 'malam' }]
+      },
+      malam: {
+        title: 'Puisi 4 — Malam Berbintang', text: 'Bintang kecil berkedip tanpa suara, menjaga bumi sepanjang malam buta. Bila kau lelah mencari arah pulang, ingat langit selalu punya jalan terang.',
+        choices: [{ label: 'Baca puisi terakhir', next: 'end' }]
+      },
+      end: {
+        title: 'Puisi 5 — Sampai Jumpa', text: 'Tutup buku pelan-pelan, simpan senja dalam ingatan. Besok bila kau datang lagi, rak ini siap membuka diri.',
+        ending: true, choices: []
+      }
+    }
+  },
+  book_musik: {
+    title: 'Mengenal Alat Musik', icon: '🎵', book: 'a first book of musical instruments', world: false, floor: 2,
+    start: 'start',
+    nodes: {
+      start: {
+        title: 'Bunyi dari Getaran', text: 'Semua alat musik berbunyi karena bergetar. Dawai yang dipetik, kulit yang ditabuh, dan udara yang ditiup bergetar membentuk nada.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'petik' }]
+      },
+      petik: {
+        title: 'Alat Petik dan Gesek', text: 'Gitar dan kecapi dipetik menggunakan senar. Biola dan rebab digesek; suaranya lembut bila digesek pelan dan tegas bila digesek cepat.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'pukul' }]
+      },
+      pukul: {
+        title: 'Alat Pukul', text: 'Gendang dan gamelan dimainkan dengan cara dipukul. Angklung dari bambu berbunyi merdu saat digoyangkan bersama-sama.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'tiup' }]
+      },
+      tiup: {
+        title: 'Alat Tiup', text: 'Suling mengeluarkan nada saat udara ditiup melewati lubang. Pemain mengatur nada dengan menutup dan membuka lubang memakai jari.',
+        choices: [{ label: 'Lanjutkan membaca', next: 'end' }]
+      },
+      end: {
+        title: 'Bermain Bersama', text: 'Musik paling indah lahir saat alat-alat dimainkan bersama. Setiap pemain punya peran, dan suara mereka saling melengkapi.',
+        ending: true, choices: []
       }
     }
   }
@@ -1032,6 +1164,69 @@ export function createActivities(ctx) {
     box.appendChild(el('p','text-xs text-[#9aa0b8]','Panel sinyal di ruangan menunjukkan gelombang radio dari langit.'));
     ui.modal({ title: 'ANTENA RADIO & METEOR', content: box, wide: true });
   }
+  /* ---------- perpustakaan tiga tingkat: panel baru di lantai atas ---------- */
+  function openStarBridge() {
+    const state = getState();
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Jembatan Bintang membentang di lantai 2, tepat di depan jendela kosmik. Dari sini langit terlihat paling dekat. Teleskop kecil di pagar belakang siap dipakai melihat bintang.'));
+    const items = [
+      ['🌌', 'Bima Sakti', 'Galaksi kita berisi ratusan miliar bintang. Pita cahaya samar di langit malam adalah wajah Bima Sakti dilihat dari dalam.'],
+      ['✦', 'Rasi Bintang', 'Orion, Cassiopeia, dan Scorpius adalah pola bintang yang dipakai pelaut sejak dahulu untuk mencari arah.'],
+      ['☄', 'Bintang Jatuh', 'Cahaya cepat di langit malam berasal dari meteor kecil yang terbakar di atmosfer Bumi.'],
+      ['🪐', 'Planet Terdekat', 'Venus, Mars, Jupiter, dan Saturnus bisa dilihat tanpa alat bantu saat langit cerah dan jauh dari lampu kota.']
+    ];
+    const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+    items.forEach(([ic, n, d]) => {
+      const c = el('div', 'card-item space-y-1');
+      c.appendChild(el('p', 'text-sm gold', ic + ' ' + n));
+      c.appendChild(el('p', 'text-[11px] text-[#9aa0b8] leading-relaxed', d));
+      grid.appendChild(c);
+    });
+    box.appendChild(grid);
+    if (!state.starBridgeRead) {
+      state.starBridgeRead = true; addCoins(20); commit();
+      box.appendChild(el('p', 'text-xs text-[#cbb98a]', '✦ Catatan pertama di Jembatan Bintang: +20 koin.'));
+    } else {
+      box.appendChild(el('p', 'text-xs text-[#cbb98a]', 'Kamu sudah pernah mencatat langit dari jembatan ini.'));
+    }
+    ui.modal({ title: '✨ JEMBATAN BINTANG', content: box, wide: true });
+  }
+  function openRareCase() {
+    const state = getState();
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Lemari kaca di Galeri Atas menyimpan buku-buku langka koleksi perpustakaan. Buku-buku ini tidak dipinjamkan, tetapi boleh dibaca di tempat.'));
+    [['📜', 'Catatan Langit Kuno', 'Bagan bintang tertua di perpustakaan, digambar tangan di atas kulit perkamen.'],
+     ['🗺', 'Peta Bintang Pelaut', 'Peta rasi bintang yang dipakai pelaut untuk berlayar di malam hari.'],
+     ['📕', 'Ensiklopedia Pertama', 'Salinan ensiklopedia cetakan awal dengan halaman bertepi emas.'],
+     ['✍', 'Buku Harian Pendiri', 'Catatan pendiri kota Astravia saat memilih tempat untuk perpustakaan ini.']].forEach(([ic, n, d]) => {
+      const c = el('div', 'card-item space-y-1');
+      c.appendChild(el('p', 'text-sm gold', ic + ' ' + n));
+      c.appendChild(el('p', 'text-[11px] text-[#9aa0b8] leading-relaxed', d));
+      box.appendChild(c);
+    });
+    if (!state.rareCaseRead) {
+      state.rareCaseRead = true; addCoins(20); commit();
+      box.appendChild(el('p', 'text-xs text-[#cbb98a]', '✦ Buku langka pertama yang kamu lihat: +20 koin.'));
+    } else {
+      box.appendChild(el('p', 'text-xs text-[#cbb98a]', 'Kamu sudah melihat koleksi ini.'));
+    }
+    ui.modal({ title: '💎 LEMARI BUKU LANGKA', content: box, wide: true });
+  }
+  function openReadingNook() {
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Pojok Baca Atas adalah tempat paling tenang di perpustakaan. Dua kursi empuk, meja lampu, dan rak kecil berisi pilihan buku untuk dibaca santai di Galeri Atas.'));
+    box.appendChild(el('p', 'text-sm gold', '✦ Tips membaca nyaman'));
+    [['📖', 'Pilih buku yang membuatmu penasaran di halaman pertama.'],
+     ['🤫', 'Bacalah pelan-pelan; tidak perlu cepat sampai habis.'],
+     ['💡', 'Duduklah dekat lampu agar mata tidak lelah.'],
+     ['✨', 'Tulis satu kalimat kesanmu setelah selesai membaca.']].forEach(([ic, t]) => {
+      const c = el('div', 'card-item');
+      c.appendChild(el('p', 'text-xs text-[#e8dcc0] leading-relaxed', ic + ' ' + t));
+      box.appendChild(c);
+    });
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8]', 'Rak buku ada di kedua sisi galeri. Tekan Aksi di dekat rak untuk memilih buku.'));
+    ui.modal({ title: '🛋 POJOK BACA ATAS', content: box, wide: true });
+  }
   function openObsDayNight() {
     const state = getState();
     const box = el('div','space-y-3');
@@ -1487,6 +1682,7 @@ export function createActivities(ctx) {
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
     openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES,
     openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
+    openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,
     update, rebuildWishStars
   };

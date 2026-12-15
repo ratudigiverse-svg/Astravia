@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=83';
-import { STORIES } from './activities.js?v=83';
+import { ui } from './ui.js?v=84';
+import { STORIES } from './activities.js?v=84';
 
 /* ============================================================
    ASTRAVIA library flipbook reader
@@ -29,7 +29,12 @@ const BOOK_STYLE = {
   story_hist: { color: '#a97e50', dark: '#7a5a36', accent: '#e8c46a' },
   story_atom: { color: '#8f7bd6', dark: '#5f4da8', accent: '#d9c8ff' },
   story_nusa: { color: '#6fae94', dark: '#47755f', accent: '#ffe9b8' },
-  quran: { color: '#1e6b63', dark: '#0f3f3a', accent: '#e8c46a' }
+  quran: { color: '#1e6b63', dark: '#0f3f3a', accent: '#e8c46a' },
+  book_stars: { color: '#3a4a8f', dark: '#1c2753', accent: '#ffe9b8' },
+  book_herbs: { color: '#5f9a78', dark: '#34614a', accent: '#d9f0c8' },
+  book_kertas: { color: '#c97a9a', dark: '#7d3f5b', accent: '#ffe1ec' },
+  book_senja: { color: '#3c3566', dark: '#1f1a3a', accent: '#e8c46a' },
+  book_musik: { color: '#3f8f9a', dark: '#1f5560', accent: '#ffe6a8' }
 };
 const SEATS = [
   { x: -4.6, z: 4.7 },
@@ -247,7 +252,11 @@ export function createLibrary(ctx) {
     els.finish?.classList.toggle('hidden', !done);
     els.finish?.classList.toggle('flex', done);
     if (done) {
-      ui.toast('Selesai membaca ✦ Buku ini siap dibuka dunianya.');
+      /* hanya buku cerita dunia yang punya tombol "Masuk Dunia Cerita" */
+      const story = STORIES[currentLoc];
+      const openWorld = !!story && story.world !== false;
+      document.getElementById('readerEnter')?.classList.toggle('hidden', !openWorld);
+      ui.toast(openWorld ? 'Selesai membaca ✦ Buku ini siap dibuka dunianya.' : 'Selesai membaca ✦ Buku ini bisa dibaca ulang kapan saja.');
       ctx.addAchievement?.('read_' + currentLoc, 'Membaca: ' + (STORIES[currentLoc]?.title || 'buku'));
       stopAuto();
     }
@@ -661,10 +670,25 @@ export function createLibrary(ctx) {
     box.className = 'space-y-5';
     const intro = document.createElement('p');
     intro.className = 'text-sm text-[#cbb98a] leading-relaxed';
-    intro.textContent = 'Jelajahi rak buku perpustakaan. Pilih buku favoritmu — avatarmu akan berjalan ke meja baca, duduk, lalu membaca dengan flipbook otomatis.';
+    intro.textContent = 'Jelajahi rak buku tiga tingkat perpustakaan. Pilih buku favoritmu — avatarmu akan berjalan ke meja baca, duduk, lalu membaca dengan flipbook otomatis.';
     box.appendChild(intro);
 
-    Object.entries(STORIES).forEach(([loc, story]) => {
+    /* rak dikelompokkan per lantai perpustakaan */
+    const FLOORS = [
+      { id: 1, name: 'Lantai 1 · Rak Cerita Dunia', note: 'Buku cerita interaktif: setelah tamat, kamu bisa masuk ke dunia ceritanya.' },
+      { id: 2, name: 'Lantai 2 · Balkon Baca', note: 'Buku pengetahuan ringan untuk dibaca santai di balkon dan Jembatan Bintang.' },
+      { id: 3, name: 'Lantai 3 · Galeri Atas', note: 'Buku seni, puisi, dan musik di rak paling atas perpustakaan.' }
+    ];
+    FLOORS.forEach((fl) => {
+      const entries = Object.entries(STORIES).filter(([, st]) => (st.floor || 1) === fl.id);
+      if (!entries.length) return;
+      const head = document.createElement('div');
+      head.className = 'pt-1';
+      const h = document.createElement('p'); h.className = 'title-font text-base gold'; h.textContent = fl.name;
+      const n = document.createElement('p'); n.className = 'text-[11px] text-[#9aa0b8]'; n.textContent = fl.note;
+      head.append(h, n);
+      box.appendChild(head);
+    entries.forEach(([loc, story]) => {
       const st = BOOK_STYLE[loc] || BOOK_STYLE.story_hist;
       const shelf = document.createElement('div');
       shelf.className = 'lib-shelf';
@@ -701,7 +725,10 @@ export function createLibrary(ctx) {
       const d = document.createElement('p');
       d.className = 'text-[11px] text-[#9aa0b8] leading-relaxed mt-1';
       d.textContent = story.nodes[story.start].text.slice(0, 110) + '…';
-      texts.append(t, d);
+      const tag = document.createElement('p');
+      tag.className = 'text-[10px] text-[#cbb98a] mt-1';
+      tag.textContent = (story.world === false ? '📖 Buku bacaan' : '✨ Buka dunia cerita') + ' · Lantai ' + (story.floor || 1);
+      texts.append(t, d, tag);
       const readBtn = document.createElement('button');
       readBtn.className = 'btn-gold shrink-0';
       readBtn.textContent = '📖 Baca';
@@ -710,10 +737,11 @@ export function createLibrary(ctx) {
       shelf.appendChild(meta);
       box.appendChild(shelf);
     });
+    });
 
     const foot = document.createElement('p');
     foot.className = 'text-[11px] text-[#9aa0b8]';
-    foot.textContent = 'Setelah membaca sampai halaman terakhir, kamu bisa masuk langsung ke dunia ceritanya.';
+    foot.textContent = 'Buku "Buka dunia cerita" mengajakmu masuk ke dunianya setelah tamat. Buku bacaan bisa dibaca ulang kapan saja.';
     box.appendChild(foot);
     ui.modal({ title: 'RAK BUKU PERPUSTAKAAN', content: box, wide: true });
   }

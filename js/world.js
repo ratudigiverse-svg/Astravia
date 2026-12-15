@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=83';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=84';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -7,7 +7,7 @@ import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, 
 
 export const LOC_META = {
   city: { name: 'Kota Astravia', spawn: [0, 0, 13], bounds: { minX: -42, maxX: 42, minZ: -42, maxZ: 42 } },
-  library: { name: 'Elegant Galaxy Library', spawn: [0, 0, 4.4], bounds: { minX: -13.5, maxX: 13.5, minZ: -10.5, maxZ: 12 } },
+  library: { name: 'Elegant Galaxy Library', spawn: [0, 0, 4.4], bounds: { minX: -13.9, maxX: 13.9, minZ: -12.45, maxZ: 12.1 } },
   cafe: { name: 'Cozy Café', spawn: [0, 0, 2.6], bounds: { minX: -8.2, maxX: 8.2, minZ: -3.4, maxZ: 7.5 } },
   mall: { name: 'Mini Mall & Fashion Store', spawn: [0, 0, 2.2], bounds: { minX: -11, maxX: 11, minZ: -8.5, maxZ: 9 } },
   outdoor: { name: 'Outdoor Learning Space', spawn: [0, 0, 9], bounds: { minX: -16, maxX: 16, minZ: -14, maxZ: 14 } },
@@ -19,25 +19,50 @@ export const LOC_META = {
   mosque: { name: 'Masjid Al-Astra', spawn: [0, 0, 8.5], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } }
 };
 
+/* ============================================================
+   Perpustakaan tiga tingkat:
+   lantai 1 (0) -> tangga 1 (kiri) -> lantai 2 / Balkon Baca (5.38,
+   balkon kiri-kanan + Jembatan Bintang di depan jendela) -> tangga 2
+   (kanan) -> lantai 3 / Galeri Atas (8.95, galeri kiri-kanan +
+   jembatan + pendaratan tangga). Semua ketinggian pijakan dihitung
+   di floorHeightAt() supaya pemain tidak tembus dan tidak jatuh.
+   ============================================================ */
 export const STAIR = { x0: -9.55, x1: -6.25, zBot: 3.2, zTop: -11, topY: 5.38 };
+export const STAIR2 = { x0: 6.25, x1: 9.55, zBot: -10.5, zTop: 3.9, botY: 5.38, topY: 8.95 };
+export const LIB_LEVELS = { two: 5.38, three: 8.95 };
 export function stairHeightAt(z) {
   const t = Math.max(0, Math.min(1, (3.0 - z) / 13.6));
   return t * STAIR.topY;
 }
-/* ground height under the player: library stairs + balcony, 0 elsewhere */
+export function stair2HeightAt(z) {
+  const t = Math.max(0, Math.min(1, (z - STAIR2.zBot) / (STAIR2.zTop - STAIR2.zBot)));
+  return STAIR2.botY + t * (STAIR2.topY - STAIR2.botY);
+}
+/* ground height under the player: only the library has extra floors */
 export function floorHeightAt(loc, x, z, curY = 0) {
   if (loc !== 'library') return 0;
   const inStair = x >= STAIR.x0 && x <= STAIR.x1 && z <= STAIR.zBot && z >= STAIR.zTop;
-  /* balcony floor is walkable only in the strip near the rail and at the
-     top landing; the rear strip next to the stairs is open below. */
-  const balcStrip = x >= -12.1 && x <= -9.15 && z >= -11 && z <= 9;
-  const balcRear = x >= -13.65 && x <= -9.5 && z >= -11 && z <= -6;
-  const balcFront = x >= -13.65 && x <= -9.5 && z >= 6 && z <= 9;
+  const inStair2 = x >= STAIR2.x0 && x <= STAIR2.x1 && z >= STAIR2.zBot && z <= STAIR2.zTop;
+  const sideFloor = ((x >= -13.65 && x <= -9.5) || (x >= 9.5 && x <= 13.65)) && z >= -12.45 && z <= 9;
+  const bridge = x >= -9.5 && x <= 9.5 && z >= -12.45 && z <= -10.55;
+  const landing = x >= 6.25 && x <= 9.5 && z > 3.9 && z <= 5.7;
+  /* tangga 1: lantai 1 -> lantai 2 */
   if (inStair) {
     const sy = stairHeightAt(z);
     if (curY > 2.5 || sy - curY <= 0.6) return sy;
   }
-  if ((balcStrip || balcRear || balcFront) && curY > 2.5) return STAIR.topY;
+  /* lantai 3: galeri kiri/kanan, jembatan, pendaratan tangga 2 */
+  if (curY > 7.2) {
+    if (inStair2 && (curY > 8.6 || stair2HeightAt(z) - curY <= 0.6)) return stair2HeightAt(z);
+    if (sideFloor || bridge || landing) return LIB_LEVELS.three;
+  }
+  /* tangga 2: lantai 2 -> lantai 3 (boleh lewat di bawahnya dari lantai 1) */
+  if (inStair2 && curY > 5.2) {
+    const s2 = stair2HeightAt(z);
+    if (curY > 6 || s2 - curY <= 0.6) return s2;
+  }
+  /* lantai 2: balkon kiri/kanan + Jembatan Bintang */
+  if ((sideFloor || bridge) && curY > 2.6) return LIB_LEVELS.two;
   if (inStair) return stairHeightAt(z);
   return 0;
 }
@@ -75,6 +100,48 @@ const ATOM_FENCE = [];
 for (let i = 0; i < 48; i++) {
   const a = (i / 48) * Math.PI * 2;
   ATOM_FENCE.push(C(Math.cos(a) * 12.3, Math.sin(a) * 12.3, 0.55));
+}
+
+/* perpustakaan: pagar pengaman tiap tingkat, rak dinding lantai 3, rel tangga 2,
+   dan perabot lantai atas (y0/y1 mengikuti tinggi lantainya).
+   Pagar sengaja lebih tinggi dari lompatan pemain (1.28 m) supaya tidak bisa dilompati. */
+const libExtraSolids = [
+  /* lantai 2: pagar balkon + Jembatan Bintang (balkon menjorok sampai z -12.45,
+     menyatu dengan jembatan di depan jendela) */
+  B(-9.62, -9.38, -8.6, 9.0, 7.0, 5.38),
+  B(9.38, 9.62, -9.4, 9.0, 7.0, 5.38),
+  B(-13.65, 13.65, -12.55, -12.35, 7.0, 5.38),
+  B(-6.2, 6.2, -10.65, -10.45, 7.0, 5.38),
+  B(-13.65, -9.5, 8.95, 9.15, 7.0, 5.38), B(9.5, 13.65, 8.95, 9.15, 7.0, 5.38),
+  B(-15.2, -13.65, -12.6, 9.2, 7.0, 5.38), B(13.65, 15.2, -12.6, 9.2, 7.0, 5.38),   /* tepi luar balkon: tidak bisa jatuh ke celah rak */
+  B(4.3, 4.7, -12.4, -12.0, 7.2, 5.38),
+  /* lantai 3: pagar galeri, jembatan, pendaratan tangga 2 */
+  B(-9.62, -9.38, -10.55, 9.0, 10.6, 8.95),
+  B(9.38, 9.62, -10.55, 3.9, 10.6, 8.95), B(9.38, 9.62, 5.7, 9.0, 10.6, 8.95),
+  B(-13.65, 13.65, -12.55, -12.35, 10.6, 8.95),
+  B(-9.5, 9.5, -10.65, -10.45, 10.6, 8.95),
+  B(-13.65, -9.5, 8.95, 9.15, 10.6, 8.95), B(9.5, 13.65, 8.95, 9.15, 10.6, 8.95),
+  B(6.13, 6.37, 3.9, 5.7, 10.6, 8.95), B(6.25, 9.5, 5.58, 5.82, 10.6, 8.95),
+  B(-15.2, -13.65, -12.6, 9.2, 10.6, 8.95), B(13.65, 15.2, -12.6, 9.2, 10.6, 8.95), /* tepi luar galeri atas */
+  /* perabot lantai 3: pojok baca (kiri) + lemari buku langka (kanan) */
+  B(-12.6, -11.5, 1.15, 2.05, 10.6, 8.95), B(-12.35, -11.45, 2.9, 3.7, 10.05, 8.95), B(-12.6, -11.5, 4.45, 5.35, 10.6, 8.95),
+  B(11.05, 12.35, 6.25, 6.95, 10.6, 8.95)
+];
+/* rak dinding lantai 3 (di atas rak lantai 1) */
+[-8.4, -3.8, 0.8, 5.4].forEach((z) => {
+  libExtraSolids.push(B(-15.2, -13.25, z - 2.3, z + 2.3, 12.9, 8.95));
+  libExtraSolids.push(B(13.25, 15.2, z - 2.3, z + 2.3, 12.9, 8.95));
+});
+/* rel samping tangga 2 (bertahap; lantai 1 di bawahnya tetap bisa dilewati) */
+for (let j = 0; j < 7; j++) {
+  const run = (STAIR2.zTop - STAIR2.zBot) / 7;
+  const z0 = STAIR2.zBot + j * run, z1 = STAIR2.zBot + (j + 1) * run;
+  const yLo = stair2HeightAt(z0) - 0.25, yHi = stair2HeightAt(z1) + 1.7;
+  libExtraSolids.push(B(6.2, 6.4, z0, z1, yHi, yLo));           /* rel kiri penuh */
+  if (z1 > -8.9) {                                              /* rel kanan mulai pintu masuk balkon */
+    const ze = Math.max(z0, -8.9);
+    libExtraSolids.push(B(9.4, 9.6, ze, z1, yHi, stair2HeightAt(ze) - 0.25));
+  }
 }
 
 /* solid shapes per location: boxes {x0,x1,z0,z1,y0,y1} and circles {x,z,r,y0,y1} */
@@ -120,7 +187,8 @@ export const COLLIDERS = {
     B(-11.3, -5.5, 9.3, 11.1, 1.3),
     B(7.8, 13.0, 9.7, 11.0, 2.0), B(2.2, 7.4, 9.7, 11.0, 2.0), B(-7.4, -2.2, 9.7, 11.0, 2.0),
     B(-5.6, 5.6, -11.7, -9.1, 1.2),
-    C(-12.5, 11, 1.1, 2.2), C(12.5, 11, 1.1, 2.2), C(-12.8, -10.8, 1.1, 2.2), C(12.8, -10.8, 1.1, 2.2)
+    C(-12.5, 11, 1.1, 2.2), C(12.5, 11, 1.1, 2.2), C(-12.8, -10.8, 1.1, 2.2), C(12.8, -10.8, 1.1, 2.2),
+    ...libExtraSolids
   ],
   cafe: [
     B(-9.4, 9.4, -8.4, -7.7), B(-9.4, -8.7, -8, 8), B(8.7, 9.4, -8, 8),
@@ -199,6 +267,11 @@ export const SPOTS = {
     { id: 'story_portal', label: 'Masuk Dunia Cerita', pos: [0, 0, -8.6], radius: 3.6, icon: '📖', action: 'panel:stories' },
     { id: 'digital', label: 'Digital Learning Corner', pos: [-7.2, 0, 9.0], radius: 3.4, icon: '💡', action: 'panel:learn' },
     { id: 'librarian', label: 'Bicara dengan Kurator', pos: [-3, 0, 4], radius: 2.6, icon: '✧', action: 'dialog:librarian' },
+    { id: 'star_bridge', label: '✨ Jembatan Bintang', pos: [0, 5.38, -11.5], radius: 3.2, icon: '✨', action: 'panel:starbridge' },
+    { id: 'shelf_top', label: '📚 Rak Galeri Atas', pos: [-10.9, 8.95, 0.8], radius: 3.4, icon: '📚', action: 'panel:bookshelf' },
+    { id: 'shelf_top2', label: '📚 Rak Galeri Atas', pos: [10.9, 8.95, 0.8], radius: 3.4, icon: '📚', action: 'panel:bookshelf' },
+    { id: 'rare_case', label: '💎 Lemari Buku Langka', pos: [10.3, 8.95, 6.4], radius: 2.8, icon: '💎', action: 'panel:rarecase' },
+    { id: 'nook', label: '🛋 Pojok Baca Atas', pos: [-10.7, 8.95, 3.3], radius: 3.0, icon: '🛋', action: 'panel:nook' },
     { id: 'exit_library', label: 'Keluar ke Kota', pos: [0, 0, 12], radius: 2.6, icon: '↩', action: 'goto:city' }
   ],
   cafe: [
@@ -977,20 +1050,12 @@ function buildLibrary(nebulaTex) {
     }
   });
 
-  /* balcony (left one is reached by the straight staircase; opening at its back end) */
+  /* balconies (lantai 2): left one is reached by stair 1, right one by the
+     Jembatan Bintang and stair 2. Glass + gold rails are added below. */
   [-1, 1].forEach((side) => {
-    box(g, 4.2, 0.35, 20, P.marble, side * 11.6, 5.2, -1, { roughness: 0.25, metalness: 0.2 });
-    for (let i = 0; i < 20; i++) {
-      const rz = -10.5 + i;
-      if (side < 0 && rz < -8.6) continue; /* the staircase arrives here */
-      goldTrim(g, 0.06, 1.1, 0.06, side * 9.5, 5.9, rz);
-    }
-    if (side < 0) {
-      goldTrim(g, 0.14, 0.14, 12, side * 9.5, 6.45, -2.6);
-      goldTrim(g, 0.14, 0.14, 5.6, side * 9.5, 6.45, 6.2);
-    } else {
-      goldTrim(g, 0.14, 0.14, 20, side * 9.5, 6.45, -1);
-    }
+    box(g, 4.2, 0.35, 21.45, P.marble, side * 11.6, 5.2, -1.725, { roughness: 0.25, metalness: 0.2 });
+    goldTrim(g, 0.1, 0.2, 21.45, side * 13.66, 5.2, -1.725);
+    goldTrim(g, 4.2, 0.2, 0.1, side * 11.6, 5.2, 9.0);
   });
 
   /* straight staircase (left): rises from the open floor to the balcony.
@@ -1245,6 +1310,197 @@ function buildLibrary(nebulaTex) {
     cyl(g, 0.07, 0.12, 2.6, P.gold, x, 1.3, z, 8, { metalness: 0.75 });
     sph(g, 0.3, 0xffe9b8, x, 2.75, z, 12, { emissive: 0xffd98a, emissiveIntensity: 1.5 });
   });
+
+  /* ============================================================
+     TIGA TINGKAT: lantai 2 (Balkon Baca + Jembatan Bintang + tangga 2)
+     dan lantai 3 (Galeri Atas + pojok baca + lemari buku langka).
+     ============================================================ */
+  const L2Y = LIB_LEVELS.two, L3Y = LIB_LEVELS.three;
+  /* pagar kaca + emas: satu segmen lurus dari (x0,z0) ke (x1,z1) setinggi y..y+1.15 */
+  const glassRailMat = new THREE.MeshPhysicalMaterial({ color: 0xcfe0f5, transparent: true, opacity: 0.2, roughness: 0.08, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  const railRun = (x0, z0, x1, z1, y) => {
+    const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
+    if (len < 0.05) return;
+    const grp = new THREE.Group();
+    grp.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+    grp.rotation.y = Math.atan2(dx, dz);
+    g.add(grp);
+    mesh(grp, new THREE.BoxGeometry(0.04, 0.88, len - 0.1), glassRailMat, 0, 0.6, 0);
+    goldTrim(grp, 0.1, 0.1, len, 0, 1.12, 0);
+    goldTrim(grp, 0.08, 0.06, len, 0, 0.16, 0);
+    const n = Math.max(1, Math.round(len / 1.6));
+    for (let i = 0; i <= n; i++) goldTrim(grp, 0.09, 1.14, 0.09, 0, 0.57, -len / 2 + (i * len) / n);
+  };
+
+  /* --- Jembatan Bintang: lantai 2, membentang di depan jendela kosmik --- */
+  box(g, 19, 0.35, 1.9, P.marble, 0, L2Y - 0.18, -11.5, { roughness: 0.25, metalness: 0.2 });
+  goldTrim(g, 19, 0.2, 0.1, 0, L2Y - 0.18, -12.46);
+  /* --- Galeri Atas: lantai 3, galeri kiri-kanan + jembatan + pendaratan tangga 2 --- */
+  [-1, 1].forEach((side) => {
+    box(g, 4.2, 0.35, 21.45, P.marble, side * 11.6, L3Y - 0.18, -1.725, { roughness: 0.25, metalness: 0.2 });
+    goldTrim(g, 0.1, 0.2, 21.45, side * 13.66, L3Y - 0.18, -1.725);
+    goldTrim(g, 4.2, 0.2, 0.1, side * 11.6, L3Y - 0.18, 9.0);
+  });
+  box(g, 19, 0.35, 1.9, P.marble, 0, L3Y - 0.18, -11.5, { roughness: 0.25, metalness: 0.2 });
+  box(g, 3.25, 0.35, 1.8, P.marble, 7.875, L3Y - 0.18, 4.8, { roughness: 0.25, metalness: 0.2 });
+  goldTrim(g, 3.3, 0.2, 0.1, 7.875, L3Y - 0.18, 5.71);
+
+  /* --- pagar kaca lantai 2 (bukaan: tangga 1 di kiri z -12.45..-8.6, tangga 2 di kanan z -12.45..-9.4) --- */
+  railRun(-9.5, -8.6, -9.5, 9.0, L2Y);
+  railRun(9.5, -9.4, 9.5, 9.0, L2Y);
+  railRun(-13.65, 9.0, -9.5, 9.0, L2Y); railRun(9.5, 9.0, 13.65, 9.0, L2Y);
+  railRun(-13.65, -12.45, 13.65, -12.45, L2Y);   /* pagar belakang menerus di depan jendela */
+  railRun(-6.2, -10.55, 6.2, -10.55, L2Y);       /* pagar depan tengah Jembatan Bintang */
+  /* --- pagar kaca lantai 3 (bukaan: tangga 2 di pendaratan x 6.25..9.5, z 3.9..5.7) --- */
+  railRun(-9.5, -10.55, -9.5, 9.0, L3Y);
+  railRun(9.5, -10.55, 9.5, 3.9, L3Y); railRun(9.5, 5.7, 9.5, 9.0, L3Y);
+  railRun(-13.65, 9.0, -9.5, 9.0, L3Y); railRun(9.5, 9.0, 13.65, 9.0, L3Y);
+  railRun(-13.65, -12.45, 13.65, -12.45, L3Y);
+  railRun(-9.5, -10.55, 9.5, -10.55, L3Y);
+  railRun(6.25, 3.9, 6.25, 5.7, L3Y); railRun(6.25, 5.7, 9.5, 5.7, L3Y);
+
+  /* --- Tangga 2 (kanan): 14 anak tangga melayang, lantai 2 -> lantai 3 --- */
+  const st2 = new THREE.Group(); g.add(st2);
+  const S2_STEPS = 14, S2_RUN = (STAIR2.zTop - STAIR2.zBot) / S2_STEPS, S2_RISE = (L3Y - L2Y) / S2_STEPS;
+  for (let i = 0; i < S2_STEPS; i++) {
+    const topY = L2Y + S2_RISE * (i + 1), zc = STAIR2.zBot + (i + 0.5) * S2_RUN;
+    box(st2, 3.2, 0.16, S2_RUN + 0.08, i % 2 ? P.marble : P.cream, 7.9, topY - 0.08, zc, { roughness: 0.3 });
+    goldTrim(st2, 3.2, 0.05, 0.1, 7.9, topY - 0.03, zc + S2_RUN / 2 - 0.03);
+  }
+  /* gelagar emas tengah + kaca & pegangan miring di kedua sisi */
+  const spine2 = goldTrim(st2, 0.14, 0.14, Math.hypot(STAIR2.zTop - STAIR2.zBot, L3Y - L2Y), 7.9, (L2Y + L3Y) / 2 - 0.28, (STAIR2.zBot + STAIR2.zTop) / 2);
+  spine2.rotation.x = -Math.atan2(L3Y - L2Y, STAIR2.zTop - STAIR2.zBot);
+  const stairSide = (sx, zStart) => {
+    const dz = STAIR2.zTop - zStart, dy = L3Y - stair2HeightAt(zStart), len = Math.hypot(dz, dy), ang = Math.atan2(dy, dz);
+    const zm = (zStart + STAIR2.zTop) / 2, ym = (stair2HeightAt(zStart) + L3Y) / 2;
+    const stringer = goldTrim(st2, 0.1, 0.24, len + 0.1, sx, ym - 0.06, zm); stringer.rotation.x = -ang;
+    const glass = mesh(st2, new THREE.BoxGeometry(0.04, 0.86, len - 0.1), glassRailMat, sx, ym + 0.46, zm); glass.rotation.x = -ang;
+    const hand = goldTrim(st2, 0.11, 0.1, len + 0.16, sx, ym + 0.94, zm); hand.rotation.x = -ang;
+    for (let i = 0; i <= 6; i++) {
+      const z = zStart + (i * dz) / 6;
+      goldTrim(st2, 0.07, 1.0, 0.07, sx, stair2HeightAt(z) + 0.48, z);
+    }
+  };
+  stairSide(6.32, STAIR2.zBot);   /* rel kiri penuh */
+  stairSide(9.5, -8.9);           /* rel kanan mulai pintu masuk dari balkon */
+  [[6.32, STAIR2.zBot, L2Y], [9.5, -8.9, stair2HeightAt(-8.9)], [6.32, STAIR2.zTop, L3Y], [9.5, STAIR2.zTop, L3Y]].forEach(([nx, nz, ny]) => {
+    cyl(st2, 0.11, 0.14, 1.3, P.gold, nx, ny + 0.58, nz, 8, { metalness: 0.8 });
+    sph(st2, 0.17, 0xffe9b8, nx, ny + 1.36, nz, 10, { emissive: 0xffd98a, emissiveIntensity: 1.2 });
+  });
+
+  /* --- rak dinding lantai 3 (di atas rak lantai 1) + buku-bukunya --- */
+  const l3Cols = [0x8f7bd6, 0xc9d4e6, 0xe8c46a, 0xd9a7c7, 0xd9c4a3, 0x7fb9ae, 0x5c4d8f, 0xa8c3d9, 0xf3eee2];
+  [-1, 1].forEach((side) => {
+    for (let bay = 0; bay < 4; bay++) {
+      const z = -8.4 + bay * 4.6;
+      box(g, 1.1, 3.45, 4.2, P.wood, side * 14.2, L3Y + 1.725, z, { roughness: 0.65 });
+      for (let lvl = 0; lvl < 3; lvl++) {
+        const sy = L3Y + 0.35 + lvl * 0.96;
+        box(g, 1.25, 0.1, 4.2, P.woodLight, side * 14.2, sy, z);
+        const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.62, 0.15), M(0xffffff, { roughness: 0.6 }), 16);
+        const dummy = new THREE.Object3D();
+        for (let b = 0; b < 16; b++) {
+          dummy.position.set(side * (13.6 + rand(-0.05, 0.05)), sy + 0.36 + rand(0, 0.03), z - 1.85 + b * 0.245);
+          dummy.rotation.set(0, rand(-0.1, 0.1), rand(-0.06, 0.04));
+          dummy.scale.set(1, rand(0.82, 1.15), 1);
+          dummy.updateMatrix();
+          inst.setMatrixAt(b, dummy.matrix);
+          inst.setColorAt(b, new THREE.Color(pick(l3Cols)));
+        }
+        inst.instanceColor.needsUpdate = true;
+        g.add(inst);
+      }
+      box(g, 1.0, 0.24, 4.5, P.gold, side * 14.2, L3Y + 3.33, z, { metalness: 0.7 });
+    }
+  });
+
+  /* --- Jembatan Bintang: teleskop bintang di pagar belakang --- */
+  const scope = new THREE.Group(); scope.position.set(4.5, L2Y, -12.2); g.add(scope);
+  cyl(scope, 0.34, 0.4, 0.22, P.marble, 0, 0.11, 0, 14);
+  cyl(scope, 0.06, 0.09, 0.3, P.gold, 0, 0.36, 0, 8, { metalness: 0.8 });
+  cyl(scope, 0.035, 0.035, 0.7, P.gold, 0, 0.72, 0, 6, { metalness: 0.8 });
+  const tube = new THREE.Group(); tube.position.set(0, 1.0, 0); tube.rotation.order = 'YXZ'; tube.rotation.y = -0.85; tube.rotation.x = -0.55; scope.add(tube);
+  const tubeMesh = mesh(tube, new THREE.CylinderGeometry(0.15, 0.2, 1.5, 18), M(0x5c4d8f, { metalness: 0.5, roughness: 0.3 }), 0, 0, 0.1); tubeMesh.rotation.x = Math.PI / 2;
+  mesh(tube, new THREE.TorusGeometry(0.2, 0.035, 8, 20), M(P.gold, { metalness: 0.85 }), 0, 0, 0.85);
+  mesh(tube, new THREE.TorusGeometry(0.16, 0.03, 8, 20), M(P.gold, { metalness: 0.85 }), 0, 0, 0.55);
+  sph(tube, 0.14, 0xcfe0ff, 0, 0, 0.86, 12, { emissive: 0xbcd2ff, emissiveIntensity: 0.8, transparent: true, opacity: 0.85 });
+  /* dua tanaman kecil di ujung jembatan */
+  [[-8.9, -12.3], [8.9, -12.3]].forEach(([x, z]) => {
+    cyl(g, 0.26, 0.2, 0.4, P.beige, x, L2Y + 0.2, z, 12);
+    sph(g, 0.38, 0x8fb9a8, x, L2Y + 0.72, z, 10, { roughness: 0.9 });
+  });
+
+  /* --- Pojok Baca Atas (lantai 3, galeri kiri): karpet, dua kursi empuk, meja kecil --- */
+  const nook = new THREE.Group(); nook.position.set(-11.6, L3Y, 3.3); g.add(nook);
+  const nookRug = mesh(nook, new THREE.CircleGeometry(2.0, 40), M(0x4a3f7a, { roughness: 0.9, side: THREE.DoubleSide }), -0.1, 0.015, 0); nookRug.rotation.x = -Math.PI / 2;
+  const nookRugRing = mesh(nook, new THREE.RingGeometry(1.72, 1.86, 40), M(0xe8c46a, { metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide }), -0.1, 0.02, 0); nookRugRing.rotation.x = -Math.PI / 2;
+  const armchair = (ax, az) => {
+    const c = new THREE.Group(); c.position.set(ax, L3Y, az); g.add(c);
+    box(c, 0.95, 0.36, 0.95, 0x7a5c9e, 0, 0.36, 0, { roughness: 0.85 });
+    box(c, 0.2, 0.85, 0.98, 0x6a4d8c, -0.42, 0.75, 0, { roughness: 0.85 });
+    box(c, 0.92, 0.52, 0.12, 0x6a4d8c, 0.02, 0.56, 0.46, { roughness: 0.85 });
+    box(c, 0.92, 0.52, 0.12, 0x6a4d8c, 0.02, 0.56, -0.46, { roughness: 0.85 });
+    box(c, 0.74, 0.1, 0.7, P.cream, 0.06, 0.6, 0, { roughness: 0.9 });
+    goldTrim(c, 0.98, 0.08, 0.98, 0, 0.14, 0);
+    [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]].forEach(([lx, lz]) => cyl(c, 0.04, 0.05, 0.12, P.gold, lx, 0.06, lz, 6, { metalness: 0.7 }));
+  };
+  armchair(-12.05, 1.6); armchair(-12.05, 4.9);
+  /* meja samping bundar + lampu hangat + buku */
+  const nt = new THREE.Group(); nt.position.set(-11.9, L3Y, 3.3); g.add(nt);
+  cyl(nt, 0.04, 0.06, 0.62, P.gold, 0, 0.31, 0, 8, { metalness: 0.8 });
+  cyl(nt, 0.28, 0.32, 0.06, P.gold, 0, 0.03, 0, 14, { metalness: 0.8 });
+  cyl(nt, 0.42, 0.42, 0.06, P.marble, 0, 0.64, 0, 20, { roughness: 0.25 });
+  cyl(nt, 0.1, 0.13, 0.06, P.gold, 0.14, 0.7, -0.12, 10, { metalness: 0.75 });
+  cyl(nt, 0.03, 0.03, 0.24, P.gold, 0.14, 0.84, -0.12, 6, { metalness: 0.75 });
+  const nookLamp = sph(nt, 0.16, 0xffe9b8, 0.14, 1.02, -0.12, 12, { emissive: 0xffd98a, emissiveIntensity: 1.6 });
+  box(nt, 0.3, 0.06, 0.22, P.purple, -0.16, 0.7, 0.12); box(nt, 0.26, 0.04, 0.18, P.cream, -0.16, 0.75, 0.12);
+  box(nt, 0.26, 0.05, 0.2, P.gold, -0.14, 0.7, -0.14); box(nt, 0.22, 0.04, 0.17, P.cream, -0.14, 0.745, -0.14);
+  /* rak buku kecil di dinding pojok baca */
+  const nshelf = new THREE.Group(); nshelf.position.set(-12.95, L3Y, 3.3); g.add(nshelf);
+  box(nshelf, 0.42, 1.9, 1.9, P.wood, 0, 0.95, 0, { roughness: 0.65 });
+  for (let lvl = 0; lvl < 3; lvl++) {
+    box(nshelf, 0.5, 0.07, 1.9, P.woodLight, 0.02, 0.42 + lvl * 0.56, 0);
+    for (let b = 0; b < 6; b++) box(nshelf, 0.26, 0.34, 0.12, pick(l3Cols), 0.12, 0.62 + lvl * 0.56, -0.72 + b * 0.29, { roughness: 0.65 });
+  }
+  goldTrim(nshelf, 0.46, 0.08, 1.96, 0, 1.92, 0);
+
+  /* --- Lemari Buku Langka (lantai 3, galeri kanan) --- */
+  const rare = new THREE.Group(); rare.position.set(11.7, L3Y, 6.6); g.add(rare);
+  box(rare, 1.3, 0.8, 0.7, P.marble, 0, 0.4, 0, { roughness: 0.3, metalness: 0.15 });
+  goldTrim(rare, 1.36, 0.08, 0.76, 0, 0.82, 0);
+  goldTrim(rare, 1.4, 0.14, 0.8, 0, 0.1, 0);
+  const caseGlass = mesh(rare, new THREE.BoxGeometry(1.2, 0.82, 0.6), glassRailMat, 0, 1.28, 0);
+  const rareGlass = new THREE.MeshPhysicalMaterial({ color: 0xd8e6ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  caseGlass.material = rareGlass;
+  goldTrim(rare, 1.26, 0.06, 0.66, 0, 1.71, 0);
+  [[-0.58, -0.28], [0.58, -0.28], [-0.58, 0.28], [0.58, 0.28]].forEach(([lx, lz]) => goldTrim(rare, 0.05, 0.84, 0.05, lx, 1.28, lz));
+  /* buku terbuka di dalam lemari */
+  const ob1 = box(rare, 0.46, 0.05, 0.5, P.cream, -0.2, 0.99, 0); ob1.rotation.z = 0.16;
+  const ob2 = box(rare, 0.46, 0.05, 0.5, P.cream, 0.2, 0.99, 0); ob2.rotation.z = -0.16;
+  box(rare, 1.02, 0.03, 0.56, P.purple, 0, 0.93, 0);
+  const gem = mesh(rare, new THREE.OctahedronGeometry(0.12), G(0xffe2a0, 1.6), 0, 1.4, 0); gem.userData.noMerge = true;
+  const rareLight = new THREE.PointLight(0xffe2b0, 10, 6); rareLight.position.set(0, 1.55, 0); rare.add(rareLight);
+
+  /* --- lampu lantai galeri atas + tanaman kecil --- */
+  [[-13.12, -1.55], [13.12, -1.55], [-13.12, 3.15], [13.12, 3.15]].forEach(([x, z]) => {
+    cyl(rare.parent, 0.06, 0.1, 2.3, P.gold, x, L3Y + 1.15, z, 8, { metalness: 0.75 });
+    sph(rare.parent, 0.24, 0xffe9b8, x, L3Y + 2.42, z, 12, { emissive: 0xffd98a, emissiveIntensity: 1.5 });
+  });
+  [[-12.9, 8.35], [12.9, 8.35], [-12.9, -10.55], [12.9, -10.55]].forEach(([x, z]) => {
+    cyl(g, 0.28, 0.22, 0.42, P.beige, x, L3Y + 0.21, z, 12);
+    sph(g, 0.42, 0x8fb9a8, x, L3Y + 0.78, z, 10, { roughness: 0.9 });
+  });
+
+  /* --- papan penunjuk tingkat --- */
+  sign(g, 'LANTAI 2 ↑', 'Balkon Baca · Tangga Kiri', 2.8, 0.7, -7.9, 2.7, 4.4);
+  sign(g, 'JEMBATAN BINTANG', 'Lantai 2 · Jalan bintang di depan jendela', 3.6, 0.85, 0, 9.6, -10.42);
+  sign(g, 'LANTAI 3 ↑', 'Galeri Atas · Tangga Kanan', 2.8, 0.7, 8.2, 7.6, -9.3, Math.PI / 2);
+  sign(g, 'GALERI ATAS', 'Pojok Baca · Lemari Buku Langka · Rak Baru', 3.6, 0.85, 7.9, 10.6, 5.86);
+
+  /* --- lampu hangat lantai atas (2 buah) --- */
+  const lNook = new THREE.PointLight(0xffdfb0, 20, 14); lNook.position.set(-11.6, L3Y + 2.7, 3.0); g.add(lNook);
+  const lTop = new THREE.PointLight(0xd4c6f2, 20, 16); lTop.position.set(11.4, L3Y + 2.7, 1.5); g.add(lTop);
+
 
   return g;
 }
