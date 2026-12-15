@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=86';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=86';
-import { Player } from './player.js?v=86';
-import { ui } from './ui.js?v=86';
-import { CharacterStudio } from './characterUI.js?v=86';
-import { createActivities, CAFE_MENU } from './activities.js?v=86';
-import { createLibrary } from './library.js?v=86';
-import * as store from './store.js?v=86';
-import { net } from './multiplayer.js?v=86';
-import { createVoice } from './voice.js?v=86';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=86';
-import { createVR, vrDeviceLabel } from './vr.js?v=86';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=87';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=87';
+import { Player } from './player.js?v=87';
+import { ui } from './ui.js?v=87';
+import { CharacterStudio } from './characterUI.js?v=87';
+import { createActivities, CAFE_MENU } from './activities.js?v=87';
+import { createLibrary } from './library.js?v=87';
+import * as store from './store.js?v=87';
+import { net } from './multiplayer.js?v=87';
+import { createVoice } from './voice.js?v=87';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=87';
+import { createVR, vrDeviceLabel } from './vr.js?v=87';
 
 /* ============================================================
    ASTRAVIA — main
@@ -43,6 +43,9 @@ let previewScene, previewCamera, previewControls, previewChar;
 let mode = 'game';
 let currentLoc = 'city';
 let transitioning = false;
+let desktopVr = false;
+let dvrYaw = 0, dvrPitch = 0;
+let dvrPointerLocked = false;
 let elapsed = 0;
 let last = performance.now();
 let locationName = 'Kota Astravia';
@@ -361,6 +364,7 @@ function goto(name, spawnOverride = null) {
   if (!LOC_META[name] || transitioning) return;
   if (name === currentLoc && !spawnOverride) return;
   transitioning = true;
+  setTimeout(() => { transitioning = false; }, 2000);
   ui.prompt('', false);
   try { library?.closeReader(); } catch { /* not ready */ }
   ui.closeDialog();
@@ -370,6 +374,7 @@ function goto(name, spawnOverride = null) {
   camera.fov = 40;
   camera.updateProjectionMatrix();
   setTimeout(() => {
+    try {
     if (world.locations[currentLoc]) world.locations[currentLoc].visible = false;
     currentLoc = name;
     locationName = LOC_META[name].name;
@@ -393,6 +398,11 @@ function goto(name, spawnOverride = null) {
     ui.fade(false);
     if (name === 'library') setTimeout(() => library?.showWelcomeHint(), 650);
     if (name === 'observatory') applyObsMood();
+    } catch (e) {
+      console.warn('goto failed', e);
+      try { ui.fade(false); } catch { /* ignore */ }
+      transitioning = false;
+    }
 
     setTimeout(() => { transitioning = false; }, 160);
   }, 480);
@@ -722,9 +732,37 @@ function vrStart() {
   if (!vr) return;
   if (vr.active) { vr.end(); return; }
   if (mode !== 'game' || !player) { ui.toast('Masuk ke dunia dulu sebelum mengaktifkan VR.'); return; }
+  /* on desktop Chrome (no WebXR headset) fall back to a screen-based VR
+     preview so the 3D world can still be explored in first person */
+  if (!vr.supported) {
+    toggleDesktopVr();
+    return;
+  }
   /* try to enter VR right inside the tap: Quest Browser needs the user
      gesture for the session request. Show the guide only when it fails. */
-  Promise.resolve(vr.start()).then((ok) => { if (!ok) vrPanel(); });
+  Promise.resolve(vr.start()).then((ok) => { if (!ok) { toggleDesktopVr(); } });
+}
+
+function toggleDesktopVr() {
+  if (mode !== 'game' || !player) { ui.toast('Masuk ke dunia dulu sebelum mengaktifkan VR.'); return; }
+  if (desktopVr) {
+    desktopVr = false;
+    player.group.visible = true;
+    controls.enabled = true;
+    try { document.exitPointerLock(); } catch { /* ignore */ }
+    try { resetCamera([player.pos.x, player.pos.y, player.pos.z]); } catch { /* ignore */ }
+    ui.toast('Mode layar VR selesai.');
+    return;
+  }
+  desktopVr = true;
+  player.group.visible = false;
+  controls.enabled = false;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  dvrYaw = Math.atan2(-dir.x, -dir.z);
+  dvrPitch = 0;
+  try { renderer.domElement.requestPointerLock(); } catch { /* ignore */ }
+  ui.toast('Mode layar VR aktif. Gerakkan mouse untuk melihat, WASD berjalan, Esc keluar.');
 }
 
 function vrPanel() {
@@ -753,6 +791,9 @@ function vrPanel() {
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Sinkronisasi real-time</p>
       <p class="text-xs text-[#cbb98a]">Saat VR aktif, posisi pemain, avatar, nama, emote, dan aktivitas tetap dikirim ke ruang multiplayer yang sama. Pemain lain di HP/PC melihat avatarmu bergerak seperti biasa, dan kamu melihat mereka di dalam VR.</p>
+    </div>
+    <div class="card-item"><p class="gold text-sm mb-1">Mode layar (Chrome tab)</p>
+      <p class="text-xs text-[#cbb98a]">Kalau tidak punya headset, tekan tombol <b>🥽 VR</b> di kanan atas untuk masuk mode layar VR: tampilan orang pertama, mouse untuk melihat, WASD untuk berjalan, Esc untuk keluar.</p>
     </div>
     ${inGame ? '<button id="vrGoBtn" class="btn-gold w-full">🥽 Masuk Mode VR Sekarang</button>' : '<p class="text-xs text-[#9aa0b8]">Masuk ke dunia dulu, lalu tekan tombol ini untuk langsung masuk ruang virtual.</p>'}`;
   ui.modal({ title: 'MODE VR — META QUEST 2', content: box, wide: false });
@@ -1974,6 +2015,17 @@ async function boot() {
 
   try { startSharedRoom(); } catch { /* ignore */ }
   bindInput();
+  /* desktop VR: pointer lock + mouse look */
+  document.addEventListener('pointerlockchange', () => {
+    dvrPointerLocked = (document.pointerLockElement === renderer.domElement);
+  });
+  renderer.domElement.addEventListener('mousemove', (e) => {
+    if (!desktopVr || !dvrPointerLocked) return;
+    dvrYaw -= (e.movementX || 0) * 0.0025;
+    dvrPitch -= (e.movementY || 0) * 0.0025;
+    if (dvrPitch < -1.2) dvrPitch = -1.2;
+    if (dvrPitch > 1.2) dvrPitch = 1.2;
+  });
   window.addEventListener('resize', onResize);
 
   /* multiplayer */
@@ -2088,7 +2140,7 @@ function quickTravel(id) {
   if (transitioning) return;
   if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library' || id === 'observatory' || id === 'mosque') { goto(id); return; }
   const spawns = {
-    starwish: [-7, 0, -0.6],
+    starwish: [-11.5, 0, -2.6],
     astrowalk: [7, 0, -0.6],
     stories: [0, 0, -6.2]
   };
@@ -2149,6 +2201,14 @@ function loop(now) {
   if (vr?.active) {
     /* XR headset drives the camera; the rig follows the player */
     vr.update(dt, elapsed);
+  } else if (desktopVr) {
+    /* first-person desktop VR preview */
+    player.facing = dvrYaw;
+    player.group.rotation.y = dvrYaw;
+    camera.position.set(player.pos.x, player.pos.y + 1.6, player.pos.z);
+    camera.rotation.set(dvrPitch, dvrYaw, 0, 'YXZ');
+    camera.fov = 75;
+    camera.updateProjectionMatrix();
   } else {
     /* camera follow */
     const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.15, player.pos.z);
