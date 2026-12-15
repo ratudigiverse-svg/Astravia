@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=94';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=95';
 
 /* ============================================================
    ASTRAVIA world builder

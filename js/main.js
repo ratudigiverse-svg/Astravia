@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=94';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=94';
-import { Player } from './player.js?v=94';
-import { ui } from './ui.js?v=94';
-import { CharacterStudio } from './characterUI.js?v=94';
-import { createActivities, CAFE_MENU } from './activities.js?v=94';
-import { createLibrary } from './library.js?v=94';
-import * as store from './store.js?v=94';
-import { net } from './multiplayer.js?v=94';
-import { createVoice } from './voice.js?v=94';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=94';
-import { createVR, vrDeviceLabel } from './vr.js?v=94';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=95';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=95';
+import { Player } from './player.js?v=95';
+import { ui } from './ui.js?v=95';
+import { CharacterStudio } from './characterUI.js?v=95';
+import { createActivities, CAFE_MENU } from './activities.js?v=95';
+import { createLibrary } from './library.js?v=95';
+import * as store from './store.js?v=95';
+import { net } from './multiplayer.js?v=95';
+import { createVoice } from './voice.js?v=95';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=95';
+import { createVR, vrDeviceLabel } from './vr.js?v=95';
 
 /* ============================================================
    ASTRAVIA — main

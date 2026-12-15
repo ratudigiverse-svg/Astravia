@@ -382,8 +382,15 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #authGate input{touch-action:manipulation;-webkit-user-select:text;user-select:text;}
 
 /* ---- obrolan bersama ---- */
-#chatBox{position:absolute;left:12px;bottom:calc(7.75rem + env(safe-area-inset-bottom));width:min(285px,calc(100vw - 170px));z-index:47;font-family:system-ui,sans-serif;}
-@media(max-width:767px){#chatBox{width:min(240px,calc(100vw - 150px))}}
+#chatBox{position:absolute;left:calc(134px + env(safe-area-inset-left));bottom:calc(7.75rem + env(safe-area-inset-bottom));width:min(285px,calc(100vw - 220px));z-index:47;font-family:system-ui,sans-serif;}
+@media(max-width:767px){
+  #chatBox{left:12px;bottom:calc(16rem + env(safe-area-inset-bottom));width:min(240px,calc(100vw - 86px))}
+  .stamina-hud{bottom:calc(20.5rem + env(safe-area-inset-bottom));right:12px}
+}
+@media (pointer:coarse) and (min-width:600px) and (max-width:767px){
+  #chatBox{bottom:calc(8rem + clamp(140px,22vmin,196px) + 10px + env(safe-area-inset-bottom));width:min(280px,calc(100vw - 86px))}
+  .stamina-hud{right:calc(32px + clamp(68px,11.5vmin,92px) + env(safe-area-inset-right));bottom:calc(8rem + clamp(68px,11.5vmin,92px)*1.5 - 2px + env(safe-area-inset-bottom));width:150px}
+}
 #chatLog{max-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;}
 #chatLog.show{display:flex;}
 .chat-msg{background:rgba(10,14,28,.78);border:1px solid rgba(232,196,106,.28);border-radius:12px;padding:5px 8px;font-size:12px;line-height:1.35;color:#f7f1e4;backdrop-filter:blur(6px);max-width:88%;}
@@ -394,7 +401,11 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #chatInput{flex:1;min-width:0;min-height:38px;border-radius:999px;border:1px solid rgba(232,196,106,.4);background:rgba(8,10,22,.85);color:#f7f1e4;padding:0 12px;font-size:14px;outline:none;touch-action:manipulation;}
 #chatSend{min-height:38px;min-width:56px;border-radius:999px;border:0;background:linear-gradient(180deg,#f3db9d,#e8c46a);color:#241a05;font-weight:800;font-size:12px;padding:0 12px;touch-action:manipulation;}
 #chatStatus{margin-top:4px;font-size:10px;color:#cbb98a;text-shadow:0 1px 4px #000;}
-@media (pointer:coarse) and (min-width:600px){#chatBox{left:22px;bottom:calc(8.5rem + env(safe-area-inset-bottom));width:min(320px,calc(100vw - 220px))}#chatInput,#chatSend{min-height:40px}}
+@media (pointer:coarse) and (min-width:768px){
+  #chatBox{left:calc(32px + clamp(140px,22vmin,196px) + env(safe-area-inset-left));bottom:calc(8rem + env(safe-area-inset-bottom));width:min(320px,calc(100vw - 360px))}
+  #chatInput,#chatSend{min-height:40px}
+  .stamina-hud{right:calc(34px + clamp(68px,11.5vmin,92px) + env(safe-area-inset-right));bottom:calc(8rem + clamp(68px,11.5vmin,92px)*1.5 - 2px + env(safe-area-inset-bottom));width:150px}
+}
 
 @media (prefers-reduced-motion: reduce){
   .leaf.flipping,.leaf.intro-flip{transition:none !important;}
