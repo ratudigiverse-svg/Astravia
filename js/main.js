@@ -743,26 +743,59 @@ function vrStart() {
   Promise.resolve(vr.start()).then((ok) => { if (!ok) { toggleDesktopVr(); } });
 }
 
+let vrPanelEl = null;
+function removeVrPanel() { if (vrPanelEl) { vrPanelEl.remove(); vrPanelEl = null; } }
 function toggleDesktopVr() {
   if (mode !== 'game' || !player) { ui.toast('Masuk ke dunia dulu sebelum mengaktifkan VR.'); return; }
   if (desktopVr) {
     desktopVr = false;
-    player.group.visible = true;
-    controls.enabled = true;
-    try { document.exitPointerLock(); } catch { /* ignore */ }
-    try { resetCamera([player.pos.x, player.pos.y, player.pos.z]); } catch { /* ignore */ }
+    removeVrPanel();
     ui.toast('Mode layar VR selesai.');
     return;
   }
   desktopVr = true;
-  player.group.visible = false;
-  controls.enabled = false;
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  dvrYaw = Math.atan2(-dir.x, -dir.z);
-  dvrPitch = 0;
-  try { renderer.domElement.requestPointerLock(); } catch { /* ignore */ }
-  ui.toast('Mode layar VR aktif. Gerakkan mouse untuk melihat, WASD berjalan, Esc keluar.');
+  /* floating VR control pad that is guaranteed to show on any device */
+  vrPanelEl = document.createElement('div');
+  vrPanelEl.id = 'vrPad';
+  vrPanelEl.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:50;display:flex;flex-direction:column;gap:6px;padding:8px;background:rgba(9,14,30,0.75);border:1px solid rgba(232,196,106,0.5);border-radius:12px;';
+  const mkBtn = (label, onDown, onUp) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.style.cssText = 'min-width:44px;min-height:44px;padding:6px 10px;border-radius:8px;background:rgba(232,196,106,0.2);color:#f7f1e4;border:1px solid rgba(232,196,106,0.4);font-size:14px;touch-action:none;';
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); onDown(); });
+    b.addEventListener('pointerup', (e) => { e.preventDefault(); if (onUp) onUp(); });
+    b.addEventListener('pointerleave', (e) => { if (onUp) onUp(); });
+    return b;
+  };
+  /* D-pad */
+  const dpad = document.createElement('div');
+  dpad.style.cssText = 'display:grid;grid-template-columns:repeat(3,44px);gap:4px;justify-items:center;';
+  const up = mkBtn('▲', () => { keys.KeyW = true; }, () => { keys.KeyW = false; });
+  const left = mkBtn('◀', () => { keys.KeyA = true; }, () => { keys.KeyA = false; });
+  const down = mkBtn('▼', () => { keys.KeyS = true; }, () => { keys.KeyS = false; });
+  const right = mkBtn('▶', () => { keys.KeyD = true; }, () => { keys.KeyD = false; });
+  const empty = document.createElement('div');
+  dpad.append(empty, up, empty.cloneNode(), left, empty.cloneNode(), right, empty.cloneNode(), down, empty.cloneNode());
+  // fix order: place properly
+  dpad.innerHTML = '';
+  dpad.append(empty, up, document.createElement('div'));
+  // rebuild cleanly
+  vrPanelEl.innerHTML = '';
+  const row1 = document.createElement('div'); row1.style.cssText='display:flex;gap:4px;justify-content:center;'; row1.append(document.createElement('div'), up, document.createElement('div'));
+  const row2 = document.createElement('div'); row2.style.cssText='display:flex;gap:4px;justify-content:center;'; row2.append(left, document.createElement('div'), right);
+  const row3 = document.createElement('div'); row3.style.cssText='display:flex;gap:4px;justify-content:center;'; row3.append(document.createElement('div'), down, document.createElement('div'));
+  const pad = document.createElement('div'); pad.append(row1, row2, row3);
+  vrPanelEl.append(pad);
+  const actions = document.createElement('div'); actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px;';
+  actions.append(
+    mkBtn('Aksi', () => interact(), null),
+    mkBtn('Lari', () => { touchRun = !touchRun; $('#touchRun')?.classList.toggle('on', touchRun); }, null),
+    mkBtn('Lompat', () => { input.jump = true; }, null),
+    mkBtn('Tutup', () => toggleDesktopVr(), null)
+  );
+  vrPanelEl.append(actions);
+  document.body.append(vrPanelEl);
+  ui.toast('Mode layar VR aktif. Pakai tombol di kiri bawah, atau WASD/panah.');
 }
 
 function vrPanel() {
@@ -2201,14 +2234,6 @@ function loop(now) {
   if (vr?.active) {
     /* XR headset drives the camera; the rig follows the player */
     vr.update(dt, elapsed);
-  } else if (desktopVr) {
-    /* first-person desktop VR preview */
-    player.facing = dvrYaw;
-    player.group.rotation.y = dvrYaw;
-    camera.position.set(player.pos.x, player.pos.y + 1.6, player.pos.z);
-    camera.rotation.set(dvrPitch, dvrYaw, 0, 'YXZ');
-    camera.fov = 75;
-    camera.updateProjectionMatrix();
   } else {
     /* camera follow */
     const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.15, player.pos.z);
