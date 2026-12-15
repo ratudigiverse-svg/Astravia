@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=58';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=58';
-import { Player } from './player.js?v=58';
-import { ui } from './ui.js?v=58';
-import { CharacterStudio } from './characterUI.js?v=58';
-import { createActivities, CAFE_MENU } from './activities.js?v=58';
-import { createLibrary } from './library.js?v=58';
-import * as store from './store.js?v=58';
-import { net } from './multiplayer.js?v=58';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=58';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=61';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=61';
+import { Player } from './player.js?v=61';
+import { ui } from './ui.js?v=61';
+import { CharacterStudio } from './characterUI.js?v=61';
+import { createActivities, CAFE_MENU } from './activities.js?v=61';
+import { createLibrary } from './library.js?v=61';
+import * as store from './store.js?v=61';
+import { net } from './multiplayer.js?v=61';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=61';
 
 /* ============================================================
    ASTRAVIA — main
@@ -764,7 +764,7 @@ function startSharedRoom() {
     (list || []).forEach((m) => {
       if (!m?.id || remotes.has(m.id)) return;
       const at = net.lastPos?.get(m.id) || m;
-      const r = remoteAvatar({ id: m.id, name: m.name, role: m.role, loc: m.loc || 'city', x: typeof at?.x === 'number' ? at.x : 0, z: typeof at?.z === 'number' ? at.z : 13 });
+      const r = remoteAvatar({ id: m.id, name: m.name, role: m.role, loc: 'city', x: typeof at?.x === 'number' ? at.x : 0, z: typeof at?.z === 'number' ? at.z : 13 });
       r.last = Date.now();
     });
   });
@@ -773,7 +773,7 @@ function startSharedRoom() {
     if (res?.ok) {
       chatStatus('✦ Menghubungkan ke satu dunia ASTRAVIA… semua pemain dari link ini berkumpul di kota yang sama.');
       setTimeout(() => presenceCount([...(net.peers?.values?.() || [])]), 2500);
-      setTimeout(() => { try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: true, at: Date.now() }); } catch { /* ignore */ } }, 900);
+      setTimeout(() => { try { if (isDeveloper()) net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: true, role: 'developer', dev: true, at: Date.now() }); } catch { /* ignore */ } }, 900);
     } else {
       chatStatus('Mode lokal di perangkat ini. Pemain lain dari link yang sama akan bertemu di sini saat ruang online terhubung.');
     }
@@ -782,12 +782,15 @@ function startSharedRoom() {
 function applySharedVideo(p, broadcastIt) {
   if (!p) return;
   const vid = youtubeIdFrom(p.vid || p.videoId || p.id); if (!vid) return;
-  const next = { id: vid, title: p.title || 'ASTRAVIA — Video Kota', playing: p.playing !== false };
+  const fromRole = p.from && typeof net.peers?.get === 'function' ? net.peers.get(p.from)?.role : null;
+  const isDev = (p.role === 'developer') || fromRole === 'developer' || (p.dev === true && (p.role === 'developer' || fromRole === 'developer' || p.fromName === 'Astra Develop'));
+  if (!isDev) return;
+  const next = { id: vid, title: p.title || 'ASTRAVIA — Video Kota', playing: p.playing !== false, role: 'developer' };
   ytLastShared = { ...next, at: Date.now() };
   ytSetCurrent(next);
   ytRefreshOwnerPanel();
   ytRepaintCityScreen(next);
-  if (broadcastIt) { try { net.sendVideo({ id: next.id, title: next.title, playing: true, at: Date.now() }); } catch { /* ignore */ } }
+  if (broadcastIt) { try { net.sendVideo({ id: next.id, title: next.title, playing: true, role: 'developer', dev: true, at: Date.now() }); } catch { /* ignore */ } }
 }
 function ytRepaintCityScreen(video) {
   try {
@@ -1055,7 +1058,7 @@ function ytTogglePlayPause() {
   if (ytPlayerApi) {
     if (ytPlaying) { ytPlayerApi.pauseVideo?.(); }
     else { ytPlayerApi.playVideo?.(); }
-    try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: !ytPlaying, at: Date.now() }); } catch { /* ignore */ }
+    try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: !ytPlaying, role: 'developer', dev: true, at: Date.now() }); } catch { /* ignore */ }
     ytUpdatePlayButton();
     return;
   }
@@ -1084,7 +1087,7 @@ function ytRefreshOwnerPanel() {
   if (title) title.disabled = !unlock;
   const saveBtn = $('#ytSaveBtn');
   if (saveBtn) saveBtn.textContent = unlock ? 'Simpan & Putar' : 'Masukkan PIN & Buka Link';
-  if (link && !unlock && !link.value) { const c = ytGetCurrent(); link.value = `https://www.youtube.com/watch?v=${c.id}`; }
+  if (link && !link.value) { const c = ytGetCurrent(); link.value = `https://www.youtube.com/watch?v=${c.id}`; }
   if (title && !title.value) title.value = ytGetCurrent().title || '';
 }
 let ytSaveAt = 0;
@@ -1109,7 +1112,8 @@ async function ytHandleOwnerSave() {
     if (!vid) { say('Tempel link YouTube dulu, baru tekan Simpan & Putar.'); ui.toast('Tempel link YouTube dulu.'); try { linkEl?.focus(); } catch { /* ignore */ } return; }
     const next = { id: vid, title };
     ytSetCurrent(next);
-    try { net.sendVideo({ id: next.id, title: next.title, playing: true, at: Date.now() }); } catch { /* ignore */ }
+    ytLastShared = { ...next, playing: true, role: 'developer', at: Date.now() };
+    try { net.sendVideo({ id: next.id, title: next.title, playing: true, role: 'developer', dev: true, at: Date.now() }); } catch { /* ignore */ }
     ytRepaintCityScreen(next);
     ytRefreshOwnerPanel();
     ui.toast('Video layar kota diganti untuk semua pemain di kota.');
@@ -1139,8 +1143,15 @@ async function ytHandleOwnerSave() {
   if (pinInput) pinInput.value = '';
   const confirmEl = $('#ytPinConfirm');
   if (confirmEl) confirmEl.value = '';
-  if (linkEl) linkEl.value = '';
   ytRefreshOwnerPanel();
+  /* keep the owner's own stored link on screen: refresh must not blank it,
+     and the next save must read what the owner typed */
+  try {
+    const cur = ytGetCurrent();
+    if (linkEl && !linkEl.value) linkEl.value = `https://www.youtube.com/watch?v=${cur.id}`;
+    const tEl = $('#ytVideoTitle');
+    if (tEl && !tEl.value) tEl.value = cur.title || '';
+  } catch { /* ignore */ }
   say('PIN benar. Kolom link sudah terbuka. Tempel link YouTube baru, lalu tekan Simpan & Putar.');
   ui.toast('PIN benar. Kolom link sudah terbuka.');
   try { linkEl?.focus(); } catch { /* ignore */ }
@@ -1497,7 +1508,8 @@ function authFinishAfterSignIn() {
   /* called from boot's auth branch once the account gate resolves */
   if (state.character) {
     buildPlayer(state.character);
-    currentLoc = LOC_META[state.lastLoc] ? state.lastLoc : 'city';
+    state.lastLoc = 'city'; try { store.commit(); } catch { /* ignore */ }
+    currentLoc = 'city';
     world.locations.city.visible = currentLoc === 'city';
     Object.entries(world.locations).forEach(([k, g]) => { g.visible = k === currentLoc; });
     const meta = LOC_META[currentLoc];
@@ -1627,7 +1639,8 @@ async function boot() {
   }
   if (state.character) {
     buildPlayer(state.character);
-    currentLoc = LOC_META[state.lastLoc] ? state.lastLoc : 'city';
+    state.lastLoc = 'city'; try { store.commit(); } catch { /* ignore */ }
+    currentLoc = 'city';
     world.locations.city.visible = currentLoc === 'city';
     Object.entries(world.locations).forEach(([k, g]) => { g.visible = k === currentLoc; });
     const meta = LOC_META[currentLoc];
