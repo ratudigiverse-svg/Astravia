@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=79';
+import { ui } from './ui.js?v=80';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=79';
+} from './store.js?v=80';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1131,12 +1131,24 @@ export function createActivities(ctx) {
       ['لَكُمْ دِينُكُمْ وَلِيَ دِينِ', 'Untukmu agamamu, dan untukku agamaku.']
     ]}
   ];
+  /* global ayah number of the first ayah of each surah (AlQuran Cloud CDN) */
+  const QURAN_OFFSET = { 1: 1, 103: 6177, 108: 6205, 109: 6208, 110: 6214, 112: 6222, 113: 6226, 114: 6231 };
+  let quranAudio = null;
+  let quranTimer = null;
+  function stopQuranAudio() {
+    if (quranTimer) { clearTimeout(quranTimer); quranTimer = null; }
+    if (quranAudio) {
+      try { quranAudio.pause(); quranAudio.removeAttribute('src'); quranAudio.load(); } catch (e) {}
+      quranAudio = null;
+    }
+  }
   function openMosqueBooks() {
     const state0 = getState();
     state0.quranRead = state0.quranRead || [];
     let current = -1; /* -1 = daftar surat */
     const box = el('div', 'space-y-3');
     const draw = () => {
+      stopQuranAudio();
       box.innerHTML = '';
       const st = getState();
       st.quranRead = st.quranRead || [];
@@ -1160,6 +1172,38 @@ export function createActivities(ctx) {
         const read = st.quranRead.includes(s.no);
         box.appendChild(el('p', 'title-font text-lg gold text-center', `Surat ${s.no}. ${s.name}`));
         box.appendChild(el('p', 'text-xs text-[#9aa0b8] text-center', s.arti + ' · ' + s.ayat.length + ' ayat'));
+        const audioRow = el('div', 'flex items-center justify-center gap-2 flex-wrap');
+        const audioStatus = el('span', 'text-xs text-[#9aa0b8]', 'Suara: Misyari Rasyid Al-Afasy');
+        const playBtn = btn('▶ Putar Suara', 'btn-gold', () => {
+          stopQuranAudio();
+          const startNum = QURAN_OFFSET[s.no];
+          if (!startNum) { audioStatus.textContent = 'Suara untuk surat ini belum ada.'; return; }
+          let idx = 0;
+          const nextAyah = () => {
+            if (idx >= s.ayat.length) {
+              audioStatus.textContent = 'Selesai. Kamu sudah mendengarkan surat ini sampai habis.';
+              playBtn.textContent = '▶ Putar Lagi';
+              return;
+            }
+            const url = 'https://cdn.islamic.network/quran/audio/64/ar.alafasy/' + (startNum + idx) + '.mp3';
+            quranAudio = new Audio(url);
+            quranAudio.preload = 'auto';
+            audioStatus.textContent = 'Memutar suara… ayat ' + (idx + 1) + '/' + s.ayat.length;
+            quranAudio.play().catch(() => { audioStatus.textContent = 'Suara tidak bisa diputar. Periksa internet kamu, lalu coba lagi.'; });
+            quranAudio.addEventListener('ended', () => { idx++; quranTimer = setTimeout(nextAyah, 450); });
+            quranAudio.addEventListener('error', () => { audioStatus.textContent = 'Suara tidak bisa diputar. Periksa internet kamu, lalu coba lagi.'; });
+          };
+          nextAyah();
+        });
+        const stopBtn = btn('⏹ Berhenti', 'btn-soft', () => {
+          stopQuranAudio();
+          audioStatus.textContent = 'Suara berhenti.';
+          playBtn.textContent = '▶ Putar Suara';
+        });
+        audioRow.appendChild(playBtn);
+        audioRow.appendChild(stopBtn);
+        audioRow.appendChild(audioStatus);
+        box.appendChild(audioRow);
         const pages = el('div', 'space-y-3 rounded-xl border border-[#e8c46a]/25 bg-[#f7f1e4] p-4 max-h-[46vh] overflow-y-auto');
         s.ayat.forEach(([ar, id], i) => {
           const row = el('div', 'space-y-1');
