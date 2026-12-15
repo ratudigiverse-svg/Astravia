@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=105';
+import { ui } from './ui.js?v=106';
+import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=106';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
-} from './store.js?v=105';
+} from './store.js?v=106';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1465,6 +1466,95 @@ export function createActivities(ctx) {
     ui.modal({ title: 'SIANG / MALAM OBSERVATORIUM', content: box, wide: true });
   }
 
+  /* ---------- lift Kota Aurora: L1 (0) <-> L2 (5.2) <-> L3 (10.4) ---------- */
+  let liftTrip = null; /* { phase, t, fromY, toY, fromZ, toZ } */
+  const LIFT_Z = { low: 1.6, mid: -6.6 };
+  function liftCabinNow() {
+    const g = ctx.world?.locations?.aurora;
+    return g?.userData?.liftCabin || null;
+  }
+  function startLift(toY, fromLabel) {
+    const player = ctx.getPlayer();
+    if (!player || liftTrip || ctx.loc !== 'aurora') return;
+    liftTrip = { phase: 'move', t: 0, fromY: player.pos.y, toY, dur: 3.2 };
+    player.locked = true;
+    player.cancelWalk?.();
+    const cabin = liftCabinNow();
+    if (cabin) cabin.position.y = player.pos.y;
+    ui.closeModal();
+    ui.toast(toY > player.pos.y ? 'Lift naik… menuju ' + fromLabel : 'Lift turun… menuju ' + fromLabel);
+  }
+  function updateLift(dt) {
+    const cabin = liftCabinNow();
+    const player = ctx.getPlayer();
+    if (!liftTrip) {
+      /* kabin parkir di lantai pemain */
+      if (cabin && player && ctx.loc === 'aurora') cabin.position.y = player.pos.y;
+      return;
+    }
+    const tr = liftTrip;
+    tr.t += dt;
+    const k = Math.min(1, tr.t / tr.dur);
+    const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const y = tr.fromY + (tr.toY - tr.fromY) * ease;
+    if (cabin) cabin.position.y = y;
+    if (player) {
+      player.pos.y = y;
+      player.group.position.copy(player.pos);
+      player.grounded = true;
+      player.vel.set(0, 0, 0);
+      player.character.update(dt, { anim: 'idle', speed: 0 });
+    }
+    if (k >= 1) {
+      liftTrip = null;
+      if (player) {
+        player.locked = false;
+        player.pos.y = tr.toY;
+        player.group.position.copy(player.pos);
+      }
+      ui.toast('Tiba di ' + (tr.toY > 8 ? 'Lantai 3 · Plaza Akademi' : tr.toY > 2 ? 'Lantai 2 · Teras Langit' : 'Lantai 1 · Plaza') + ' ✦');
+      addAchievement('lift_ride', 'Naik lift Kota Aurora');
+    }
+  }
+  function openLiftPanel(kind) {
+    const box = el('div', 'space-y-3');
+    if (kind === 'down') {
+      box.appendChild(el('p', 'text-sm leading-relaxed', 'Lift akan membawamu turun ke <b>Plaza Lantai 1</b> di depan air mancur.'));
+      const row = el('div', 'flex gap-2 flex-wrap');
+      row.appendChild(btn('⬇ Turun ke Lantai 1', 'btn-gold', () => startLift(AUR_LEVELS.two * 0, 'Plaza')));
+      row.appendChild(btn('Batal', 'btn-soft', () => ui.closeModal()));
+      box.appendChild(row);
+      ui.modal({ title: 'LIFT KOTA AURORA', content: box, wide: false });
+      return;
+    }
+    const toTop = kind === 'upTop';
+    box.appendChild(el('p', 'text-sm leading-relaxed', toTop
+      ? 'Lift akan membawamu naik ke <b>Lantai 3 · Plaza Akademi</b>, tepat di tengah jalan menuju Akademi Aurora yang megah di belakang sana.'
+      : 'Lift akan membawamu naik ke <b>Lantai 2 · Teras Langit</b>, taman gantung selatan Kota Aurora.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Di depan lift lantai 1 ada air mancur tiang cahaya. Akademi Aurora menunggu di lantai 3.'));
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn(toTop ? '⬆ Naik ke Lantai 3' : '⬆ Naik ke Lantai 2', 'btn-gold', () => startLift(toTop ? AUR_LEVELS.three : AUR_LEVELS.two, toTop ? 'Lantai 3' : 'Lantai 2')));
+    row.appendChild(btn('Batal', 'btn-soft', () => ui.closeModal()));
+    box.appendChild(row);
+    ui.modal({ title: 'LIFT KOTA AURORA', content: box, wide: false });
+  }
+  function openAuroraAcademy() {
+    const st = getState(); st.auroraAcademySeen = true; commit();
+    addAchievement('aurora_academy', 'Mengunjungi Akademi Aurora di lantai 3');
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Akademi Aurora</b> — bangunan terbesar di Kota Aurora, jauh lebih besar dari perpustakaan di Astravia. Di Astravia ada perpustakaan bintang. Di sini ada akademi cahaya kutub.'));
+    const card = el('div', 'card-item');
+    card.appendChild(el('p', 'gold text-sm mb-1', 'Apa yang dipelajari di sini?'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Siswa Aurora belajar tentang udara di atas bumi: cahaya kutub, angin, awan, dan cuaca. Kubah Polaris di lantai 1 adalah tempat kuisnya. Balon Cuaca membaca suhu dan angin setiap hari.'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed mt-2', 'Menara jam di tengah akademi menyala hijau di malam hari, menandai kota bertingkat ini dari jauh.'));
+    box.appendChild(card);
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('📝 Kuis Cahaya Kutub', 'btn-gold', () => startQuiz('aurora')));
+    row.appendChild(btn('⬇ Turun Lift ke Plaza', 'btn-soft', () => startLift(0, 'Plaza')));
+    box.appendChild(row);
+    ui.modal({ title: 'AKADEMIA AURORA', content: box, wide: false });
+  }
+
   /* ---------- train travel: Stasiun Astravia <-> Kota Aurora ---------- */
   const TRAIN_ROUTES = {
     station: { to: 'aurora', toName: 'Kota Aurora', price: 30, platform: 'Peron 1', train: 'Astravia Express beda kota' },
@@ -1476,7 +1566,7 @@ export function createActivities(ctx) {
   function openAuroraInfo() {
     const box = el('div', 'space-y-3');
     box.appendChild(el('p', 'text-sm leading-relaxed', 'Kota Aurora adalah kota kutub tempat cahaya langit bermain. Kota ini berbeda dari Kota Astravia: Astravia berpusat pada astronomi — bintang dan planet. Aurora berpusat pada atmosfer — udara di atas bumi, cahaya kutub, angin, dan cuaca.'));
-    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Di Aurora ada Stasiun Aurora, Kubah Polaris di tengah plaza, Gallery Aurora di barat, Kafe Aurora di timur, dan Balon Cuaca. Tirai cahaya aurora bergelombang di langit malam.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Di Aurora ada Stasiun Aurora, Kubah Polaris di tengah plaza, Gallery Aurora di barat, Kafe Aurora di timur, dan Balon Cuaca. Kota ini bertingkat tiga lantai — Teras Langit di lantai 2 dan Akademi Aurora yang megah di lantai 3. Naik lift di tengah kota untuk berpindah lantai. Tirai cahaya aurora bergelombang di langit malam.'));
     box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Naik kereta hijau di Stasiun Aurora (utara) untuk kembali ke Kota Astravia. Tiket 30 koin. Kota lain sedang disiapkan dan akan segera hadir.'));
     const row = el('div', 'flex gap-2 flex-wrap');
     row.appendChild(btn('🌈 Ke Kubah Polaris', 'btn-gold', () => { ui.closeModal(); const pl = ctx.getPlayer(); if (pl && pl.walkTo) pl.walkTo(0, -1.2); }));
@@ -2059,6 +2149,7 @@ export function createActivities(ctx) {
   /* ---------- update (3D star animation) ---------- */
   function update(dt, t) {
     updateTrainTrip(dt);
+    updateLift(dt);
     wishStars.forEach((s, i) => {
       s.rotation.y += dt * 0.4;
       s.position.y = s.userData.baseY + Math.sin(t * 0.8 + i) * 0.12;
@@ -2093,7 +2184,7 @@ export function createActivities(ctx) {
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
-    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, startTrainTrip, updateTrainTrip,
+    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openLiftPanel, openAuroraAcademy, startTrainTrip, updateTrainTrip,
     openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
     openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,
