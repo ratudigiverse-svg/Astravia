@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=89';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=89';
-import { Player } from './player.js?v=89';
-import { ui } from './ui.js?v=89';
-import { CharacterStudio } from './characterUI.js?v=89';
-import { createActivities, CAFE_MENU } from './activities.js?v=89';
-import { createLibrary } from './library.js?v=89';
-import * as store from './store.js?v=89';
-import { net } from './multiplayer.js?v=89';
-import { createVoice } from './voice.js?v=89';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=89';
-import { createVR, vrDeviceLabel } from './vr.js?v=89';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=91';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=91';
+import { Player } from './player.js?v=91';
+import { ui } from './ui.js?v=91';
+import { CharacterStudio } from './characterUI.js?v=91';
+import { createActivities, CAFE_MENU } from './activities.js?v=91';
+import { createLibrary } from './library.js?v=91';
+import * as store from './store.js?v=91';
+import { net } from './multiplayer.js?v=91';
+import { createVoice } from './voice.js?v=91';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=91';
+import { createVR, vrDeviceLabel } from './vr.js?v=91';
 
 /* ============================================================
    ASTRAVIA — main
@@ -44,6 +44,23 @@ let mode = 'game';
 let currentLoc = 'city';
 let transitioning = false;
 let desktopVr = false;
+let vrMirror = null;
+let vrFullscreenRequested = false;
+function enterFullscreen() {
+  const el = document.documentElement;
+  const rfs = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if (!rfs) { ui.toast('Browser ini tidak mendukung layar penuh.'); return; }
+  try { Promise.resolve(rfs.call(el)).catch(() => {}); } catch { /* ignore */ }
+}
+function ensureVrMirror() {
+  if (vrMirror) return vrMirror;
+  const c = document.createElement('canvas');
+  c.id = 'vrMirror';
+  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:none;background:#000;';
+  document.body.append(c);
+  vrMirror = c;
+  return c;
+}
 let dvrYaw = 0, dvrPitch = 0;
 let dvrPointerLocked = false;
 let elapsed = 0;
@@ -66,7 +83,7 @@ let previewAnimTime = 0;
 /* ---------------- renderer / scenes ---------------- */
 function initThree() {
   const canvas = $('#game');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -814,6 +831,7 @@ function vrPanel() {
     <div class="card-item"><p class="gold text-sm mb-1">Bagikan tampilan VR</p>
       <p class="text-xs text-[#cbb98a]">Saat mode VR aktif, tekan tombol di bawah untuk menangkap layar/tab ini, lalu bagikan lewat Zoom/Meet/WhatsApp Web atau cast ke TV agar orang lain melihat apa yang Anda lihat.</p>
       <button id="vrShareBtn" class="btn-soft w-full mt-2">📺 Bagikan Layar VR</button>
+      <button id="vrFsBtn" class="btn-soft w-full mt-2">⛶ Layar Penuh</button>
     </div>
     ${inGame ? '<button id="vrGoBtn" class="btn-gold w-full">🥽 Masuk Mode VR Sekarang</button>' : '<p class="text-xs text-[#9aa0b8]">Masuk ke dunia dulu, lalu tekan tombol ini untuk langsung masuk ruang virtual.</p>'}`;
   ui.modal({ title: 'MODE VR — META QUEST 2', content: box, wide: false });
@@ -823,6 +841,7 @@ function vrPanel() {
     Promise.resolve(vr?.start()).then((ok) => { if (!ok) vrPanel(); });
   });
   document.getElementById('vrShareBtn')?.addEventListener('click', () => { shareScreen(); });
+  document.getElementById('vrFsBtn')?.addEventListener('click', () => { enterFullscreen(); });
 }
 
 function helpPanel() {
@@ -2270,6 +2289,20 @@ function loop(now) {
   }
 
   renderer.render(scene, camera);
+  /* mirror: keep the device screen in sync with the VR view */
+  const _mirror = ensureVrMirror();
+  if (vr?.active) {
+    if (!vrFullscreenRequested) { vrFullscreenRequested = true; enterFullscreen(); }
+    _mirror.style.display = 'block';
+    const mw = _mirror.clientWidth || window.innerWidth;
+    const mh = _mirror.clientHeight || window.innerHeight;
+    if (_mirror.width !== mw || _mirror.height !== mh) { _mirror.width = mw; _mirror.height = mh; }
+    const mctx = _mirror.getContext('2d');
+    try { mctx.drawImage(renderer.domElement, 0, 0, mw, mh); } catch { /* ignore */ }
+  } else {
+    _mirror.style.display = 'none';
+    vrFullscreenRequested = false;
+  }
 
   /* adaptive quality: keep movement smooth on low-power devices */
   if (!vr?.active) {
