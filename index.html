@@ -6,7 +6,7 @@
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=53" />
+<link rel="stylesheet" href="css/style.css?v=54" />
 <script type="importmap">
 {
   "imports": {
@@ -295,7 +295,13 @@
     </div>
     <p id="authMsg" class="auth-msg" role="alert"></p>
     <div class="auth-divider"><span>atau</span></div>
-    <button id="authDevBtn" type="button" class="btn-soft w-full auth-big">Saya pemilik — masuk sebagai Astra Develop</button>
+    <div id="authDevBox" class="mt-1 space-y-3">
+      <label class="yt-label" id="authDevPinLabel" for="authDevPin">PIN pemilik — wajib untuk masuk sebagai Astra Develop</label>
+      <input id="authDevPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" class="yt-input auth-input" placeholder="Masukkan PIN pemilik" />
+      <label class="yt-label" id="authDevPinConfirmLabel" for="authDevPinConfirm" style="display:none">Ulangi PIN pemilik</label>
+      <input id="authDevPinConfirm" type="password" inputmode="numeric" autocomplete="off" maxlength="12" class="yt-input auth-input" placeholder="Ulangi PIN yang sama" style="display:none" />
+      <button id="authDevBtn" type="button" class="btn-soft w-full auth-big">Saya pemilik — masuk sebagai Astra Develop</button>
+    </div>
     <p class="text-center text-[11px] text-[#9aa0b8] mt-3 leading-relaxed">Akun tersimpan di perangkat ini. Hanya Astra Develop yang bisa membuka panel video layar kota (ganti link, jeda, kecilkan). Pemain lain hanya menonton dari layar besar di atas kota.</p>
   </div>
 </div>
@@ -304,6 +310,6 @@
 <div id="toastWrap" class="fixed top-20 md:top-24 left-1/2 -translate-x-1/2 z-[75] flex flex-col gap-2 items-center pointer-events-none"></div>
 <div id="emoteLayer" class="fixed inset-0 z-[45] pointer-events-none"></div>
 
-<script type="module" src="js/main.js?v=52"></script>
+<script type="module" src="js/main.js?v=53"></script>
 </body>
 </html>

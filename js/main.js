@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=52';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=52';
-import { Player } from './player.js?v=52';
-import { ui } from './ui.js?v=52';
-import { CharacterStudio } from './characterUI.js?v=52';
-import { createActivities, CAFE_MENU } from './activities.js?v=52';
-import { createLibrary } from './library.js?v=52';
-import * as store from './store.js?v=52';
-import { net } from './multiplayer.js?v=52';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=52';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=53';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=53';
+import { Player } from './player.js?v=53';
+import { ui } from './ui.js?v=53';
+import { CharacterStudio } from './characterUI.js?v=53';
+import { createActivities, CAFE_MENU } from './activities.js?v=53';
+import { createLibrary } from './library.js?v=53';
+import * as store from './store.js?v=53';
+import { net } from './multiplayer.js?v=53';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=53';
 
 /* ============================================================
    ASTRAVIA — main
@@ -1252,22 +1252,16 @@ function authEnsure() {
   const account = store.getActiveAccount?.() || null;
   if (account) {
     const role = account.role === 'developer' ? 'developer' : 'explorer';
-    /* the owner who created a PIN before accounts existed is promoted */
-    if (!isDeveloper() && ytStoredOwner()?.hash) {
-      const dev = store.activateDeveloperAccount();
-      setPlayerName('Astra Develop', 'developer');
-      store.commit();
+    /* A stored developer account NO LONGER logs you in by itself.
+       The owner must enter the PIN pemilik at the gate on every visit.
+       A visitor account (Explorer) goes straight back into the game. */
+    if (role !== 'developer' || sessionStorage.getItem('astravia.dev.unlocked.v1') === '1') {
+      setPlayerName(role === 'developer' ? 'Astra Develop' : (account.name || state.name), role);
       return true;
     }
-    setPlayerName(role === 'developer' ? 'Astra Develop' : (account.name || state.name), role);
-    return true;
-  }
-  /* returning owner: PIN already created on this device -> straight in as developer */
-  if (ytStoredOwner()?.hash) {
-    store.activateDeveloperAccount();
-    setPlayerName('Astra Develop', 'developer');
-    store.commit();
-    return true;
+    /* developer account is stored but locked: fall through to the gate,
+       which asks for the PIN pemilik first. */
+    store.signOutAccount();
   }
   /* no account yet: show the gate and defer boot until sign-in/up */
   const gate = $('#authGate');
@@ -1304,12 +1298,36 @@ function authEnsure() {
       authEnterGame(res.account);
       ui.toast('Akun ' + escapeHtml(res.account.name) + ' dibuat. Selamat datang, Explorer ✦');
     }));
-    $('#authDevBtn')?.addEventListener('click', onceTap(() => {
+    const refreshDevPinBox = () => {
+      const hasPin = !!ytStoredOwner()?.hash;
+      const lbl = $('#authDevPinLabel'), conf = $('#authDevPinConfirm'), confLbl = $('#authDevPinConfirmLabel');
+      if (lbl) lbl.textContent = hasPin
+        ? 'PIN pemilik — wajib untuk masuk sebagai Astra Develop'
+        : 'Belum ada PIN pemilik. Buat PIN sekarang (minimal 4 karakter) — hanya Anda yang tahu PIN ini yang bisa masuk sebagai developer.';
+      if (conf) conf.style.display = hasPin ? 'none' : '';
+      if (confLbl) confLbl.style.display = hasPin ? 'none' : '';
+    };
+    refreshDevPinBox();
+    $('#authDevBtn')?.addEventListener('click', onceTap(async () => {
+      const pin = val('#authDevPin');
+      const stored = ytStoredOwner();
+      if (!stored?.hash) {
+        /* first time on this device: create the PIN pemilik, then enter */
+        const conf = val('#authDevPinConfirm');
+        if (pin.length < 4) { authMsg('Buat PIN pemilik minimal 4 karakter dulu.'); return; }
+        if (pin !== conf) { authMsg('PIN pemilik dan ulangi PIN harus sama.'); return; }
+        ytSaveOwner({ hash: await ytHashPin(pin), createdAt: Date.now() });
+      } else {
+        if (!pin) { authMsg('Masukkan PIN pemilik dulu. Tanpa PIN yang benar, tidak bisa masuk sebagai Astra Develop.'); return; }
+        if ((await ytHashPin(pin)) !== stored.hash) { authMsg('PIN pemilik salah. Tidak bisa masuk sebagai Astra Develop.'); return; }
+      }
+      ytOwnerUnlocked = true;
+      try { sessionStorage.setItem('astravia.dev.unlocked.v1', '1'); } catch { /* private mode */ }
       const dev = store.activateDeveloperAccount();
       authEnterGame(dev);
       ui.toast('Selamat datang, Astra Develop ✦ Panel video layar kota hanya untukmu.');
     }));
-    ['authInEmail','authInPass','authUpName','authUpEmail','authUpPass','authUpConfirm'].forEach((id) => {
+    ['authInEmail','authInPass','authUpName','authUpEmail','authUpPass','authUpConfirm','authDevPin','authDevPinConfirm'].forEach((id) => {
       const el = document.getElementById(id);
       el?.addEventListener('keydown', (e) => e.stopPropagation());
       el?.addEventListener('keyup', (e) => e.stopPropagation());
