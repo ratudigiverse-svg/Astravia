@@ -856,6 +856,23 @@ export function createCharacter(config) {
   return {
     group: root,
     config: cfg,
+    parts: { rig, torso, arms, legs, headPivot },
+    /* first-person VR: the head, chest and hip shell are hidden so the
+       player sees their own hands and feet from inside the avatar */
+    setFirstPerson(on) {
+      headPivot.visible = !on;
+      torso.visible = !on;
+      const hidden = rig.userData.fpHidden || (rig.userData.fpHidden = []);
+      if (on) {
+        for (const o of rig.children) {
+          if (!o.isMesh || !o.visible) continue;
+          if (o.position.y > 0.35 && o.position.y < 1.55) { o.visible = false; hidden.push(o); }
+        }
+      } else {
+        hidden.forEach((o) => { o.visible = true; });
+        hidden.length = 0;
+      }
+    },
     update(dt, state = {}) { t += dt; setPose(dt, state); },
     setEmote() {},
     dispose() { disposeObject(root); }
@@ -1147,6 +1164,10 @@ function createSpirit(cfg) {
   return {
     group: root,
     config: cfg,
+    parts: { rig, head },
+    /* the spirit has no hands or feet; hide its floating body in VR so the
+       dome and tentacles never block the first-person view */
+    setFirstPerson(on) { rig.visible = !on; },
     update(dt, state = {}) { t += dt; setPose(dt, state); },
     setEmote() { emoteT = 1; },
     dispose() { disposeObject(root); }

@@ -2,17 +2,17 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=113';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=110';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=114';
 import { Player } from './player.js?v=113';
 import { ui } from './ui.js?v=110';
-import { CharacterStudio } from './characterUI.js?v=110';
+import { CharacterStudio } from './characterUI.js?v=114';
 import { createActivities, CAFE_MENU } from './activities.js?v=113';
 import { createLibrary } from './library.js?v=113';
 import * as store from './store.js?v=110';
 import { net } from './multiplayer.js?v=110';
 import { createVoice } from './voice.js?v=110';
 import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=110';
-import { createVR, vrDeviceLabel } from './vr.js?v=110';
+import { createVR, vrDeviceLabel } from './vr.js?v=114';
 
 /* ============================================================
    ASTRAVIA — main
@@ -990,6 +990,8 @@ function toggleDesktopVr() {
   if (mode !== 'game' || !player) { ui.toast('Masuk ke dunia dulu sebelum mengaktifkan VR.'); return; }
   if (desktopVr) {
     desktopVr = false;
+    player.character.setFirstPerson?.(false);
+    if (nameLabel) nameLabel.visible = true;
     player.group.visible = true;
     controls.enabled = true;
     try { document.exitPointerLock(); } catch { /* ignore */ }
@@ -998,14 +1000,18 @@ function toggleDesktopVr() {
     return;
   }
   desktopVr = true;
-  player.group.visible = false;
+  /* first-person preview of the VR body: hands and feet stay visible,
+     only the avatar's head and floating name tag are hidden */
+  player.group.visible = true;
+  player.character.setFirstPerson?.(true);
+  if (nameLabel) nameLabel.visible = false;
   controls.enabled = false;
   const dir = new THREE.Vector3();
   camera.getWorldDirection(dir);
   dvrYaw = Math.atan2(-dir.x, -dir.z);
   dvrPitch = 0;
   try { renderer.domElement.requestPointerLock(); } catch { /* ignore */ }
-  ui.toast('Mode layar VR aktif. Gerakkan mouse untuk melihat, WASD berjalan, Esc keluar.');
+  ui.toast('Mode layar VR aktif. Tubuh, tangan, dan kaki terlihat. Gerakkan mouse untuk melihat, WASD berjalan, Esc keluar.');
 }
 
 function vrPanel() {
@@ -1029,14 +1035,18 @@ function vrPanel() {
         <li>Di dalam headset, pakai controller Quest 2. Layar perangkat lain tetap menjadi tampilan cermin.</li>
       </ol>
     </div>
+    <div class="card-item"><p class="gold text-sm mb-1">Tubuh & gerak bebas</p>
+      <p class="text-xs text-[#cbb98a]">Di VR kamu menjadi avatarmu sendiri: tangan dan kaki terlihat dari dalam, dan keduanya bergerak saat berjalan atau berlari. Kepala dan dada avatar disembunyikan agar tidak menghalangi pandangan.</p>
+      <p class="text-xs text-[#cbb98a] mt-1">Tidak ada batas area roomscale dari aplikasi. Stick kiri membawamu berjalan bebas ke seluruh Astravia tanpa terikat ukuran ruangan, dan langkah fisik di sekitar headset membuat tubuh avatar ikut bergerak bersama kepalamu.</p>
+    </div>
     <div class="card-item"><p class="gold text-sm mb-1">Kontrol controller Quest 2</p>
-      <p class="text-xs text-[#cbb98a]">Stick kiri: jalan · Stick kanan: putar 30° · Trigger: aksi atau lanjut dialog · A/X: lompat · B/Y: lari atau tutup panel · Tekan stick: lari · Grip kiri: pindah lokasi · Grip kanan: reset arah.</p>
+      <p class="text-xs text-[#cbb98a]">Stick kiri: jalan bebas · Stick kanan: putar 30° · Trigger: aksi atau lanjut dialog · A/X: lompat · B/Y: lari atau tutup panel · Tekan stick: lari · Grip kiri: pindah lokasi · Grip kanan: reset arah.</p>
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Sinkronisasi real-time</p>
       <p class="text-xs text-[#cbb98a]">Saat VR aktif, posisi pemain, avatar, nama, emote, dan aktivitas tetap dikirim ke ruang multiplayer yang sama. Pemain lain di HP/PC melihat avatarmu bergerak seperti biasa, dan kamu melihat mereka di dalam VR.</p>
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Mode layar (Chrome tab)</p>
-      <p class="text-xs text-[#cbb98a]">Kalau tidak punya headset, tekan tombol <b>🥽 VR</b> di kanan atas untuk masuk mode layar VR: tampilan orang pertama, mouse untuk melihat, WASD untuk berjalan, Esc untuk keluar.</p>
+      <p class="text-xs text-[#cbb98a]">Kalau tidak punya headset, tekan tombol <b>🥽 VR</b> di kanan atas untuk masuk mode layar VR: tampilan orang pertama dengan tangan dan kaki terlihat, mouse untuk melihat, WASD untuk berjalan, Esc untuk keluar.</p>
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Bagikan tampilan VR</p>
       <p class="text-xs text-[#cbb98a]">Saat mode VR aktif, tekan tombol di bawah untuk menangkap layar/tab ini, lalu bagikan lewat Zoom/Meet/WhatsApp Web atau cast ke TV agar orang lain melihat apa yang Anda lihat.</p>
@@ -1062,7 +1072,7 @@ function helpPanel() {
       <p class="text-xs text-[#cbb98a]">WASD / panah: bergerak · Shift: berlari · Space: lompat · E: interaksi · Mouse: putar kamera · Scroll: zoom.</p>
       <p class="text-xs text-[#cbb98a] mt-1">Lari memakai stamina. Bar ⚡ di kiri atas menunjukkan sisa stamina.</p>
       <p class="text-xs text-[#cbb98a] mt-1">Di layar sentuh: joystick kiri, tombol Aksi, Lari & Lompat di kanan.</p>
-      <p class="text-xs text-[#cbb98a] mt-1">Meta Quest 2 / VR: tombol 🥽 VR di kanan atas. Stick kiri jalan, stick kanan putar, Trigger aksi, A/X lompat, B/Y lari, Grip kiri pindah lokasi, Grip kanan reset arah.</p></div>
+      <p class="text-xs text-[#cbb98a] mt-1">Meta Quest 2 / VR: tombol 🥽 VR di kanan atas. Kamu melihat tubuh, tangan, dan kaki sendiri. Stick kiri jalan bebas tanpa batas roomscale, stick kanan putar, Trigger aksi, A/X lompat, B/Y lari, Grip kiri pindah lokasi, Grip kanan reset arah.</p></div>
     <div class="card-item"><p class="gold text-sm mb-1">Quick Travel</p><p class="text-xs text-[#cbb98a]">Gunakan bar di bawah untuk berpindah lokasi dengan cepat.</p></div>
     <div class="card-item"><p class="gold text-sm mb-1">Aktivitas</p><p class="text-xs text-[#cbb98a]">Tulis harapan di StarWish, jelajahi AstroWalk, masuk ke tiga buku cerita, ikuti kuis Digital Learning, bekerja shift di café atau mall, dan kunjungi Character Studio.</p></div>
     <div class="card-item"><p class="gold text-sm mb-1">Menyimpan</p><p class="text-xs text-[#cbb98a]">Semua progres, koin, inventaris, karakter, harapan, dan pencapaian tersimpan otomatis di browser (localStorage).</p></div>

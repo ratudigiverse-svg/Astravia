@@ -1,5 +1,10 @@
 /* ASTRAVIA VR: WebXR mode for Meta Quest 2 (and other WebXR headsets).
    - stereo rendering through renderer.xr
+   - first-person avatar: you see your own body, hands and feet; the head is
+     hidden so it never blocks the view, and the limbs animate while walking
+   - no room-scale boundary: bounded-floor is never requested, walking is free
+     with the left stick, and physical steps inside the tracking space move
+     the visible body with the headset
    - left stick: walk, right stick: snap turn
    - trigger: interact, A/X: jump, B/Y: sprint / close 2D panel, thumbstick click: sprint
    - left grip: travel to next location, right grip: recenter view
@@ -56,6 +61,7 @@ export function createVR(opts) {
   let panelTimer = 0;
   let panelKey = '';
   let pulseUntil = 0;
+  const bodySprites = [];
 
   /* ---------- floating HUD panel ---------- */
   const pc = document.createElement('canvas');
@@ -215,7 +221,7 @@ export function createVR(opts) {
 
     ctx.fillStyle = '#cbb98a';
     ctx.font = '500 25px system-ui, sans-serif';
-    ctx.fillText('Stick kiri: jalan  ·  Stick kanan: putar  ·  A/X: lompat', 44, 296);
+    ctx.fillText('Stick kiri: jalan bebas  ·  Stick kanan: putar  ·  A/X: lompat', 44, 296);
     ctx.fillText('Trigger: aksi  ·  B/Y: lari / tutup  ·  Tombol stick: lari', 44, 336);
     ctx.fillText('Grip kiri: pindah lokasi  ·  Grip kanan: reset arah', 44, 376);
 
@@ -250,6 +256,23 @@ export function createVR(opts) {
     rays.push(c);
   }
 
+  /* ---------- first-person body (hands + feet visible) ---------- */
+  function setFirstPersonBody(player, on) {
+    const ch = player?.character;
+    if (ch && typeof ch.setFirstPerson === 'function') ch.setFirstPerson(on);
+    const g = player?.group;
+    if (!g) return;
+    if (on) {
+      bodySprites.length = 0;
+      g.traverse((o) => {
+        if (o.isSprite && o.visible) { o.visible = false; bodySprites.push(o); }
+      });
+    } else {
+      bodySprites.forEach((o) => { o.visible = true; });
+      bodySprites.length = 0;
+    }
+  }
+
   async function refreshSupport() {
     if (!('xr' in navigator) || !navigator.xr?.isSessionSupported) { api.supported = false; return false; }
     try { api.supported = await navigator.xr.isSessionSupported('immersive-vr'); }
@@ -282,9 +305,11 @@ export function createVR(opts) {
     starting = true;
     try {
       /* request the session first, inside the tap gesture: awaiting a support
-         check or a timer before this can lose the gesture on Quest Browser */
+         check or a timer before this can lose the gesture on Quest Browser.
+         bounded-floor is deliberately NOT requested: no room-scale play-area
+         boundary is created or enforced by the app. */
       const s = await xr.requestSession('immersive-vr', {
-        optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']
+        optionalFeatures: ['local-floor', 'hand-tracking']
       });
       session = s;
       api.supported = true;
@@ -304,7 +329,10 @@ export function createVR(opts) {
       camera.rotation.set(0, 0, 0);
       controls.enabled = false;
 
-      player.group.visible = false;
+      /* keep the avatar visible: in VR the player is a person, with hands
+         and feet below the headset; only the avatar's head is hidden */
+      player.group.visible = true;
+      setFirstPersonBody(player, true);
       panel.visible = true;
       api.move.x = 0; api.move.z = 0;
       api.running = false;
@@ -316,7 +344,7 @@ export function createVR(opts) {
       api.active = true;
       drawPanel('', getStamina && getStamina(), false);
       panelTex.needsUpdate = true;
-      onToast?.('Mode VR aktif — pakai controller Meta Quest 2.');
+      onToast?.('Mode VR aktif — tubuh, tangan, dan kaki terlihat. Jalan bebas tanpa batas roomscale.');
       return true;
     } catch (err) {
       console.warn('VR start failed', err);
@@ -355,7 +383,9 @@ export function createVR(opts) {
     controls.enabled = true;
     const player = getPlayer && getPlayer();
     if (player) {
+      setFirstPersonBody(player, false);
       player.group.visible = true;
+      player.group.position.set(player.pos.x, player.pos.y, player.pos.z);
       player.vel.x = 0; player.vel.z = 0;
     }
     try { onRestore?.(); } catch { /* ignore */ }
@@ -470,6 +500,21 @@ export function createVR(opts) {
       while (diff < -Math.PI) diff += Math.PI * 2;
       player.facing += diff * Math.min(1, dt * 14);
       player.group.rotation.y = player.facing;
+    }
+
+    /* Keep the visible body under the headset. A physical step inside the
+       tracking space (camera local x/z) moves the avatar with the player, so
+       the hands and feet stay in view. Rig locomotion is not limited to any
+       room or guardian area: the stick can walk across the whole location. */
+    const body = player.group;
+    if (body && body.visible) {
+      const ox = camera.position.x || 0, oz = camera.position.z || 0;
+      const ry = rig.rotation.y;
+      body.position.set(
+        player.pos.x + ox * Math.cos(ry) + oz * Math.sin(ry),
+        player.pos.y,
+        player.pos.z - ox * Math.sin(ry) + oz * Math.cos(ry)
+      );
     }
 
     api.move.x = 0; api.move.z = 0;
