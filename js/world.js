@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=76';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=77';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -174,7 +174,7 @@ export const COLLIDERS = {
     C(0, -9.4, 1.6, 1.1),
     B(-8.6, -4.2, -6.2, -5.4, 1.15),
     B(4.2, 8.6, -6.2, -5.4, 1.15),
-    C(-8.6, 3.2, 0.95, 1.6), C(8.6, 3.2, 0.95, 1.6),
+    C(-8.6, 3.2, 0.95, 1.6), B(11.45, 12.1, 0.4, 6.0, 4.0), B(9.5, 11.3, 2.3, 4.1, 1.0),
     C(-9.4, 10.2, 0.55), C(9.4, 10.2, 0.55), C(-9.4, -9.8, 0.55), C(9.4, -9.8, 0.55)
   ]
 };
@@ -257,7 +257,7 @@ export const SPOTS = {
   mosque: [
     { id: 'mq_mihrab', label: 'Duduk di Ruang Salat — Tafakur', pos: [0, 0, -3.2], radius: 3.0, icon: '🕌', action: 'panel:mosquePray' },
     { id: 'mq_wudu', label: 'Tempat Wudu', pos: [-8.6, 0, 3.2], radius: 3.0, icon: '💧', action: 'panel:mosqueWudu' },
-    { id: 'mq_books', label: 'Rak Al-Qur\u2019an & Buku', pos: [8.6, 0, 3.2], radius: 3.0, icon: '📚', action: 'panel:mosqueBooks' },
+    { id: 'mq_books', label: 'Rak Al-Qur\u2019an & Buku', pos: [10.2, 0, 3.2], radius: 3.4, icon: '📚', action: 'panel:mosqueBooks' },
     { id: 'mq_keeper', label: 'Bicara dengan Penjaga Masjid', pos: [3.2, 0, 5.4], radius: 2.6, icon: '✧', action: 'dialog:keeper' },
     { id: 'exit_mosque', label: 'Keluar ke Kota', pos: [0, 0, 11.2], radius: 2.6, icon: '↩', action: 'goto:city' }
   ]
@@ -1776,16 +1776,41 @@ function buildMosqueInterior(nebulaTex) {
     cyl(wd, 0.06, 0.08, 0.9, P.gold, Math.cos(a) * 0.8, 1.1, Math.sin(a) * 0.8, 8, { metalness: 0.75 });
   }
   sign(wd, 'TEMPAT WUDU', null, 2.6, 0.65, 0, 2.6, 1.4);
-  // bookshelf corner (east): Qur'an stands with green and gold covers
-  const bs = new THREE.Group(); bs.position.set(8.6, 0, 3.2); g.add(bs);
-  box(bs, 2.6, 3.4, 0.6, P.wood, 0, 1.7, -0.6);
+  // bookshelf attached to the east wall: back touches the wall, facing -x into the hall
+  const bs = new THREE.Group(); bs.position.set(11.45, 0, 3.2); bs.rotation.y = -Math.PI / 2; g.add(bs);
+  // wall panel the shelf is mounted on (gold-framed, longer than the shelf)
+  box(bs, 5.4, 4.3, 0.14, P.cream, 0, 2.15, -0.42);
+  goldTrim(bs, 5.55, 0.16, 0.2, 0, 4.32, -0.42);
+  goldTrim(bs, 5.55, 0.16, 0.2, 0, 0.1, -0.42);
+  goldTrim(bs, 0.16, 4.35, 0.2, -2.68, 2.2, -0.42);
+  goldTrim(bs, 0.16, 4.35, 0.2, 2.68, 2.2, -0.42);
+  // shelf body flush against the panel
+  box(bs, 4.6, 3.6, 0.6, P.wood, 0, 1.85, -0.05);
+  goldTrim(bs, 4.8, 0.18, 0.75, 0, 3.7, -0.05);
+  goldTrim(bs, 4.8, 0.14, 0.7, 0, 0.1, -0.05);
   for (let lvl = 0; lvl < 3; lvl++) {
-    box(bs, 2.7, 0.09, 0.7, P.woodLight, 0, 0.7 + lvl * 1.05, -0.6);
-    for (let b = 0; b < 7; b++) {
-      box(bs, 0.24, 0.62, 0.4, b % 2 ? 0x2e8b83 : 0xc9a24b, -1.05 + b * 0.35, 1.05 + lvl * 1.05, -0.55);
+    box(bs, 4.5, 0.09, 0.68, P.woodLight, 0, 0.72 + lvl * 1.06, -0.02);
+    for (let b = 0; b < 13; b++) {
+      const bx = -2.05 + b * 0.34;
+      // middle shelf center: a larger green Qur'an with gold band, slightly forward
+      if (lvl === 1 && b === 6) {
+        box(bs, 0.42, 0.78, 0.5, 0x1e6b63, bx, 1.5, 0.08);
+        goldTrim(bs, 0.44, 0.1, 0.52, bx, 1.62, 0.08);
+        goldTrim(bs, 0.44, 0.06, 0.52, bx, 1.32, 0.08);
+        continue;
+      }
+      box(bs, 0.24, 0.62, 0.4, b % 2 ? 0x2e8b83 : 0xc9a24b, bx, 1.07 + lvl * 1.06, -0.02);
     }
   }
-  sign(bs, 'RAK BUKU', null, 2.4, 0.6, 0, 3.8, -0.4);
+  sign(bs, 'RAK AL-QUR\u2019AN', null, 3.2, 0.65, 0, 4.02, 0.3);
+  // small reading table (rehal) in front of the shelf
+  const rt = new THREE.Group(); rt.position.set(10.3, 0, 3.2); rt.rotation.y = -Math.PI / 2; g.add(rt);
+  box(rt, 1.5, 0.09, 0.9, P.woodLight, 0, 0.62, 0);
+  [[-0.6, -0.32], [0.6, -0.32], [-0.6, 0.32], [0.6, 0.32]].forEach(([lx, lz]) => box(rt, 0.08, 0.62, 0.08, P.wood, lx, 0.31, lz));
+  const quranTop = box(rt, 0.62, 0.12, 0.45, 0x1e6b63, -0.25, 0.73, 0);
+  quranTop.rotation.y = 0.25;
+  goldTrim(rt, 0.64, 0.05, 0.47, -0.25, 0.76, 0).rotation.y = 0.25;
+  box(rt, 0.5, 0.1, 0.38, 0xc9a24b, 0.35, 0.72, 0.05).rotation.y = -0.3;
   // low benches facing the mihrab
   [-6.4, 6.4].forEach((bx) => {
     box(g, 4.4, 0.5, 0.8, 0xd9c4a3, bx, 0.25, -5.8, { roughness: 0.9 });

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=76';
+import { ui } from './ui.js?v=77';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=76';
+} from './store.js?v=77';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1076,14 +1076,126 @@ export function createActivities(ctx) {
     box.appendChild(row);
     ui.modal({ title: 'TEMPAT WUDU', content: box, wide: false });
   }
+  const QURAN_SURAH = [
+    { no: 1, name: 'Al-Fatihah', arti: 'Pembukaan', ayat: [
+      ['بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', 'Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang.'],
+      ['الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', 'Segala puji bagi Allah, Tuhan seluruh alam.'],
+      ['الرَّحْمَٰنِ الرَّحِيمِ', 'Yang Maha Pengasih lagi Maha Penyayang.'],
+      ['مَالِكِ يَوْمِ الدِّينِ', 'Pemilik hari pembalasan.'],
+      ['إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', 'Hanya kepada-Mu kami menyembah dan hanya kepada-Mu kami memohon pertolongan.'],
+      ['اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', 'Tunjukilah kami jalan yang lurus.'],
+      ['صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', '(Yaitu) jalan orang-orang yang telah Engkau beri nikmat kepada mereka; bukan (jalan) mereka yang dimurkai, dan bukan (pula jalan) mereka yang sesat.']
+    ]},
+    { no: 108, name: 'Al-Kautsar', arti: 'Nikmat yang Banyak', ayat: [
+      ['إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ', 'Sungguh, Kami telah memberimu (Muhammad) nikmat yang banyak.'],
+      ['فَصَلِّ لِرَبِّكَ وَانْحَرْ', 'Maka laksanakanlah shalat karena Tuhanmu, dan berkurbanlah.'],
+      ['إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ', 'Sesungguhnya orang-orang yang membencimu dialah yang terputus (dari rahmat).']
+    ]},
+    { no: 112, name: 'Al-Ikhlas', arti: 'Ikhlas', ayat: [
+      ['قُلْ هُوَ اللَّهُ أَحَدٌ', 'Katakanlah, "Dialah Allah, Yang Maha Esa."'],
+      ['اللَّهُ الصَّمَدُ', 'Allah adalah Tuhan yang bergantung kepada-Nya segala sesuatu.'],
+      ['لَمْ يَلِدْ وَلَمْ يُولَدْ', 'Dia tidak beranak dan tidak pula diperanakkan.'],
+      ['وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ', 'Dan tidak ada seorang pun yang setara dengan Dia.']
+    ]},
+    { no: 113, name: 'Al-Falaq', arti: 'Waktu Subuh', ayat: [
+      ['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ', 'Katakanlah, "Aku berlindung kepada Tuhan yang menguasai waktu subuh."'],
+      ['مِنْ شَرِّ مَا خَلَقَ', 'Dari kejahatan makhluk yang Dia ciptakan.'],
+      ['وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ', 'Dan dari kejahatan malam apabila telah gelap gulita.'],
+      ['وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ', 'Dan dari kejahatan perempuan-perempuan tukang sihir yang menghembus pada buhul-buhul (talinya).'],
+      ['وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ', 'Dan dari kejahatan orang yang dengki apabila dia dengki.']
+    ]},
+    { no: 114, name: 'An-Nas', arti: 'Manusia', ayat: [
+      ['قُلْ أَعُوذُ بِرَبِّ النَّاسِ', 'Katakanlah, "Aku berlindung kepada Tuhannya manusia."'],
+      ['مَلِكِ النَّاسِ', 'Raja manusia.'],
+      ['إِلَٰهِ النَّاسِ', 'Sembahan manusia.'],
+      ['مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ', 'Dari kejahatan (bisikan) setan yang biasa bersembunyi.'],
+      ['الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ', 'Yang membisikkan (kejahatan) ke dalam dada manusia.'],
+      ['مِنَ الْجِنَّةِ وَالنَّاسِ', 'Dari (golongan) jin dan manusia.']
+    ]},
+    { no: 103, name: "Al-'Asr", arti: 'Masa', ayat: [
+      ['وَالْعَصْرِ', 'Demi masa.'],
+      ['إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ', 'Sungguh, manusia berada dalam kerugian.'],
+      ['إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ', 'Kecuali orang-orang yang beriman dan mengerjakan amal saleh serta saling menasihati untuk kebenaran dan saling menasihati untuk kesabaran.']
+    ]},
+    { no: 110, name: 'An-Nasr', arti: 'Pertolongan', ayat: [
+      ['إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ', 'Apabila telah datang pertolongan Allah dan kemenangan.'],
+      ['وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا', 'Dan engkau melihat manusia masuk ke dalam agama Allah berbondong-bondong.'],
+      ['فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ ۚ إِنَّهُ كَانَ تَوَّابًا', 'Maka bertasbihlah dengan memuji Tuhanmu dan mohonlah ampun kepada-Nya. Sungguh, Dia Maha Penerima tobat.']
+    ]},
+    { no: 109, name: 'Al-Kafirun', arti: 'Orang-Orang Kafir', ayat: [
+      ['قُلْ يَا أَيُّهَا الْكَافِرُونَ', 'Katakanlah, "Wahai orang-orang kafir!"'],
+      ['لَا أَعْبُدُ مَا تَعْبُدُونَ', 'Aku tidak akan menyembah apa yang kamu sembah.'],
+      ['وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ', 'Dan kamu bukan penyembah apa yang aku sembah.'],
+      ['وَلَا أَنَا عَابِدٌ مَا عَبَدْتُمْ', 'Dan aku bukan penyembah apa yang kamu sembah.'],
+      ['وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ', 'Dan kamu bukan penyembah apa yang aku sembah.'],
+      ['لَكُمْ دِينُكُمْ وَلِيَ دِينِ', 'Untukmu agamamu, dan untukku agamaku.']
+    ]}
+  ];
   function openMosqueBooks() {
-    const box = el('div', 'space-y-2');
-    box.appendChild(el('p', 'text-sm leading-relaxed', 'Rak khusus di sisi timur menyimpan Al-Qur\u2019an dan buku-buku keislaman. Sampulnya hijau dan emas. Boleh dibaca di tempat dengan tenang atau dibawa pulang untuk dibaca di rumah.'));
-    box.appendChild(el('p', 'text-xs text-[#9aa0b8]', 'Kembali ke rak ini setelah membaca. Terima kasih sudah menjaga buku-buku ini tetap rapi.'));
-    const row = el('div', 'flex gap-2 flex-wrap');
-    row.appendChild(btn('Tutup', 'btn-gold', () => ui.closeModal()));
-    box.appendChild(row);
-    ui.modal({ title: 'RAK AL-QUR\u2019AN & BUKU', content: box, wide: false });
+    const state0 = getState();
+    state0.quranRead = state0.quranRead || [];
+    let current = -1; /* -1 = daftar surat */
+    const box = el('div', 'space-y-3');
+    const draw = () => {
+      box.innerHTML = '';
+      const st = getState();
+      st.quranRead = st.quranRead || [];
+      if (current < 0) {
+        box.appendChild(el('p', 'text-sm leading-relaxed', 'Di rak ini tersimpan Al-Qur\u2019an bersampul hijau dan emas. Pilih satu surat untuk dibaca di tempat dengan tenang.'));
+        box.appendChild(el('p', 'text-xs text-[#9aa0b8]', `Surat yang sudah dibaca: ${st.quranRead.length}/${QURAN_SURAH.length}`));
+        const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2');
+        QURAN_SURAH.forEach((s, i) => {
+          const read = st.quranRead.includes(s.no);
+          const card = el('div', 'card-item flex items-center gap-3');
+          const info = el('div', 'flex-1 min-w-0');
+          info.appendChild(el('p', 'text-sm gold', `Surat ${s.no}. ${s.name}`));
+          info.appendChild(el('p', 'text-[11px] text-[#9aa0b8]', `${s.arti} · ${s.ayat.length} ayat${read ? ' · Sudah dibaca ✓' : ''}`));
+          card.appendChild(info);
+          card.appendChild(btn(read ? 'Baca Lagi' : 'Baca', 'btn-gold text-[11px] py-2 px-4', () => { current = i; draw(); }));
+          grid.appendChild(card);
+        });
+        box.appendChild(grid);
+      } else {
+        const s = QURAN_SURAH[current];
+        const read = st.quranRead.includes(s.no);
+        box.appendChild(el('p', 'title-font text-lg gold text-center', `Surat ${s.no}. ${s.name}`));
+        box.appendChild(el('p', 'text-xs text-[#9aa0b8] text-center', s.arti + ' · ' + s.ayat.length + ' ayat'));
+        const pages = el('div', 'space-y-3 rounded-xl border border-[#e8c46a]/25 bg-[#f7f1e4] p-4 max-h-[46vh] overflow-y-auto');
+        s.ayat.forEach(([ar, id], i) => {
+          const row = el('div', 'space-y-1');
+          const arP = el('p', 'text-lg leading-relaxed text-[#1b2340] text-right', ar + ' (' + (i + 1) + ')');
+          arP.style.direction = 'rtl';
+          row.appendChild(arP);
+          row.appendChild(el('p', 'text-xs leading-relaxed text-[#5a4a6b] border-t border-[#c9a24b]/30 pt-1', id));
+          pages.appendChild(row);
+        });
+        box.appendChild(pages);
+        box.appendChild(el('p', 'text-[11px] text-[#9aa0b8] text-center', 'Teks Arab dengan terjemahan Bahasa Indonesia. Gulir ke bawah untuk ayat berikutnya.'));
+        const row = el('div', 'flex gap-2 flex-wrap justify-center');
+        row.appendChild(btn('← Daftar Surat', 'btn-soft', () => { current = -1; draw(); }));
+        if (!read) {
+          row.appendChild(btn('Selesai Membaca ✓', 'btn-gold', () => {
+            const st2 = getState();
+            st2.quranRead = st2.quranRead || [];
+            if (!st2.quranRead.includes(s.no)) {
+              st2.quranRead.push(s.no); addCoins(10); commit();
+              addAchievement('quran_read', 'Membaca Al-Qur\u2019an di Masjid Al-Astra');
+              ui.toast(`Surat ${s.name} selesai dibaca. +10 koin`);
+            }
+            current = -1; draw();
+          }));
+        }
+        if (current < QURAN_SURAH.length - 1) {
+          row.appendChild(btn('Surat Berikutnya →', 'btn-gold', () => { current++; draw(); }));
+        }
+        box.appendChild(row);
+      }
+      const foot = el('div', 'flex gap-2');
+      foot.appendChild(btn('Tutup', 'btn-soft', () => ui.closeModal()));
+      box.appendChild(foot);
+    };
+    draw();
+    ui.modal({ title: 'AL-QUR\u2019AN — RAK MASJID', content: box, wide: true });
   }
 
   /* ---------- moon ---------- */
