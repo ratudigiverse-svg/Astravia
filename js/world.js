@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=100';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=101';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -206,8 +206,10 @@ export const COLLIDERS = {
     C(27.6, 38.4, 1.8, 1.2),
     B(-18, -2.8, -19.2, -17.2, 1.2), B(2.8, 18, -19.2, -17.2, 1.2),
     /* stasiun kereta (bangunan luar di sisi selatan) */
-    B(-38.2, -17.8, 30.8, 39.2, 7.2),
-    C(-34, 30.1, 0.4), C(-22, 30.1, 0.4)
+    B(-38.2, -17.8, 34.6, 39.4, 7.2),   /* bangunan utama: muka gedung di z=35 */
+    B(-32.2, -14.8, 27.7, 30.3, 4.2),   /* kereta Astravia Express di rel luar */
+    C(-34, 31, 0.4), C(-22, 31, 0.4),   /* tiang kanopi */
+    C(-31.4, 32.8, 0.3), C(-24.6, 32.8, 0.3) /* lampu taman di sisi pintu */
   ],
   library: [
     ...shelfBoxes,
@@ -305,9 +307,11 @@ export const COLLIDERS = {
     /* bangku tunggu */
     B(-5.2, -1.6, 1.3, 2.5, 1.2), B(1.6, 5.2, 1.3, 2.5, 1.2),
     /* koper besar di dekat bangku */
-    B(-6.4, -5.4, 3.4, 4.2, 1.3), B(5.6, 6.6, 3.4, 4.2, 1.3),
+    B(-8.0, -7.0, 3.4, 4.2, 1.3), B(5.6, 6.6, 3.4, 4.2, 1.3),
     /* papan keberangkatan: dua tiang penyangga */
     B(-4.3, -3.9, -8.1, -7.7, 5.2), B(3.9, 4.3, -8.1, -7.7, 5.2),
+    /* pot tanaman sudut */
+    C(-11.8, 10.8, 0.65), C(11.8, 10.8, 0.65), C(-11.8, -11.8, 0.65),
     /* tiang peron */
     C(-11, -4, 0.45), C(11, -4, 0.45), C(-11, 0, 0.45), C(11, 0, 0.45),
     C(-11, 4, 0.45), C(11, 4, 0.45), C(-11, 8, 0.45), C(11, 8, 0.45)
@@ -1143,7 +1147,7 @@ function addStation(g) {
   sign(st, 'STASIUN KERETA', 'Astravia — Antar Kota', 9.5, 2.1, 0, 5.35, -0.2, Math.PI);
 
   /* kanopi peron di depan bangunan */
-  [-6, 6].forEach((px) => rawCyl(st, 0.3, 0.36, 4.4, cityMarbleMat, px, 2.2, -4.9, 12));
+  [-6, 6].forEach((px) => rawCyl(st, 0.3, 0.36, 4.4, cityMarbleMat, px, 2.2, -4.0, 12));
   const canopy = rawBox(st, 17, 0.22, 5.6, cityMarbleMat, 0, 4.55, -2.6);
   canopy.rotation.x = 0.1;
   mesh(st, new THREE.BoxGeometry(17, 0.1, 0.18), G(0xffe2a8, 1.1), 0, 4.28, -5.25);
@@ -2599,7 +2603,7 @@ function buildStation() {
   });
 
   /* koper besar berwarna di samping bangku */
-  [[-5.9, 3.8, 0xd9a7c7], [6.1, 3.8, 0x9db4d8]].forEach(([kx, kz, kc]) => {
+  [[-7.5, 3.8, 0xd9a7c7], [6.1, 3.8, 0x9db4d8]].forEach(([kx, kz, kc]) => {
     rawBox(g, 1, 1.3, 0.8, M(kc, { roughness: 0.6 }), kx, 0.65, kz);
     goldTrim(g, 1.04, 0.1, 0.84, kx, 1.0, kz);
     box(g, 0.4, 0.08, 0.1, P.gold, kx, 1.36, kz);
