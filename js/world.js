@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=102';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=103';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -323,11 +323,16 @@ export const COLLIDERS = {
     B(-12.2, 8.2, -11.5, -8.5, 4.2),
     B(-19.2, -8.8, -0.2, 8.2, 7.5),
     B(8.8, 19.2, -0.2, 8.2, 6.5),
+    C(-6, -11, 0.6), C(6, -11, 0.6),
     C(-3, 14, 0.6), C(3, 14, 0.6),
+    C(0, -4, 1.35),
     C(-8, -4, 0.45), C(8, -4, 0.45), C(-22, 12, 0.45), C(22, 12, 0.45),
+    C(-24, -8, 0.45), C(24, -8, 0.45),
+    C(-16, 16, 0.45), C(16, 16, 0.45),
     C(-6, 12, 0.45), C(6, 12, 0.45), C(-24, -8, 0.45), C(24, -8, 0.45),
     C(-5, -6, 0.3), C(5, -6, 0.3), C(-5, 10, 0.3), C(5, 10, 0.3),
-    B(-5.6, -2.4, 8.9, 9.9, 1.2), B(2.4, 5.6, 8.9, 9.9, 1.2)
+    B(-5.6, -2.4, 8.9, 9.9, 1.2), B(2.4, 5.6, 8.9, 9.9, 1.2),
+    B(-12.4, -7.6, 8.9, 9.9, 1.2), B(7.6, 12.4, 8.9, 9.9, 1.2)
   ]
 };
 
@@ -428,7 +433,9 @@ export const SPOTS = {
   aurora: [
     { id: 'aurora_train', label: 'Naik Kereta ke Kota Astravia (30 koin)', pos: [0, 0, -7.5], radius: 3.5, icon: '🚆', action: 'panel:train' },
     { id: 'aurora_info', label: 'Papan Info Kota Aurora', pos: [0, 0, 11], radius: 3.0, icon: '✦', action: 'panel:auroraInfo' },
-    { id: 'aurora_gallery', label: 'Lihat Galeri Aurora', pos: [-7.5, 0, 4], radius: 3.0, icon: '🎨', action: 'panel:auroraInfo' }
+    { id: 'aurora_gallery', label: 'Lihat Galeri Aurora', pos: [-7.5, 0, 4], radius: 3.0, icon: '🎨', action: 'panel:auroraInfo' },
+    { id: 'aurora_dome', label: 'Kubah Polaris — Pusat Cahaya Kutub', pos: [0, 0, -1.2], radius: 3.4, icon: '🌈', action: 'panel:auroraPolar' },
+    { id: 'aurora_cafe', label: 'Mampir Kafe Aurora', pos: [14, 0, 9.5], radius: 3.2, icon: '☕', action: 'panel:auroraInfo' }
   ]
 };
 
@@ -2662,12 +2669,12 @@ function buildAurora() {
   const g = new THREE.Group();
   const railMetal = M(P.gold, { metalness: 0.85, roughness: 0.3 });
 
-  /* tanah + plaza */
-  const groundTex = stoneTexture('#2e463d', 'rgba(230,255,230,0.12)', 512, 10); groundTex.repeat.set(12, 12);
-  const ground = plane(g, 160, 140, new THREE.MeshStandardMaterial({ map: groundTex, color: 0xcfe6d8, roughness: 0.96 }), 0, -0.03, 0);
+  /* tanah salju + plaza es biru muda — tanda kota kutub, beda dari Astravia */
+  const groundTex = stoneTexture('#cfe4ef', 'rgba(255,255,255,0.55)', 512, 10); groundTex.repeat.set(12, 12);
+  const ground = plane(g, 160, 140, new THREE.MeshStandardMaterial({ map: groundTex, color: 0xeaf4fa, roughness: 0.92 }), 0, -0.03, 0);
   ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
-  const plazaTex = stoneTexture('#8a7f6e', 'rgba(255,250,230,0.16)', 512, 8); plazaTex.repeat.set(10, 10);
-  const plaza = plane(g, 56, 40, new THREE.MeshStandardMaterial({ map: plazaTex, color: 0xffffff, roughness: 0.5, metalness: 0.06 }), 0, 0, 0);
+  const plazaTex = stoneTexture('#9fc3d8', 'rgba(230,248,255,0.35)', 512, 8); plazaTex.repeat.set(10, 10);
+  const plaza = plane(g, 56, 40, new THREE.MeshStandardMaterial({ map: plazaTex, color: 0xd6ecf7, roughness: 0.32, metalness: 0.12 }), 0, 0, 0);
   plaza.rotation.x = -Math.PI / 2; plaza.castShadow = false;
   const walkA = plane(g, 3.4, 22, cityMarbleMat, 0, 0.02, -1); walkA.rotation.x = -Math.PI / 2;
   const walkB = plane(g, 34, 3.4, cityMarbleMat, 0, 0.02, 9.4); walkB.rotation.x = -Math.PI / 2;
@@ -2736,7 +2743,7 @@ function buildAurora() {
   plane(west, 7.5, 3, G(0xffe2a8, 0.7), 0, 3.6, 4.22);
   for (let i = -2; i <= 2; i++) goldTrim(west, 0.14, 3, 0.2, i * 1.9, 3.6, 4.28);
   goldTrim(west, 7.8, 0.16, 0.2, 0, 5.25, 4.28);
-  sign(west, 'GALERI AURORA', 'Seni cahaya utara', 7.5, 1.7, 0, 6.4, 4.28);
+  sign(west, 'GALLERY AURORA', 'Cahaya langit & udara kutub', 7.5, 1.7, 0, 6.4, 4.28);
   const wl = new THREE.PointLight(0xffe6b8, 20, 16, 1.8); wl.position.set(0, 3.5, 6); west.add(wl);
 
   const east = new THREE.Group(); east.position.set(14, 0, 4); g.add(east);
@@ -2754,6 +2761,34 @@ function buildAurora() {
   [-2.6, 0, 2.6].forEach((mx) => {
     rawCyl(east, 0.55, 0.55, 0.08, cityMarbleMat, mx, 0.95, 5.4, 12);
     rawCyl(east, 0.08, 0.1, 0.95, cityWoodDarkMat, mx, 0.48, 5.4, 8);
+  });
+
+  /* KUBAH POLARIS — pusat belajar cahaya kutub & atmosfer (pembeda dari Astravia) */
+  const domeG = new THREE.Group(); domeG.position.set(0, 0, -4); g.add(domeG);
+  rawCyl(domeG, 1.0, 1.15, 0.5, cityMarbleMat, 0, 0.25, 0, 20);
+  const domeGlass = mesh(domeG, smoothSeg(new THREE.SphereGeometry(0.95, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2)), M(0x9ff0c8, { transparent: true, opacity: 0.42, roughness: 0.15, metalness: 0.1, emissive: 0x2f9d6e, emissiveIntensity: 0.35, side: THREE.DoubleSide }), 0, 0.45, 0);
+  domeGlass.castShadow = false;
+  sph(domeG, 0.22, 0xe8fff2, 0, 1.55, 0, 12, { emissive: 0x7fe0a8, emissiveIntensity: 1.8 });
+  halo(domeG, 0x9ff0c8, 2.2, 0, 0.9, 0, 0.4);
+  const dl = new THREE.PointLight(0x9ff0c8, 12, 12, 1.8); dl.position.set(0, 1.6, 0); domeG.add(dl);
+  sign(domeG, 'KUBAH POLARIS', 'Belajar cahaya kutub', 3.2, 0.85, 0, 0.95, 1.12);
+
+  /* Balon cuaca mini di sisi timur plaza — tugas membaca udara */
+  const balloonG = new THREE.Group(); balloonG.position.set(20, 0, -6); g.add(balloonG);
+  sph(balloonG, 1.1, 0xffb36b, 0, 5.2, 0, 20, { roughness: 0.55 });
+  sph(balloonG, 0.34, 0xfff3d6, 0, 4.45, 0, 12, { emissive: 0xffc98a, emissiveIntensity: 1.2 });
+  cyl(balloonG, 0.05, 0.05, 1.1, P.gold, 0, 3.6, 0, 6, { metalness: 0.6 });
+  box(balloonG, 0.55, 0.5, 0.55, cityWoodDarkMat, 0, 2.8, 0);
+  sign(balloonG, 'BALON CUACA', 'Baca udara & angin', 2.2, 0.7, 0, 1.9, 0.32);
+
+  /* Gunung es mungil + gundukan salju (hiasan tepi, di atas jangkauan selain tiangnya) */
+  [[-23, -13, 1.15], [23, -13, 1.0]].forEach(([ix, iz, sc]) => {
+    const ice = mesh(g, smoothSeg(new THREE.ConeGeometry(2.4 * sc, 4.6 * sc, 7)), M(0xbfe0f2, { roughness: 0.25, metalness: 0.08, transparent: true, opacity: 0.92 }), ix, 2.2 * sc, iz);
+    ice.rotation.y = ix * 0.3;
+  });
+  [[-20, 15], [20, 15], [-8, 17], [8, 17]].forEach(([sx, sz]) => {
+    const mound = mesh(g, smoothSeg(new THREE.SphereGeometry(2.2, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2)), M(0xf4fafd, { roughness: 0.95 }), sx, 0, sz);
+    mound.scale.y = 0.35; mound.castShadow = false;
   });
 
   /* papan info di selatan plaza */

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=102';
+import { ui } from './ui.js?v=103';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
-} from './store.js?v=102';
+} from './store.js?v=103';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1465,12 +1465,31 @@ export function createActivities(ctx) {
 
   function openAuroraInfo() {
     const box = el('div', 'space-y-3');
-    box.appendChild(el('p', 'text-sm leading-relaxed', 'Kota Aurora adalah kota kecil di ujung rel utara. Di sini ada Stasiun Aurora, plaza dengan air mancur tiang cahaya, Galeri Aurora di barat, dan Kafe Aurora di timur. Di malam hari, tirai cahaya aurora hijau-ungu bergelombang di langit.'));
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Kota Aurora adalah kota kutub tempat cahaya langit bermain. Kota ini berbeda dari Kota Astravia: Astravia berpusat pada astronomi — bintang dan planet. Aurora berpusat pada atmosfer — udara di atas bumi, cahaya kutub, angin, dan cuaca.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Di Aurora ada Stasiun Aurora, Kubah Polaris di tengah plaza, Gallery Aurora di barat, Kafe Aurora di timur, dan Balon Cuaca. Tirai cahaya aurora bergelombang di langit malam.'));
     box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Naik kereta hijau di Stasiun Aurora (utara) untuk kembali ke Kota Astravia. Tiket 30 koin. Kota lain sedang disiapkan dan akan segera hadir.'));
     const row = el('div', 'flex gap-2 flex-wrap');
-    row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-gold', () => { ui.closeModal(); const pl = ctx.getPlayer(); if (pl && pl.walkTo) pl.walkTo(0, -7.5); }));
+    row.appendChild(btn('🌈 Ke Kubah Polaris', 'btn-gold', () => { ui.closeModal(); const pl = ctx.getPlayer(); if (pl && pl.walkTo) pl.walkTo(0, -1.2); }));
+    row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-soft', () => { ui.closeModal(); const pl = ctx.getPlayer(); if (pl && pl.walkTo) pl.walkTo(0, -7.5); }));
     box.appendChild(row);
     ui.modal({ title: 'KOTA AURORA', content: box, wide: false });
+  }
+
+  function openAuroraPolar() {
+    const st = getState(); st.auroraDomeSeen = true; commit();
+    addAchievement('aurora_dome', 'Mengunjungi Kubah Polaris di Kota Aurora');
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di Kubah Polaris — pusat belajar cahaya kutub dan udara di Kota Aurora. Astravia belajar tentang bintang jauh. Aurora belajar tentang udara dekat kita.'));
+    const card = el('div', 'card-item');
+    card.appendChild(el('p', 'gold text-sm mb-1', 'Apa itu aurora?'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Cahaya aurora lahir saat partikel cepat dari Matahari menabrak udara di langit kutub. Tabrakan itu membuat udara menyala: hijau, biru, dan ungu. Di Astravia kamu melihat bintang. Di Aurora kamu melihat udara menyala.'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed mt-2', 'Balon cuaca di timur membantu membaca suhu dan angin. Kubah kecil ini menyalakan cahaya hijau sebagai tanda kota kutub.'));
+    box.appendChild(card);
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('🌈 Lihat Tirai Aurora', 'btn-gold', () => { ui.closeModal(); ui.toast('Tirai aurora bergelombang di utara ✦'); }));
+    row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(0, -7.5); }));
+    box.appendChild(row);
+    ui.modal({ title: 'KUBAH POLARIS', content: box, wide: false });
   }
 
   function openTrainPanel() {
@@ -2012,7 +2031,7 @@ export function createActivities(ctx) {
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
-    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, startTrainTrip, updateTrainTrip,
+    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, startTrainTrip, updateTrainTrip,
     openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
     openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,

@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=102';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=102';
-import { Player } from './player.js?v=102';
-import { ui } from './ui.js?v=102';
-import { CharacterStudio } from './characterUI.js?v=102';
-import { createActivities, CAFE_MENU } from './activities.js?v=102';
-import { createLibrary } from './library.js?v=102';
-import * as store from './store.js?v=102';
-import { net } from './multiplayer.js?v=102';
-import { createVoice } from './voice.js?v=102';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=102';
-import { createVR, vrDeviceLabel } from './vr.js?v=102';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=103';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=103';
+import { Player } from './player.js?v=103';
+import { ui } from './ui.js?v=103';
+import { CharacterStudio } from './characterUI.js?v=103';
+import { createActivities, CAFE_MENU } from './activities.js?v=103';
+import { createLibrary } from './library.js?v=103';
+import * as store from './store.js?v=103';
+import { net } from './multiplayer.js?v=103';
+import { createVoice } from './voice.js?v=103';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=103';
+import { createVR, vrDeviceLabel } from './vr.js?v=103';
 
 /* ============================================================
    ASTRAVIA — main
@@ -562,6 +562,7 @@ function handleAction(action) {
     else if (a === 'mosqueBooks') activities.openMosqueBooks();
     else if (a === 'train') activities.openTrainPanel();
     else if (a === 'auroraInfo') activities.openAuroraInfo();
+    else if (a === 'auroraPolar') activities.openAuroraPolar();
   } else if (kind === 'minigame') {
     if (a === 'cafe') activities.startCafeShift();
     else if (a === 'fashion') activities.startFashionShift();
