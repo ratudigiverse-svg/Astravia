@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=75';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=76';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -15,7 +15,8 @@ export const LOC_META = {
   story_hist: { name: 'Sejarah Peradaban Dunia', spawn: [0, 0, 14], bounds: { minX: -22, maxX: 22, minZ: -22, maxZ: 16 } },
   story_atom: { name: 'Fabel Sains: Petualangan Atom', spawn: [0, 0, 10], bounds: { minX: -16, maxX: 16, minZ: -16, maxZ: 12 } },
   story_nusa: { name: 'Misteri Nusantara', spawn: [0, 0, 12], bounds: { minX: -22, maxX: 22, minZ: -22, maxZ: 16 } },
-  observatory: { name: 'Observatorium Astra', spawn: [0, 0, 9], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } }
+  observatory: { name: 'Observatorium Astra', spawn: [0, 0, 9], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
+  mosque: { name: 'Masjid Al-Astra', spawn: [0, 0, 8.5], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } }
 };
 
 export const STAIR = { x0: -9.55, x1: -6.25, zBot: 3.2, zTop: -11, topY: 5.38 };
@@ -110,6 +111,7 @@ export const COLLIDERS = {
     B(-11.25, -10.75, -6, 6, 7.0, 5.0),
     C(-4.6, 2.8, 1.5, 1.15), C(6, 2.5, 1.5, 1.15), C(-6, -7, 1.5, 1.15), C(6, -7, 1.5, 1.15),
     B(-8.35, -5.65, 4.75, 6.05, 1.2), B(-3.55, -0.85, 4.75, 6.05, 1.2),
+    B(-1.9, 1.9, 5.3, 7.1, 1.05), B(-7.1, -3.3, 5.3, 7.1, 1.05), B(3.3, 7.1, 5.3, 7.1, 1.05),
     B(2.25, 4.95, 4.45, 5.75, 1.2), B(7.05, 9.75, 4.45, 5.75, 1.2),
     B(-8.9, -5.1, -5.1, -2.9, 1.15),
     C(7, -4, 1.95, 1.4), C(5.1, -3.3, 1.15, 2.6),
@@ -164,6 +166,16 @@ export const COLLIDERS = {
     B(-9.4, -6.2, -7.4, -4.2, 1.2), B(6.2, 9.4, -7.4, -4.2, 1.2),
     C(8.6, 7.6, 1.25, 1.6), C(-8.6, 7.6, 1.25, 1.6),
     C(-9.4, 10.2, 0.55), C(9.4, 10.2, 0.55), C(-9.4, -9.8, 0.55), C(9.4, -9.8, 0.55)
+  ],
+  mosque: [
+    B(-6.8, -5.2, -12.1, -11.6), B(5.2, 6.8, -12.1, -11.6),
+    B(-12.1, -11.4, -12.1, 12.1), B(11.4, 12.1, -12.1, 12.1),
+    B(-12.1, -2.0, 11.4, 12.1), B(2.0, 12.1, 11.4, 12.1),
+    C(0, -9.4, 1.6, 1.1),
+    B(-8.6, -4.2, -6.2, -5.4, 1.15),
+    B(4.2, 8.6, -6.2, -5.4, 1.15),
+    C(-8.6, 3.2, 0.95, 1.6), C(8.6, 3.2, 0.95, 1.6),
+    C(-9.4, 10.2, 0.55), C(9.4, 10.2, 0.55), C(-9.4, -9.8, 0.55), C(9.4, -9.8, 0.55)
   ]
 };
 
@@ -176,7 +188,7 @@ export const SPOTS = {
     { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [19.2, 0, 12.3], radius: 3.2, icon: '🔭', action: 'goto:observatory' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
     { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '⏱', action: 'goto:cafe' },
-    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [26.5, 0, 33], radius: 3.4, icon: '🕌', action: 'dialog:mosque' }
+    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [26.5, 0, 33], radius: 3.4, icon: '🕌', action: 'goto:mosque' }
   ],
   library: [
     { id: 'starwish', label: 'StarWish Corner', pos: [-7, 0, -4], radius: 3.2, icon: '✦', action: 'panel:starwish' },
@@ -241,6 +253,13 @@ export const SPOTS = {
     { id: 'obs_radio', label: 'Antena Radio & Meteor', pos: [7.8, 0, -5.8], radius: 2.8, icon: '📡', action: 'panel:obsRadio' },
     { id: 'obs_daynight', label: 'Ganti Siang / Malam', pos: [0, 0, -7.2], radius: 2.8, icon: '☀', action: 'panel:obsDayNight' },
     { id: 'exit_observatory', label: 'Keluar ke Kota', pos: [0, 0, 11.2], radius: 2.6, icon: '↩', action: 'goto:city' }
+  ],
+  mosque: [
+    { id: 'mq_mihrab', label: 'Duduk di Ruang Salat — Tafakur', pos: [0, 0, -3.2], radius: 3.0, icon: '🕌', action: 'panel:mosquePray' },
+    { id: 'mq_wudu', label: 'Tempat Wudu', pos: [-8.6, 0, 3.2], radius: 3.0, icon: '💧', action: 'panel:mosqueWudu' },
+    { id: 'mq_books', label: 'Rak Al-Qur\u2019an & Buku', pos: [8.6, 0, 3.2], radius: 3.0, icon: '📚', action: 'panel:mosqueBooks' },
+    { id: 'mq_keeper', label: 'Bicara dengan Penjaga Masjid', pos: [3.2, 0, 5.4], radius: 2.6, icon: '✧', action: 'dialog:keeper' },
+    { id: 'exit_mosque', label: 'Keluar ke Kota', pos: [0, 0, 11.2], radius: 2.6, icon: '↩', action: 'goto:city' }
   ]
 };
 
@@ -1124,6 +1143,37 @@ function buildLibrary(nebulaTex) {
   const rug = mesh(g, new THREE.CircleGeometry(3.3, 40), M(0x453a63, { roughness: 0.95 }), 0, 0.012, 3);
   rug.rotation.x = -Math.PI / 2;
 
+  /* central reading tables with warm lamps (new) */
+  function readingTable(x, z, ry) {
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry; g.add(t);
+    box(t, 3.6, 0.16, 1.6, 0xd9c4a3, 0, 0.85, 0, { roughness: 0.55 });
+    goldTrim(t, 3.7, 0.07, 1.7, 0, 0.76, 0);
+    [[-1.6, -0.65], [1.6, -0.65], [-1.6, 0.65], [1.6, 0.65]].forEach(([lx, lz]) => box(t, 0.12, 0.78, 0.12, P.wood, lx, 0.39, lz));
+    // chairs
+    [-1.1, 0, 1.1].forEach((cx) => {
+      box(t, 0.55, 0.08, 0.55, 0xe6d7ba, cx, 0.48, 1.25);
+      box(t, 0.55, 0.65, 0.08, 0xe6d7ba, cx, 0.85, 1.5);
+      box(t, 0.55, 0.08, 0.55, 0xe6d7ba, cx, 0.48, -1.25);
+      box(t, 0.55, 0.65, 0.08, 0xe6d7ba, cx, 0.85, -1.5);
+    });
+    // books + cup on the table
+    const pal = [0xb08d6c, 0x8f7bd6, 0x7fb9ae, 0xc9a24b];
+    for (let i = 0; i < 4; i++) {
+      const bx = -1.3 + i * 0.85;
+      box(t, 0.5, 0.1, 0.68, pal[i], bx, 0.98, (i % 2 ? 0.3 : -0.3));
+      box(t, 0.44, 0.06, 0.6, P.cream, bx, 1.05, (i % 2 ? 0.3 : -0.3));
+    }
+    cyl(t, 0.09, 0.07, 0.14, P.cream, 1.45, 1.0, 0.45, 10);
+    // warm lamp in the middle
+    cyl(t, 0.16, 0.2, 0.1, P.gold, 0, 0.98, 0, 12, { metalness: 0.7 });
+    cyl(t, 0.05, 0.05, 0.5, P.gold, 0, 1.25, 0, 8, { metalness: 0.7 });
+    sph(t, 0.22, 0xffe9b8, 0, 1.55, 0, 14, { emissive: 0xffd98a, emissiveIntensity: 1.6 });
+    return t;
+  }
+  readingTable(0, 6.2, 0);
+  readingTable(-5.2, 6.2, 0);
+  readingTable(5.2, 6.2, 0);
+
   /* planters */
   [[-12.5, 11], [12.5, 11], [-12.8, -10.8], [12.8, -10.8]].forEach(([x, z]) => {
     cyl(g, 0.8, 0.65, 0.9, P.beige, x, 0.45, z, 14);
@@ -1668,6 +1718,100 @@ function buildObservatory(nebulaTex) {
   return g;
 }
 
+function buildMosqueInterior(nebulaTex) {
+  const g = new THREE.Group();
+  box(g, 26, 0.3, 26, 0xe6e0d3, 0, -0.15, 0, { roughness: 0.4, metalness: 0.1 });
+  // prayer carpet rows
+  const carpet = box(g, 20, 0.05, 14, 0x9c3f46, 0, 0.03, -2, { roughness: 0.95 });
+  carpet.material.side = THREE.DoubleSide;
+  for (let r = 0; r < 4; r++) {
+    goldTrim(g, 17, 0.03, 0.12, 0, 0.07, -7.4 + r * 3.2);
+    for (let c = 0; c < 7; c++) {
+      box(g, 1.5, 0.03, 2.2, r % 2 ? P.cream : P.gold, -9 + c * 3, 0.075, -5.6 + r * 3.2, { roughness: 0.9 });
+    }
+  }
+  // walls, entrance gap at south (+z)
+  distWall(g, P.ivory);
+  // mihrab niche on the north wall
+  const niche = new THREE.Group(); niche.position.set(0, 0, -11.7); g.add(niche);
+  box(niche, 3.4, 5.4, 0.5, 0xf4eddd, 0, 2.7, 0);
+  box(niche, 2.2, 3.8, 0.22, P.gold, 0, 2.2, 0.32, { metalness: 0.7 });
+  const archT = mesh(niche, new THREE.TorusGeometry(1.1, 0.18, 8, 24, Math.PI), M(P.gold, { metalness: 0.8 }), 0, 4.1, 0.05);
+  mesh(niche, new THREE.CircleGeometry(0.55, 20), G(0xffe8bd, 1.1), 0, 4.6, 0.3);
+  sph(niche, 0.3, 0xffe9b8, 0, 3.1, 0.5, 12, { emissive: 0xffd98a, emissiveIntensity: 1.4 });
+  // minbar beside the mihrab
+  const mb = new THREE.Group(); mb.position.set(3.2, 0, -10.4); g.add(mb);
+  box(mb, 1.1, 0.5, 1.6, 0xd9c4a3, 0, 0.25, 0);
+  box(mb, 0.9, 1.1, 0.5, 0xd9c4a3, 0, 1.0, -0.5);
+  box(mb, 0.9, 0.8, 0.5, 0xd9c4a3, 0, 1.9, -0.9);
+  cyl(mb, 0.65, 0.8, 0.7, 0x2e8b83, 0, 2.75, -1.1, 12);
+  sph(mb, 0.2, P.gold, 0, 3.3, -1.1, 10, { emissive: 0xc99a3a, emissiveIntensity: 0.5 });
+  sign(g, 'MIHRAB', 'Arah kiblat', 3.4, 0.8, 0, 6.1, -11.7);
+  // chandelier ring under the dome
+  const ch = new THREE.Group(); ch.position.set(0, 8.6, -2); ch.userData.noMerge = true; g.add(ch);
+  mesh(ch, new THREE.TorusGeometry(3.2, 0.14, 8, 44), M(P.gold, { metalness: 0.85 }), 0, 0, 0).rotation.x = Math.PI / 2;
+  cyl(ch, 0.05, 0.05, 4.5, P.gold, 0, 2.2, 0, 6, { metalness: 0.9 });
+  const crystals = [];
+  const crystalGeo = new THREE.OctahedronGeometry(0.17);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const c = new THREE.Mesh(crystalGeo, G(0xfff2c8, 1.3));
+    c.position.set(Math.cos(a) * 3.2, -0.3, Math.sin(a) * 3.2);
+    ch.add(c); crystals.push(c);
+  }
+  const chLight = new THREE.PointLight(0xffdfae, 40, 30, 1.4); chLight.position.set(0, -1, 0); ch.add(chLight);
+  g.userData.chandelier = { ch, crystals };
+  // dome ceiling (warm, opaque)
+  const dome = mesh(g, new THREE.SphereGeometry(13.5, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), M(0x2e8b83, { roughness: 0.5, metalness: 0.2, side: THREE.DoubleSide }), 0, 7.0, 0);
+  dome.scale.y = 0.42;
+  const domeRing = mesh(g, new THREE.TorusGeometry(12.4, 0.2, 8, 48), M(P.gold, { metalness: 0.8, roughness: 0.25 }), 0, 7.3, 0);
+  domeRing.rotation.x = Math.PI / 2;
+  // wudu corner (west)
+  const wd = new THREE.Group(); wd.position.set(-8.6, 0, 3.2); g.add(wd);
+  cyl(wd, 0.95, 1.1, 0.85, P.marble, 0, 0.42, 0, 20);
+  cyl(wd, 0.8, 0.8, 0.1, 0x6ea8c8, 0, 0.86, 0, 20, { roughness: 0.1, metalness: 0.5 });
+  sph(wd, 0.28, P.gold, 0, 1.35, 0, 12, { emissive: 0xc99a3a, emissiveIntensity: 0.4 });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    cyl(wd, 0.06, 0.08, 0.9, P.gold, Math.cos(a) * 0.8, 1.1, Math.sin(a) * 0.8, 8, { metalness: 0.75 });
+  }
+  sign(wd, 'TEMPAT WUDU', null, 2.6, 0.65, 0, 2.6, 1.4);
+  // bookshelf corner (east): Qur'an stands with green and gold covers
+  const bs = new THREE.Group(); bs.position.set(8.6, 0, 3.2); g.add(bs);
+  box(bs, 2.6, 3.4, 0.6, P.wood, 0, 1.7, -0.6);
+  for (let lvl = 0; lvl < 3; lvl++) {
+    box(bs, 2.7, 0.09, 0.7, P.woodLight, 0, 0.7 + lvl * 1.05, -0.6);
+    for (let b = 0; b < 7; b++) {
+      box(bs, 0.24, 0.62, 0.4, b % 2 ? 0x2e8b83 : 0xc9a24b, -1.05 + b * 0.35, 1.05 + lvl * 1.05, -0.55);
+    }
+  }
+  sign(bs, 'RAK BUKU', null, 2.4, 0.6, 0, 3.8, -0.4);
+  // low benches facing the mihrab
+  [-6.4, 6.4].forEach((bx) => {
+    box(g, 4.4, 0.5, 0.8, 0xd9c4a3, bx, 0.25, -5.8, { roughness: 0.9 });
+    box(g, 4.4, 0.55, 0.18, bx < 0 ? P.gold : 0x8f7bd6, bx, 0.7, -6.15);
+  });
+  // plants
+  [[-10.4, 9.8], [10.4, 9.8], [-10.4, -10.4], [10.4, -10.4]].forEach(([x, z]) => {
+    const pl = new THREE.Group(); pl.position.set(x, 0, z); g.add(pl);
+    cyl(pl, 0.45, 0.55, 0.7, 0xd9c4a3, 0, 0.35, 0, 12);
+    sph(pl, 0.75, 0x8fb9a8, 0, 1.25, 0, 12, { roughness: 0.9 });
+  });
+  const l1 = new THREE.PointLight(0xffe6b8, 30, 28); l1.position.set(0, 5.5, 2); g.add(l1);
+  const l2 = new THREE.PointLight(0x7fe0d0, 14, 20); l2.position.set(0, 3, -8); g.add(l2);
+  g.userData.mosqueLight = l1;
+  return g;
+}
+
+function distWall(g, matColor) {
+  box(g, 0.6, 7.5, 24.8, matColor, -12.2, 3.75, 0);
+  box(g, 0.6, 7.5, 24.8, matColor, 12.2, 3.75, 0);
+  box(g, 24.4, 7.5, 0.6, matColor, 0, 3.75, -12.2);
+  box(g, 9.6, 7.5, 0.6, matColor, -7.3, 3.75, 12.2);
+  box(g, 9.6, 7.5, 0.6, matColor, 7.3, 3.75, 12.2);
+  box(g, 5.0, 2.6, matColor, 0, 6.2, 12.2);
+}
+
 
 export function createWorld(scene) {
   const nebulaTex = makeNebulaTexture();
@@ -1705,7 +1849,8 @@ export function createWorld(scene) {
     story_hist: buildStoryHist(),
     story_atom: buildStoryAtom(),
     story_nusa: buildStoryNusa(),
-    observatory: buildObservatory(nebulaTex)
+    observatory: buildObservatory(nebulaTex),
+    mosque: buildMosqueInterior(nebulaTex)
   };
   Object.values(locations).forEach((grp) => { try { mergeStatic(grp); } catch (e) { console.warn('merge skipped', e); } });
   Object.entries(locations).forEach(([key, grp]) => { grp.visible = false; root.add(grp); grp.userData.key = key; });
@@ -1767,7 +1912,16 @@ export function createWorld(scene) {
     const obs = locations.observatory;
     if (obs) {
       if (obs.userData.domeStars) obs.userData.domeStars.rotation.y += dt * 0.02;
-      if (obs.userData.tube) obs.userData.tube.rotation.x = 0.72 + Math.sin(t * 0.4) * 0.03;
+            if (obs.userData.tube) obs.userData.tube.rotation.x = 0.72 + Math.sin(t * 0.4) * 0.03;
+    }
+    /* mosque: chandelier crystals twinkle */
+    const mq = locations.mosque;
+    if (mq && mq.userData.chandelier) {
+      mq.userData.chandelier.crystals.forEach((c, i) => {
+        c.rotation.y += dt * 0.6;
+        const s = 1 + Math.sin(t * 2 + i * 0.7) * 0.18;
+        c.scale.set(s, s, s);
+      });
     }
     /* moon */
     if (locations.moon.userData.earth) locations.moon.userData.earth.rotation.y += dt * 0.02;

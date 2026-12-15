@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=75';
+import { ui } from './ui.js?v=76';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=75';
+} from './store.js?v=76';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -799,8 +799,18 @@ export function createActivities(ctx) {
       who: 'Masjid Al-Astra', sub: 'Kota Astravia', icon: '🕌',
       body: 'Masjid Al-Astra berdiri di sisi timur kota. Kubahnya berwarna hijau laut, dan empat menara menandai waktu salat. Di halaman ada tempat wudu, rak sandal, dan lentera yang menyala sampai malam. Masuklah dengan tenang, lepas alas kaki, dan jaga ketenangan.',
       actions: [
-        { label: 'Selesai Berdoa', primary: true, onClick: () => { ui.closeDialog(); ui.toast('Semoga harimu tenang. 🕌'); } },
-        { label: 'Lihat Peta Kota', onClick: () => { ui.closeDialog(); ctx.showMap(); } }
+                { label: 'Masuk ke Dalam Masjid', primary: true, onClick: () => { ui.closeDialog(); ctx.goto('mosque'); } },
+        { label: 'Selesai Berdoa', onClick: () => { ui.closeDialog(); ui.toast('Semoga harimu tenang. 🕌'); } },
+                { label: 'Lihat Peta Kota', onClick: () => { ui.closeDialog(); ctx.showMap(); } }
+      ]
+    },
+    keeper: {
+      who: 'Penjaga Masjid Al-Astra', sub: 'Masjid Al-Astra', icon: '✧',
+      body: 'Selamat datang di Masjid Al-Astra. Di ruang salat ada mihrab dan mimbar, tempat wudu di sisi barat, dan rak Al-Qur\u2019an di sisi timur. Silakan duduk dengan tenang dan jaga ketenangan.',
+      actions: [
+        { label: 'Duduk di Ruang Salat', primary: true, onClick: () => { ui.closeDialog(); openMosquePray(); } },
+        { label: 'Lihat Tempat Wudu', onClick: () => { ui.closeDialog(); openMosqueWudu(); } },
+        { label: 'Lihat Rak Buku', onClick: () => { ui.closeDialog(); openMosqueBooks(); } }
       ]
     },
     discussion: {
@@ -1040,6 +1050,42 @@ export function createActivities(ctx) {
     if (d) ui.dialog(d);
   }
 
+  /* ---------- mosque interior panels ---------- */
+  function openMosquePray() {
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Kamu duduk di saf barisan tengah, menghadap mihrab. Lampu gantung berkilau pelan. Ruang ini dibuat untuk salat dan tafakur yang tenang.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Mihrab menandai arah kiblat. Mimbar di sisinya dipakai untuk khotbah Jumat. Karpet saf yang rapi membantu barisan tetap lurus dan nyaman.'));
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('Selesai - Terima kasih', 'btn-gold', () => {
+      const st = getState();
+      st.mosquePrayed = true; addCoins(10); commit();
+      addAchievement('mosque_pray', 'Berdoa di Masjid Al-Astra');
+      ui.closeModal(); ui.toast('Semoga harimu tenang. +10 koin');
+    }));
+    row.appendChild(btn('Tutup', 'btn-soft', () => ui.closeModal()));
+    box.appendChild(row);
+    ui.modal({ title: 'RUANG SALAT - MASJID AL-ASTRA', content: box, wide: false });
+  }
+  function openMosqueWudu() {
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Tempat wudu di sisi barat. Airnya jernih dan mengalir pelan sejak pagi. Penjaga masjid selalu memastikan tempat ini bersih untuk semua pengunjung.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Setelah wudu, kamu bisa langsung masuk ke ruang salat lewat pintu di sisi selatan.'));
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('Selesai Wudu', 'btn-gold', () => { ui.closeModal(); ui.toast('Sudah wudu. Silakan masuk ke ruang salat.'); }));
+    row.appendChild(btn('Tutup', 'btn-soft', () => ui.closeModal()));
+    box.appendChild(row);
+    ui.modal({ title: 'TEMPAT WUDU', content: box, wide: false });
+  }
+  function openMosqueBooks() {
+    const box = el('div', 'space-y-2');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Rak khusus di sisi timur menyimpan Al-Qur\u2019an dan buku-buku keislaman. Sampulnya hijau dan emas. Boleh dibaca di tempat dengan tenang atau dibawa pulang untuk dibaca di rumah.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8]', 'Kembali ke rak ini setelah membaca. Terima kasih sudah menjaga buku-buku ini tetap rapi.'));
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('Tutup', 'btn-gold', () => ui.closeModal()));
+    box.appendChild(row);
+    ui.modal({ title: 'RAK AL-QUR\u2019AN & BUKU', content: box, wide: false });
+  }
+
   /* ---------- moon ---------- */
   function plantFlag() {
     const state = getState();
@@ -1259,6 +1305,7 @@ export function createActivities(ctx) {
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
     openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES,
+    openMosquePray, openMosqueWudu, openMosqueBooks,
     startCafeShift, startFashionShift, closeMini,
     update, rebuildWishStars
   };

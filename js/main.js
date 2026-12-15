@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=75';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=75';
-import { Player } from './player.js?v=75';
-import { ui } from './ui.js?v=75';
-import { CharacterStudio } from './characterUI.js?v=75';
-import { createActivities, CAFE_MENU } from './activities.js?v=75';
-import { createLibrary } from './library.js?v=75';
-import * as store from './store.js?v=75';
-import { net } from './multiplayer.js?v=75';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=75';
-import { createVR, vrDeviceLabel } from './vr.js?v=75';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=76';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=76';
+import { Player } from './player.js?v=76';
+import { ui } from './ui.js?v=76';
+import { CharacterStudio } from './characterUI.js?v=76';
+import { createActivities, CAFE_MENU } from './activities.js?v=76';
+import { createLibrary } from './library.js?v=76';
+import * as store from './store.js?v=76';
+import { net } from './multiplayer.js?v=76';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=76';
+import { createVR, vrDeviceLabel } from './vr.js?v=76';
 
 /* ============================================================
    ASTRAVIA — main
@@ -321,9 +321,9 @@ const CAM = {
   cafe: { dist: 4, height: 3.6 }, mall: { dist: 5, height: 3.8 },
   outdoor: { dist: 6.8, height: 3.0 }, moon: { dist: 6.4, height: 2.9 },
   story_hist: { dist: 6.5, height: 3.4 }, story_atom: { dist: 6.5, height: 3.6 }, story_nusa: { dist: 6.5, height: 3.4 },
-  observatory: { dist: 6.5, height: 3.2 }
+  observatory: { dist: 6.5, height: 3.2 }, mosque: { dist: 6.5, height: 3.2 }
 };
-const INTERIORS = ['library', 'cafe', 'mall', 'observatory'];
+const INTERIORS = ['library', 'cafe', 'mall', 'observatory', 'mosque'];
 function resetCamera(spawn) {
   if (vr?.active) return; /* the XR rig owns the camera while in VR */
   const cam = CAM[currentLoc] || CAM.city;
@@ -440,7 +440,10 @@ function handleAction(action) {
     else if (a === 'obsDome') activities.openObsDome();
     else if (a === 'obsCharts') activities.openObsCharts();
     else if (a === 'obsRadio') activities.openObsRadio();
-    else if (a === 'obsDayNight') activities.openObsDayNight();
+        else if (a === 'obsDayNight') activities.openObsDayNight();
+    else if (a === 'mosquePray') activities.openMosquePray();
+    else if (a === 'mosqueWudu') activities.openMosqueWudu();
+    else if (a === 'mosqueBooks') activities.openMosqueBooks();
   } else if (kind === 'minigame') {
     if (a === 'cafe') activities.startCafeShift();
     else if (a === 'fashion') activities.startFashionShift();
@@ -1983,13 +1986,7 @@ function finishCharacter(cfg, m) {
 
 function quickTravel(id) {
   if (transitioning) return;
-  if (id === 'mosque') {
-    const gate = [26.5, 0, 33];
-    if (currentLoc === 'city') { player.teleport(gate); resetCamera(gate); }
-    else goto('city', gate);
-    return;
-  }
-  if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library' || id === 'observatory') { goto(id); return; }
+  if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library' || id === 'observatory' || id === 'mosque') { goto(id); return; }
   const spawns = {
     starwish: [-7, 0, -0.6],
     astrowalk: [7, 0, -0.6],
