@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=91';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=92';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -413,6 +413,8 @@ const plane = (p, w, h, colorOrMat, x, y, z, opts = {}) => {
   return mesh(p, new THREE.PlaneGeometry(w, h), material, x, y, z);
 };
 function goldTrim(p, w, h, d, x, y, z) { return box(p, w, h, d, P.gold, x, y, z, { metalness: 0.7, roughness: 0.25 }); }
+const rawBox = (p, w, h, d, m, x, y, z) => mesh(p, new THREE.BoxGeometry(w, h, d), m, x, y, z);
+const rawCyl = (p, rt, rb, h, m, x, y, z, seg = 16) => mesh(p, new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z);
 
 function signTexture(text, sub = '') {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
@@ -500,6 +502,23 @@ function halo(parent, color, size, x, y, z, opacity = 0.5) {
 
 const marbleTex = marbleTexture(); marbleTex.repeat.set(8, 8);
 const marbleMat = new THREE.MeshStandardMaterial({ map: marbleTex, color: 0xffffff, roughness: 0.28, metalness: 0.12, envMapIntensity: 1.1 });
+/* bahan kota/kafe/mal: tekstur prosedural yang sama seperti perpustakaan */
+const cityMarbleTex = marbleTexture(1024); cityMarbleTex.repeat.set(6, 6);
+const cityMarbleMat = new THREE.MeshStandardMaterial({ map: cityMarbleTex, color: 0xffffff, roughness: 0.3, metalness: 0.1, envMapIntensity: 1.15 });
+const cityPlasterTex = plasterTexture('#f2e9d8'); cityPlasterTex.repeat.set(5, 2);
+const cityWallMat = new THREE.MeshStandardMaterial({ map: cityPlasterTex, color: 0xffffff, roughness: 0.85, metalness: 0.02 });
+const cityPlasterTex2 = plasterTexture('#e9e6dd'); cityPlasterTex2.repeat.set(4, 3);
+const cityWallMat2 = new THREE.MeshStandardMaterial({ map: cityPlasterTex2, color: 0xe9e6dd, roughness: 0.82, metalness: 0.03 });
+const cityWoodTex = woodTexture('#8a6a50', '#6d513d', '#a9886c'); cityWoodTex.repeat.set(3, 2);
+const cityWoodMat = new THREE.MeshStandardMaterial({ map: cityWoodTex, color: 0xffffff, roughness: 0.62, metalness: 0.04 });
+const cityWoodLightTex = woodTexture('#b08d6c', '#8f6f4e', '#c8ab88'); cityWoodLightTex.repeat.set(2, 1);
+const cityWoodLightMat = new THREE.MeshStandardMaterial({ map: cityWoodLightTex, color: 0xffffff, roughness: 0.58, metalness: 0.04 });
+const cityWoodDarkMat = new THREE.MeshStandardMaterial({ map: cityWoodTex, color: 0xa8886c, roughness: 0.66, metalness: 0.04 });
+const cityFabricTex = fabricTexture('#d9a7c7'); cityFabricTex.repeat.set(3, 1);
+const cityFabricMat = new THREE.MeshStandardMaterial({ map: cityFabricTex, color: 0xffffff, roughness: 0.92, metalness: 0.0 });
+const cityFabricCreamTex = fabricTexture('#f1e3c8'); cityFabricCreamTex.repeat.set(3, 1);
+const cityFabricCreamMat = new THREE.MeshStandardMaterial({ map: cityFabricCreamTex, color: 0xffffff, roughness: 0.95, metalness: 0.0 });
+const cityGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x9db4d8, transparent: true, opacity: 0.34, roughness: 0.06, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5, side: THREE.DoubleSide });
 function buildCity(nebulaTex) {
   const g = new THREE.Group();
   /* ground */
@@ -510,11 +529,11 @@ function buildCity(nebulaTex) {
   /* plaza stone */
   const plazaTex = stoneTexture('#2a3557', 'rgba(247,241,228,0.14)', 512, 8);
   plazaTex.repeat.set(12, 12);
-  const plaza = plane(g, 94, 94, new THREE.MeshStandardMaterial({ map: plazaTex, color: 0xffffff, roughness: 0.55, metalness: 0.08 }), 0, 0.0, 0);
+  const plaza = plane(g, 94, 94, new THREE.MeshStandardMaterial({ map: plazaTex, color: 0xffffff, roughness: 0.42, metalness: 0.08, envMapIntensity: 1.05 }), 0, 0.0, 0);
   plaza.rotation.x = -Math.PI / 2;
   plaza.castShadow = false;
   /* paths */
-  const pathMat = M(P.cream, { roughness: 0.5 });
+  const pathMat = cityMarbleMat;
   [[0, 0.02, 0, 10, 80], [0, 0.02, 0, 70, 8]].forEach(([x, y, z, w, d]) => {
     const p = plane(g, w, d, pathMat, x, y, z); p.rotation.x = -Math.PI / 2;
   });
@@ -523,16 +542,16 @@ function buildCity(nebulaTex) {
 
   /* library facade */
   const lib = new THREE.Group(); lib.position.set(0, 0, -31); g.add(lib);
-  box(lib, 36, 3, 26, P.ivory, 0, 1.5, 0);
-  box(lib, 32, 15, 20, P.ivory, 0, 9, -1);
-  box(lib, 33, 1, 21, P.beige, 0, 4, -1);
-  box(lib, 30, 2, 19, P.cream, 0, 16.5, -1);
+  rawBox(lib, 36, 3, 26, cityWallMat, 0, 1.5, 0);
+  rawBox(lib, 32, 15, 20, cityWallMat, 0, 9, -1);
+  rawBox(lib, 33, 1, 21, cityWallMat2, 0, 4, -1);
+  rawBox(lib, 30, 2, 19, cityMarbleMat, 0, 16.5, -1);
   /* gold trims */
   for (let i = 0; i < 4; i++) goldTrim(lib, 33, 0.28, 0.4, 0, 2.2 + i * 4.2, 9.2);
   goldTrim(lib, 33, 0.5, 21.5, 0, 12.6, -1);
   /* columns */
   for (let i = -3; i <= 3; i++) {
-    cyl(lib, 0.75, 0.85, 12, P.cream, i * 4.6, 8, 9.2, 14);
+    rawCyl(lib, 0.75, 0.85, 12, cityMarbleMat, i * 4.6, 8, 9.2, 14);
     cyl(lib, 1.05, 1.05, 0.4, P.gold, i * 4.6, 14.1, 9.2, 14, { metalness: 0.7 });
     cyl(lib, 1.0, 1.0, 0.35, P.gold, i * 4.6, 1.95, 9.2, 14, { metalness: 0.7 });
   }
@@ -547,7 +566,7 @@ function buildCity(nebulaTex) {
   /* warm interior glow from door */
   plane(lib, 5.2, 7.6, G(0xffe4a8, 0.85), 0, 3.9, 9.5);
   /* steps */
-  for (let i = 0; i < 4; i++) box(lib, 15 - i * 1.2, 0.35, 1.6 + i * 1.1, P.cream, 0, 0.18 + i * 0.34, 10.2 + i * 0.9);
+  for (let i = 0; i < 4; i++) rawBox(lib, 15 - i * 1.2, 0.35, 1.6 + i * 1.1, cityMarbleMat, 0, 0.18 + i * 0.34, 10.2 + i * 0.9);
   /* dome */
   const dome = mesh(lib, new THREE.SphereGeometry(8, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), M(0x2b3558, { roughness: 0.4, metalness: 0.35 }), 0, 20, -2);
   dome.scale.set(1, 0.65, 1);
@@ -565,45 +584,47 @@ function buildCity(nebulaTex) {
     goldTrim(lib, 1.6, 0.12, 0.16, bx, 7.55, 9.32);
   });
   const spot1 = new THREE.SpotLight(0xffe8bd, 60, 46, 0.7, 0.6, 1.6); spot1.position.set(0, 13, 10); lib.add(spot1);
+  spot1.castShadow = true; spot1.shadow.mapSize.set(1024, 1024); spot1.shadow.bias = -0.002;
   const st = new THREE.Object3D(); st.position.set(0, 0, 0); lib.add(st); spot1.target = st;
 
   /* cafe */
   const cafe = new THREE.Group(); cafe.position.set(-29, 0, -6); g.add(cafe);
-  box(cafe, 16, 6, 13, 0xe9dcc0, 0, 3, 0);
-  box(cafe, 16.6, 0.6, 13.6, P.woodLight, 0, 6.2, 0);
+  rawBox(cafe, 16, 6, 13, cityWallMat, 0, 3, 0);
+  rawBox(cafe, 16.6, 0.6, 13.6, cityWoodLightMat, 0, 6.2, 0);
   plane(cafe, 10, 3.2, G(0xffcf8f, 0.8), 0, 2.6, 6.55);
   for (let i = -4; i <= 4; i++) box(cafe, 0.16, 3.4, 0.3, P.wood, i * 1.6, 2.6, 6.55);
   /* awning */
   for (let i = 0; i < 6; i++) {
-    const a = box(cafe, 2.6, 0.16, 3, i % 2 ? P.cream : 0xd9a7c7, -6.5 + i * 2.6, 4.6, 7.4);
+    const a = rawBox(cafe, 2.6, 0.16, 3, i % 2 ? cityFabricCreamMat : cityFabricMat, -6.5 + i * 2.6, 4.6, 7.4);
     a.rotation.x = -0.22;
   }
   sign(cafe, 'COZY CAFÉ', 'Korean cozy corner', 7, 1.7, 0, 5.6, 6.7);
   mesh(cafe, new THREE.BoxGeometry(15.6, 0.08, 0.08), G(0xffd9a0, 1.2), 0, 5.95, 6.62);
+  const cafeFront = new THREE.PointLight(0xffd9a0, 36, 16, 1.8); cafeFront.position.set(0, 3.2, 8.2); cafe.add(cafeFront);
   mesh(cafe, new THREE.BoxGeometry(0.08, 0.08, 12.6), G(0xe8c46a, 1), 7.5, 5.95, 0);
   /* outdoor tables */
   for (let i = 0; i < 3; i++) {
     const t = new THREE.Group(); t.position.set(-36 + i * 5.5, 0, 3); g.add(t);
-    cyl(t, 0.7, 0.7, 0.1, 0xf3e5cc, 0, 1, 0, 14);
-    cyl(t, 0.1, 0.12, 1, P.wood, 0, 0.5, 0, 8);
+    rawCyl(t, 0.7, 0.7, 0.1, cityMarbleMat, 0, 1, 0, 14);
+    rawCyl(t, 0.1, 0.12, 1, cityWoodDarkMat, 0, 0.5, 0, 8);
     cyl(t, 0.45, 0.5, 0.08, 0xcfd8d0, 0, 0.42, 0, 10);
     for (let k = 0; k < 2; k++) {
       const ch = new THREE.Group(); ch.position.set(k ? 1.15 : -1.15, 0, 0); t.add(ch);
-      box(ch, 0.55, 0.08, 0.55, 0xd9c4a3, 0, 0.5, 0);
-      box(ch, 0.55, 0.6, 0.08, 0xd9c4a3, 0, 0.85, -0.26);
+      rawBox(ch, 0.55, 0.08, 0.55, cityWoodLightMat, 0, 0.5, 0);
+      rawBox(ch, 0.55, 0.6, 0.08, cityWoodLightMat, 0, 0.85, -0.26);
       [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]].forEach(([x, z]) => box(ch, 0.06, 0.5, 0.06, P.wood, x, 0.25, z));
     }
   }
 
   /* mall */
   const mall = new THREE.Group(); mall.position.set(29, 0, -6); g.add(mall);
-  box(mall, 20, 12, 18, 0xe6e9f2, 0, 6, 0);
-  box(mall, 21, 1, 19, 0xcbd3e6, 0, 12.5, 0);
-  const mallGlass = plane(mall, 16, 9, new THREE.MeshPhysicalMaterial({ color: 0x9db4d8, transparent: true, opacity: 0.35, roughness: 0.1, metalness: 0.3 }), 0, 5.5, 9.05);
+  rawBox(mall, 20, 12, 18, cityWallMat2, 0, 6, 0);
+  rawBox(mall, 21, 1, 19, cityMarbleMat, 0, 12.5, 0);
+  const mallGlass = plane(mall, 16, 9, cityGlassMat, 0, 5.5, 9.05);
   mallGlass.material.side = THREE.DoubleSide;
   for (let i = -3; i <= 3; i++) goldTrim(mall, 0.14, 9, 0.2, i * 2.7, 5.5, 9.1);
   for (let i = 0; i < 3; i++) goldTrim(mall, 17, 0.14, 0.2, 0, 2 + i * 3.2, 9.1);
-  const mallRoof = mesh(mall, new THREE.CylinderGeometry(11, 11, 18, 24, 1, false, 0, Math.PI), M(0xe7e2d6), 0, 12.4, 0);
+  const mallRoof = mesh(mall, new THREE.CylinderGeometry(11, 11, 18, 24, 1, false, 0, Math.PI), cityMarbleMat, 0, 12.4, 0);
   mesh(mall, new THREE.BoxGeometry(21, 0.22, 0.22), G(0xe8c46a, 0.9), 0, 12.2, 9.0);
   mesh(mall, new THREE.BoxGeometry(21, 0.22, 0.22), G(0xe8c46a, 0.9), 0, 12.2, -9.0);
   mesh(mall, new THREE.BoxGeometry(0.22, 0.22, 18), G(0xe8c46a, 0.9), 9.5, 12.2, 0);
@@ -614,6 +635,7 @@ function buildCity(nebulaTex) {
   mesh(mall, new THREE.BoxGeometry(17.5, 0.09, 0.09), G(0xffe2a8, 1.3), 0, 9.6, 9.16);
   mesh(mall, new THREE.BoxGeometry(0.09, 0.09, 17.4), G(0xe8c46a, 1.1), 9.55, 9.6, 0);
   mesh(mall, new THREE.BoxGeometry(0.09, 0.09, 17.4), G(0xe8c46a, 1.1), -9.55, 9.6, 0);
+  const mallFront = new THREE.PointLight(0xffe2a8, 44, 20, 1.8); mallFront.position.set(0, 4, 11); mall.add(mallFront);
 
   /* outdoor learning gazebo */
   const out = new THREE.Group(); out.position.set(0, 0, 29); g.add(out);
@@ -641,11 +663,11 @@ function buildCity(nebulaTex) {
 
   /* fountain */
   const f = new THREE.Group(); f.position.set(0, 0, 0); g.add(f);
-  cyl(f, 4, 4.2, 0.6, 0xe9e2d1, 0, 0.3, 0, 32);
-  cyl(f, 3.6, 3.6, 0.15, 0x6ea8c8, 0, 0.62, 0, 32, { roughness: 0.12, metalness: 0.5 });
-  cyl(f, 0.5, 0.9, 1.6, 0xe9e2d1, 0, 1.2, 0, 16);
-  cyl(f, 2.2, 2.2, 0.16, 0xe9e2d1, 0, 2, 0, 24);
-  cyl(f, 1.9, 1.9, 0.1, 0x7fb9d8, 0, 2.1, 0, 24, { roughness: 0.1, metalness: 0.5 });
+  rawCyl(f, 4, 4.2, 0.6, cityMarbleMat, 0, 0.3, 0, 32);
+  cyl(f, 3.6, 3.6, 0.15, 0x6ea8c8, 0, 0.62, 0, 32, { roughness: 0.12, metalness: 0.5, emissive: 0x2a5a7a, emissiveIntensity: 0.35 });
+  rawCyl(f, 0.5, 0.9, 1.6, cityMarbleMat, 0, 1.2, 0, 16);
+  rawCyl(f, 2.2, 2.2, 0.16, cityMarbleMat, 0, 2, 0, 24);
+  cyl(f, 1.9, 1.9, 0.1, 0x7fb9d8, 0, 2.1, 0, 24, { roughness: 0.1, metalness: 0.5, emissive: 0x2a6a8a, emissiveIntensity: 0.35 });
   sph(f, 0.4, P.gold, 0, 2.6, 0, 14, { metalness: 0.9, roughness: 0.2 });
   const fountainLight = new THREE.PointLight(0xa9d8ff, 12, 18); fountainLight.position.set(0, 2.4, 0); f.add(fountainLight);
   halo(f, 0xa9d8ff, 6.2, 0, 1.4, 0, 0.22);
@@ -663,7 +685,7 @@ function buildCity(nebulaTex) {
     if (Math.abs(x) < 9 || Math.abs(z) < 10) continue;
     if (inDistrict(x, z)) continue;
     const tr = new THREE.Group(); tr.position.set(x, 0, z); g.add(tr);
-    cyl(tr, 0.22, 0.32, 2.4, P.wood, 0, 1.2, 0, 8);
+    rawCyl(tr, 0.22, 0.32, 2.4, cityWoodDarkMat, 0, 1.2, 0, 8);
     sph(tr, rand(1.2, 1.8), i % 3 === 0 ? 0x8fb9a8 : i % 3 === 1 ? 0xa8c6a0 : 0xb7c9d9, 0, 3.2, 0, 12, { roughness: 0.85 });
     sph(tr, 0.7, P.cream, 0.6, 2.6, 0.3, 10, { emissive: 0x6a7fb0, emissiveIntensity: 0.2 });
   }
@@ -704,15 +726,15 @@ function buildCity(nebulaTex) {
   /* street detail near the plaza */
   [[-6.5, 7], [6.5, 7], [-6.5, 15], [6.5, 15]].forEach(([x, z], i) => {
     const pl = new THREE.Group(); pl.position.set(x, 0, z); g.add(pl);
-    cyl(pl, 0.75, 0.6, 0.9, 0xe0d5bf, 0, 0.45, 0, 12);
+    rawCyl(pl, 0.75, 0.6, 0.9, cityMarbleMat, 0, 0.45, 0, 12);
     sph(pl, 0.9, i % 2 ? 0x9dbb9a : 0x8fb9a8, 0, 1.55, 0, 12, { roughness: 0.9 });
     sph(pl, 0.42, 0xe8c46a, 0.32, 1.9, 0.28, 10, { emissive: 0xc99a3a, emissiveIntensity: 0.35 });
     sph(pl, 0.3, 0xd9a7c7, -0.35, 1.75, 0.3, 10, { emissive: 0x9a5a78, emissiveIntensity: 0.3 });
   });
   [[-5.6, 10.5], [5.6, 10.5]].forEach(([x, z]) => {
     const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = x > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(b);
-    box(b, 3, 0.16, 0.9, 0xf3eee2, 0, 0.55, 0);
-    box(b, 3, 0.7, 0.14, 0xf3eee2, 0, 0.9, -0.38);
+    rawBox(b, 3, 0.16, 0.9, cityWoodLightMat, 0, 0.55, 0);
+    rawBox(b, 3, 0.7, 0.14, cityWoodLightMat, 0, 0.9, -0.38);
     box(b, 0.14, 0.55, 0.8, P.gold, -1.25, 0.28, 0, { metalness: 0.4 });
     box(b, 0.14, 0.55, 0.8, P.gold, 1.25, 0.28, 0, { metalness: 0.4 });
   });
@@ -835,8 +857,8 @@ function addMosque(g) {
 function addCityDistricts(g) {
   /* --- Galaxy Gallery --- */
   const gal = new THREE.Group(); gal.position.set(-25, 0, 18); g.add(gal);
-  box(gal, 12, 7.5, 9, 0xeae4d7, 0, 3.75, 0);
-  box(gal, 13.2, 0.6, 9.9, P.cream, 0, 7.75, 0);
+  rawBox(gal, 12, 7.5, 9, cityWallMat, 0, 3.75, 0);
+  rawBox(gal, 13.2, 0.6, 9.9, cityMarbleMat, 0, 7.75, 0);
   goldTrim(gal, 13, 0.22, 0.3, 0, 6.4, -4.68);
   goldTrim(gal, 13, 0.22, 0.3, 0, 0.9, -4.68);
   for (let i = -2; i <= 2; i++) cyl(gal, 0.26, 0.3, 4.9, P.ivory, i * 2.3, 2.45, -4.72, 10);
@@ -881,8 +903,8 @@ function addCityDistricts(g) {
 
   /* --- Aurora Hotel --- */
   const hotel = new THREE.Group(); hotel.position.set(25, 0, -25); g.add(hotel);
-  box(hotel, 11, 17, 10, 0xd8deeb, 0, 8.5, 0);
-  box(hotel, 12.2, 0.7, 11.2, P.cream, 0, 17.3, 0);
+  rawBox(hotel, 11, 17, 10, cityWallMat2, 0, 8.5, 0);
+  rawBox(hotel, 12.2, 0.7, 11.2, cityMarbleMat, 0, 17.3, 0);
   goldTrim(hotel, 11.4, 0.28, 0.3, 0, 16.5, 5.1);
   for (let row = 0; row < 6; row++) {
     for (let col = 0; col < 6; col++) {
@@ -904,9 +926,9 @@ function addCityDistricts(g) {
 
   /* --- Nebula Market --- */
   const mk = new THREE.Group(); mk.position.set(-25, 0, -25); g.add(mk);
-  box(mk, 12, 0.3, 9, 0xd9c4a3, 0, 0.15, 0, { roughness: 0.85 });
+  rawBox(mk, 12, 0.3, 9, cityWoodMat, 0, 0.15, 0);
   [[-5.4, -3.8], [5.4, -3.8], [-5.4, 3.8], [5.4, 3.8]].forEach(([px, pz]) => {
-    cyl(mk, 0.16, 0.2, 4.4, P.wood, px, 2.2, pz, 8);
+    rawCyl(mk, 0.16, 0.2, 4.4, cityWoodDarkMat, px, 2.2, pz, 8);
   });
   for (let i = 0; i < 5; i++) {
     const strip = box(mk, 2.7, 0.14, 9.6, i % 2 ? P.cream : 0xd9a7c7, -5.1 + i * 2.55, 4.55, 0);
@@ -915,8 +937,8 @@ function addCityDistricts(g) {
   mesh(mk, new THREE.BoxGeometry(12.2, 0.1, 0.1), G(0xffe2a8, 1.2), 0, 4.2, 4.86);
   sign(mk, 'NEBULA MARKET', 'Buah & kerajinan', 7, 1.6, 0, 5.35, 4.9);
   [[-3.6, -1], [0, -1], [3.6, -1]].forEach(([px, pz], i) => {
-    box(mk, 2.8, 1, 1.6, P.woodLight, px, 0.5, pz);
-    box(mk, 2.5, 0.14, 1.3, 0xf3e5cc, px, 1.05, pz);
+    rawBox(mk, 2.8, 1, 1.6, cityWoodLightMat, px, 0.5, pz);
+    rawBox(mk, 2.5, 0.14, 1.3, cityMarbleMat, px, 1.05, pz);
     for (let k = 0; k < 5; k++) {
       sph(mk, 0.18, [0xe8a06a, 0xd9a7c7, 0x9dbb9a, 0xe8c46a, 0xd88a6a][(i + k) % 5], px - 0.9 + k * 0.45, 1.24, pz + (k % 2 ? 0.18 : -0.18), 8, { roughness: 0.75 });
     }
@@ -929,7 +951,7 @@ function addCityDistricts(g) {
 
   /* --- Astra Transit --- */
   const tr = new THREE.Group(); tr.position.set(-35, 0, 27); g.add(tr);
-  box(tr, 9, 0.28, 7, P.marble, 0, 0.14, 0, { roughness: 0.35 });
+  rawBox(tr, 9, 0.28, 7, cityMarbleMat, 0, 0.14, 0);
   [[-4, -3], [4, -3], [-4, 3], [4, 3]].forEach(([px, pz]) => cyl(tr, 0.12, 0.14, 4.2, P.gold, px, 2.1, pz, 8, { metalness: 0.7 }));
   const roof = mesh(tr, new THREE.BoxGeometry(9.4, 0.2, 7.4), new THREE.MeshPhysicalMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0.4, roughness: 0.06, metalness: 0.2 }), 0, 4.25, 0);
   mesh(tr, new THREE.BoxGeometry(9.4, 0.12, 0.12), G(0x9d86dd, 1.1), 0, 4.12, 3.6);
@@ -1589,23 +1611,37 @@ function buildLibrary(nebulaTex) {
 /* ================= CAFE ================= */
 function buildCafe() {
   const g = new THREE.Group();
-  box(g, 18, 0.25, 16, 0x8a6a50, 0, -0.12, 0, { roughness: 0.6 });
+  const cafeFloorTex = woodTexture('#8a6a50', '#6d513d', '#a9886c', 1024); cafeFloorTex.repeat.set(4, 4);
+  const cafeFloorMat = new THREE.MeshStandardMaterial({ map: cafeFloorTex, color: 0xffffff, roughness: 0.55, metalness: 0.05, envMapIntensity: 1.1 });
+  const cafeWallTex = plasterTexture('#f6eddb'); cafeWallTex.repeat.set(6, 3);
+  const cafeWallMat = new THREE.MeshStandardMaterial({ map: cafeWallTex, color: 0xffffff, roughness: 0.85, metalness: 0.02 });
+  const cafeCreamTex = plasterTexture('#efe0c6'); cafeCreamTex.repeat.set(4, 2);
+  const cafeCreamMat = new THREE.MeshStandardMaterial({ map: cafeCreamTex, color: 0xffffff, roughness: 0.85, metalness: 0.02 });
+  const cafeCurtainTex = curtainTexture('#c9a0b8'); cafeCurtainTex.repeat.set(4, 1);
+  const cafeCurtainMat = new THREE.MeshStandardMaterial({ map: cafeCurtainTex, color: 0xffffff, roughness: 0.9, metalness: 0.0, side: THREE.DoubleSide });
+  const cafeRugTex = fabricTexture('#d9c8ae'); cafeRugTex.repeat.set(6, 6);
+  const cafeRugMat = new THREE.MeshStandardMaterial({ map: cafeRugTex, color: 0xffffff, roughness: 0.97, metalness: 0.0 });
+  const cafeCeilTex = plasterTexture('#fff6e6'); cafeCeilTex.repeat.set(5, 4);
+  const cafeCeilMat = new THREE.MeshStandardMaterial({ map: cafeCeilTex, color: 0xffffff, roughness: 0.9, metalness: 0.0 });
+  const cafeMarbleTex = marbleTexture(512); cafeMarbleTex.repeat.set(3, 1);
+  const cafeMarbleMat = new THREE.MeshStandardMaterial({ map: cafeMarbleTex, color: 0xffffff, roughness: 0.24, metalness: 0.12, envMapIntensity: 1.25 });
+  rawBox(g, 18, 0.25, 16, cafeFloorMat, 0, -0.12, 0);
   /* plank lines */
   for (let i = -8; i <= 8; i++) box(g, 0.03, 0.02, 16, 0x6d513d, i, 0.01, 0);
   /* walls */
-  box(g, 18, 6, 0.4, 0xf1e6d2, 0, 3, -8);
-  box(g, 0.4, 6, 16, 0xf1e6d2, -9, 3, 0);
-  box(g, 0.4, 6, 16, 0xf1e6d2, 9, 3, 0);
-  box(g, 4, 6, 0.3, 0xf1e6d2, -7, 3, 8);
-  box(g, 4, 6, 0.3, 0xf1e6d2, 7, 3, 8);
-  box(g, 10, 2.4, 0.3, 0xe6d7ba, 0, 4.8, 8);
+  rawBox(g, 18, 6, 0.4, cafeWallMat, 0, 3, -8);
+  rawBox(g, 0.4, 6, 16, cafeWallMat, -9, 3, 0);
+  rawBox(g, 0.4, 6, 16, cafeWallMat, 9, 3, 0);
+  rawBox(g, 4, 6, 0.3, cafeWallMat, -7, 3, 8);
+  rawBox(g, 4, 6, 0.3, cafeWallMat, 7, 3, 8);
+  rawBox(g, 10, 2.4, 0.3, cafeCreamMat, 0, 4.8, 8);
   /* wood wall panel */
-  box(g, 10, 3.2, 0.2, 0x7a5c46, 0, 1.7, -7.8);
+  rawBox(g, 10, 3.2, 0.2, cityWoodDarkMat, 0, 1.7, -7.8);
   /* counter */
-  box(g, 12, 1.1, 1.5, 0x6d513d, 0, 0.6, -5.6);
-  box(g, 12.4, 0.14, 1.9, P.marble, 0, 1.2, -5.6, { roughness: 0.2, metalness: 0.2 });
+  rawBox(g, 12, 1.1, 1.5, cityWoodDarkMat, 0, 0.6, -5.6);
+  rawBox(g, 12.4, 0.14, 1.9, cafeMarbleMat, 0, 1.2, -5.6);
   /* display shelves */
-  for (let i = 0; i < 3; i++) box(g, 11, 0.12, 0.5, P.woodLight, 0, 2.0 + i * 0.75, -7.4);
+  for (let i = 0; i < 3; i++) rawBox(g, 11, 0.12, 0.5, cityWoodLightMat, 0, 2.0 + i * 0.75, -7.4);
   for (let i = 0; i < 16; i++) {
     const x = -4.6 + (i % 8) * 1.25, y = 2.16 + Math.floor(i / 8) * 0.75;
     cyl(g, 0.16, 0.13, 0.24, pick([0xf3eee2, 0xd9a7c7, 0xe8c46a, 0x8fb9a8]), x, y, -7.4, 10);
@@ -1636,17 +1672,21 @@ function buildCafe() {
   })();
   mesh(g, new THREE.PlaneGeometry(2.6, 3.3), new THREE.MeshBasicMaterial({ map: menuTex }), 5.9, 3.1, -7.55);
   /* pendant lights */
+  const cafeCeil = rawBox(g, 18, 0.25, 16, cafeCeilMat, 0, 5.95, 0);
+  /* decorative beams under the new ceiling (ceiling is above reach; no collider needed) */
+  for (let bi = -2; bi <= 2; bi++) rawBox(g, 0.35, 0.3, 14, cityWoodDarkMat, bi * 3.6, 5.7, 0);
   for (let i = -1; i <= 1; i++) {
     cyl(g, 0.02, 0.02, 2.2, 0x2b3558, i * 4, 4.9, 0.5, 5);
     const shade = mesh(g, new THREE.ConeGeometry(0.55, 0.6, 16, 1, true), M(0xd9c4a3, { side: THREE.DoubleSide }), i * 4, 3.7, 0.5);
     sph(g, 0.18, 0xffe6b0, i * 4, 3.55, 0.5, 10, { emissive: 0xffd98a, emissiveIntensity: 1.6 });
-    if (i === 0) { const pl = new THREE.PointLight(0xffdba8, 20, 16); pl.position.set(i * 4, 3.4, 0.5); g.add(pl); }
+    const pl = new THREE.PointLight(0xffdba8, 34, 17, 1.7); pl.position.set(i * 4, 3.35, 0.5); g.add(pl);
+    if (i === 0) { pl.castShadow = true; pl.shadow.mapSize.set(1024, 1024); pl.shadow.bias = -0.004; }
   }
   /* tables */
   [[-5, 2], [5, 2], [-3, 5.5], [3, 5.5]].forEach(([x, z]) => {
     const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t);
-    cyl(t, 0.75, 0.75, 0.12, P.cream, 0, 0.78, 0, 18);
-    cyl(t, 0.09, 0.16, 0.75, P.wood, 0, 0.38, 0, 8);
+    rawCyl(t, 0.75, 0.75, 0.12, cafeMarbleMat, 0, 0.78, 0, 18);
+    rawCyl(t, 0.09, 0.16, 0.75, cityWoodDarkMat, 0, 0.38, 0, 8);
     cyl(t, 0.32, 0.4, 0.06, 0xcfd8d0, 0, 0.1, 0, 12);
     /* cup + plate */
     cyl(t, 0.12, 0.1, 0.14, 0xf7f1e4, 0.2, 0.9, 0.1, 12);
@@ -1655,8 +1695,8 @@ function buildCafe() {
     /* chairs */
     [[-1.1, 0], [1.1, 0]].forEach(([ox, oz]) => {
       const c2 = new THREE.Group(); c2.position.set(ox, 0, oz); t.add(c2);
-      cyl(c2, 0.32, 0.34, 0.1, 0xb08d6c, 0, 0.46, 0, 12);
-      box(c2, 0.6, 0.55, 0.09, 0xb08d6c, 0, 0.78, -0.3);
+      rawCyl(c2, 0.32, 0.34, 0.1, cityWoodLightMat, 0, 0.46, 0, 12);
+      rawBox(c2, 0.6, 0.55, 0.09, cityWoodLightMat, 0, 0.78, -0.3);
       [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].forEach(([lx, lz]) => cyl(c2, 0.035, 0.035, 0.45, P.wood, lx, 0.23, lz, 5));
     });
   });
@@ -1666,44 +1706,68 @@ function buildCafe() {
     sph(g, 0.75, 0x8fb9a8, x, 1.1, z, 12);
     sph(g, 0.45, 0xa8c6a0, x + 0.2, 1.6, z, 10);
   });
-  const rug = mesh(g, new THREE.CircleGeometry(5.5, 36), M(0xcbb7a0, { roughness: 0.95 }), 0, 0.02, 3.2);
+  const rug = mesh(g, new THREE.CircleGeometry(5.5, 36), cafeRugMat, 0, 0.02, 3.2);
   rug.rotation.x = -Math.PI / 2;
   /* sign above counter */
   sign(g, 'COZY CAFÉ', 'Korean cozy aesthetic', 5.4, 1.3, 0, 4.4, -7.65);
-  const warm = new THREE.PointLight(0xffe0b0, 30, 18); warm.position.set(0, 3, 2); g.add(warm);
+  /* tirai di sisi pintu kaca depan (menempel bangunan, di luar jangkauan jalan) */
+  [-5.1, 5.1].forEach((cx) => {
+    plane(g, 2.2, 5.6, cafeCurtainMat, cx, 2.8, 7.8).rotation.y = Math.PI;
+  });
+  const warm = new THREE.PointLight(0xffe0b0, 34, 18, 1.6); warm.position.set(0, 3, 2); g.add(warm);
+  const counterLight = new THREE.PointLight(0xffd9a8, 20, 11, 1.7); counterLight.position.set(0, 3.1, -4.2); g.add(counterLight);
   return g;
 }
 
 /* ================= MALL ================= */
 function buildMall() {
   const g = new THREE.Group();
-  box(g, 24, 0.25, 20, P.marble, 0, -0.12, 0, { roughness: 0.16, metalness: 0.3 });
+  const mallFloorTex = marbleTexture(1024); mallFloorTex.repeat.set(6, 5);
+  const mallFloorMat = new THREE.MeshStandardMaterial({ map: mallFloorTex, color: 0xffffff, roughness: 0.2, metalness: 0.15, envMapIntensity: 1.35 });
+  const mallWallTex = plasterTexture('#f0eef4'); mallWallTex.repeat.set(6, 3);
+  const mallWallMat = new THREE.MeshStandardMaterial({ map: mallWallTex, color: 0xffffff, roughness: 0.82, metalness: 0.03 });
+  const mallTopTex = plasterTexture('#e3e0ee'); mallTopTex.repeat.set(5, 2);
+  const mallTopMat = new THREE.MeshStandardMaterial({ map: mallTopTex, color: 0xffffff, roughness: 0.85, metalness: 0.02 });
+  const mallCeilTex = plasterTexture('#fbf9ff'); mallCeilTex.repeat.set(6, 5);
+  const mallCeilMat = new THREE.MeshStandardMaterial({ map: mallCeilTex, color: 0xffffff, roughness: 0.88, metalness: 0.02 });
+  const mallFabricPinkTex = fabricTexture('#d9a7c7'); mallFabricPinkTex.repeat.set(2, 2);
+  const mallFabricPinkMat = new THREE.MeshStandardMaterial({ map: mallFabricPinkTex, color: 0xffffff, roughness: 0.95, metalness: 0.0 });
+  const mallFabricGoldTex = fabricTexture('#e8c46a'); mallFabricGoldTex.repeat.set(2, 2);
+  const mallFabricGoldMat = new THREE.MeshStandardMaterial({ map: mallFabricGoldTex, color: 0xffffff, roughness: 0.92, metalness: 0.0 });
+  const mallGoldMat = new THREE.MeshStandardMaterial({ color: 0xe8c46a, metalness: 0.85, roughness: 0.28, envMapIntensity: 1.3 });
+  const mallGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x9db4d8, transparent: true, opacity: 0.32, roughness: 0.06, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5, side: THREE.DoubleSide });
+  const mallClothMats = [0x8f7bd6, 0xd9a7c7, 0xf3eee2, 0xd9c4a3, 0x7fb9ae, 0x2b3a6b].map((c) => {
+    const t = fabricTexture('#' + c.toString(16).padStart(6, '0')); t.repeat.set(2, 2);
+    return new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.93, metalness: 0.0 });
+  });
+  rawBox(g, 24, 0.25, 20, mallFloorMat, 0, -0.12, 0);
   /* inlay stripe */
   [[0, 0, 0, 18, 0.05, 1.2], [0, 0, -4, 18, 0.05, 0.4]].forEach(() => {});
   const stripe = mesh(g, new THREE.PlaneGeometry(16, 1.2), M(P.gold, { metalness: 0.8, transparent: true, opacity: 0.35 }), 0, 0.02, 1);
   stripe.rotation.x = -Math.PI / 2;
   /* walls */
-  box(g, 24, 7, 0.4, 0xe8e4ef, 0, 3.5, -10);
-  box(g, 0.4, 7, 20, 0xe8e4ef, -12, 3.5, 0);
-  box(g, 0.4, 7, 20, 0xe8e4ef, 12, 3.5, 0);
-  box(g, 6, 7, 0.4, 0xe8e4ef, -9, 3.5, 10);
-  box(g, 6, 7, 0.4, 0xe8e4ef, 9, 3.5, 10);
-  box(g, 12, 2.5, 0.4, 0xd8d4e4, 0, 5.8, 10);
+  rawBox(g, 24, 7, 0.4, mallWallMat, 0, 3.5, -10);
+  rawBox(g, 0.4, 7, 20, mallWallMat, -12, 3.5, 0);
+  rawBox(g, 0.4, 7, 20, mallWallMat, 12, 3.5, 0);
+  rawBox(g, 6, 7, 0.4, mallWallMat, -9, 3.5, 10);
+  rawBox(g, 6, 7, 0.4, mallWallMat, 9, 3.5, 10);
+  rawBox(g, 12, 2.5, 0.4, mallTopMat, 0, 5.8, 10);
   /* ceiling arches */
   for (let i = -1; i <= 1; i++) {
     const arch = mesh(g, new THREE.TorusGeometry(3.4, 0.16, 8, 24, Math.PI), M(P.gold, { metalness: 0.8 }), i * 7, 6.2, 0);
   }
   /* storefronts */
-  const storefront = (x, z, name, color) => {
+  const storefront = (x, z, name, color, shopMat) => {
     const s = new THREE.Group(); s.position.set(x, 0, z); g.add(s);
-    box(s, 6.4, 4.6, 0.3, color, 0, 2.4, 0);
-    plane(s, 5.2, 3.2, 0xfff2d8, 0, 2.1, 0.18, { emissive: 0xffd98a, emissiveIntensity: 0.25 });
+    rawBox(s, 6.4, 4.6, 0.3, shopMat, 0, 2.4, 0);
+    plane(s, 5.2, 3.2, mallGlassMat, 0, 2.1, 0.18);
+    plane(s, 5.2, 3.2, M(0xffeec4, { emissive: 0xffd98a, emissiveIntensity: 0.28, transparent: true, opacity: 0.5 }), 0, 2.1, 0.12);
     for (let i = -1; i <= 1; i++) goldTrim(s, 0.1, 4.4, 0.3, i * 2.5, 2.3, 0.1);
     sign(s, name, null, 4.4, 1, 0, 5.1, 0.2);
     return s;
   };
-  storefront(-9, -9.6, 'FASHION', 0xd9c4e8);
-  storefront(9, -9.6, 'ACCESSORIES', 0xe8dcc4);
+  storefront(-9, -9.6, 'FASHION', 0xd9c4e8, mallFabricPinkMat);
+  storefront(9, -9.6, 'ACCESSORIES', 0xe8dcc4, mallFabricGoldMat);
   /* clothing racks */
   const rackColors = [0x8f7bd6, 0xd9a7c7, 0xf3eee2, 0xd9c4a3, 0x7fb9ae, 0x2b3a6b];
   [[-7, -6.5], [7, -6.5], [-7, -3.4], [7, -3.4]].forEach(([x, z], ri) => {
@@ -1712,7 +1776,8 @@ function buildMall() {
     cyl(rack, 0.05, 0.05, 1.7, P.gold, 0.95, 0.85, 0, 6, { metalness: 0.8 });
     cyl(rack, 0.035, 0.035, 2, P.gold, 0, 1.7, 0, 6, { metalness: 0.8 }).rotation.z = Math.PI / 2;
     for (let i = 0; i < 7; i++) {
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.9, 8), M(rackColors[(i + ri) % rackColors.length], { roughness: 0.85 }));
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.9, 8), mallClothMats[(i + ri) % mallClothMats.length]);
+      c.castShadow = true; c.receiveShadow = true;
       c.position.set(-0.75 + i * 0.25, 1.18, 0); rack.add(c);
       const hanger = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.008, 4, 10), M(0x9aa0b8, { metalness: 0.7 }));
       hanger.position.set(-0.75 + i * 0.25, 1.66, 0); rack.add(hanger);
@@ -1723,7 +1788,7 @@ function buildMall() {
     const mq = new THREE.Group(); mq.position.set(x, 0, z); g.add(mq);
     cyl(mq, 0.6, 0.8, 0.1, 0x2b3558, 0, 0.05, 0, 16);
     cyl(mq, 0.06, 0.06, 1.1, P.gold, 0, 0.6, 0, 6);
-    const body = cyl(mq, 0.24, 0.32, 0.9, color, 0, 1.5, 0, 14);
+    const body = rawCyl(mq, 0.24, 0.32, 0.9, color === 0x8f7bd6 ? mallClothMats[0] : mallClothMats[2], 0, 1.5, 0, 14);
     sph(mq, 0.17, 0xf3e5cc, 0, 2.15, 0, 14);
     sign(mq, 'NEW', null, 1.5, 0.5, 0, 2.6, 0);
   });
@@ -1747,8 +1812,15 @@ function buildMall() {
     cyl(g, 0.55, 0.45, 0.8, P.beige, x, 0.4, z, 14);
     sph(g, 0.9, 0x8fb9a8, x, 1.7, z, 12);
   });
-  const l1 = new THREE.PointLight(0xffe6c0, 30, 24); l1.position.set(0, 5.4, 3); g.add(l1);
-  const l2 = new THREE.PointLight(0xc9d8ff, 20, 20); l2.position.set(0, 4.6, -5); g.add(l2);
+  const l1 = new THREE.PointLight(0xffe6c0, 34, 24, 1.6); l1.position.set(0, 5.4, 3); g.add(l1);
+  const l2 = new THREE.PointLight(0xc9d8ff, 22, 20, 1.6); l2.position.set(0, 4.6, -5); g.add(l2);
+  /* plafond mall (di atas jangkauan pemain; tidak perlu collider) */
+  rawBox(g, 24, 0.25, 20, mallCeilMat, 0, 6.9, 0);
+  for (let bi = -2; bi <= 2; bi++) rawBox(g, 0.4, 0.28, 16, mallGoldMat, bi * 4.4, 6.68, 0);
+  /* lampu display toko: menyala pada panel yang sudah ada */
+  [-9, 9].forEach((sx) => {
+    const sl = new THREE.PointLight(0xffe2b8, 18, 11, 1.8); sl.position.set(sx, 3.4, -8.4); g.add(sl);
+  });
   return g;
 }
 
