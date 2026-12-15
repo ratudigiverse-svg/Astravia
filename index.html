@@ -6,7 +6,7 @@
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=61" />
+<link rel="stylesheet" href="css/style.css?v=62" />
 <script type="importmap">
 {
   "imports": {
@@ -311,8 +311,13 @@
       <label class="yt-label" id="authDevPinConfirmLabel" for="authDevPinConfirm" style="display:none">Ulangi PIN pemilik</label>
       <input id="authDevPinConfirm" type="password" inputmode="numeric" autocomplete="off" maxlength="12" class="yt-input auth-input" placeholder="Ulangi PIN yang sama" style="display:none" />
       <button id="authDevBtn" type="button" class="btn-soft w-full auth-big">Saya pemilik — masuk sebagai Astra Develop</button>
+      <div id="authDevSlots" class="space-y-2" style="display:none">
+        <p class="text-center text-[12px] text-[#cbb98a]">Pilih akun Astra Develop di perangkat ini:</p>
+        <button id="authDev1Btn" type="button" class="btn-gold w-full auth-big">Astra Develop 1</button>
+        <button id="authDev2Btn" type="button" class="btn-soft w-full auth-big">Astra Develop 2</button>
+      </div>
     </div>
-    <p class="text-center text-[11px] text-[#9aa0b8] mt-3 leading-relaxed">Akun tersimpan di perangkat ini. Hanya Astra Develop yang bisa membuka panel video layar kota (ganti link, jeda, kecilkan). Pemain lain hanya menonton dari layar besar di atas kota.</p>
+    <p class="text-center text-[11px] text-[#9aa0b8] mt-3 leading-relaxed">Di perangkat ini bisa ada dua akun Astra Develop (1 dan 2). Keduanya memakai PIN pemilik yang sama dan keduanya bisa membuka panel video layar kota. Pemain lain hanya menonton dari layar besar di atas kota.</p>
   </div>
 </div>
 
@@ -322,6 +327,6 @@
 
 <!-- satu dunia: semua pemain memakai ruang kota yang sama -->
 
-<script type="module" src="js/main.js?v=61"></script>
+<script type="module" src="js/main.js?v=62"></script>
 </body>
 </html>

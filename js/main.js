@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=61';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=61';
-import { Player } from './player.js?v=61';
-import { ui } from './ui.js?v=61';
-import { CharacterStudio } from './characterUI.js?v=61';
-import { createActivities, CAFE_MENU } from './activities.js?v=61';
-import { createLibrary } from './library.js?v=61';
-import * as store from './store.js?v=61';
-import { net } from './multiplayer.js?v=61';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=61';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=62';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=62';
+import { Player } from './player.js?v=62';
+import { ui } from './ui.js?v=62';
+import { CharacterStudio } from './characterUI.js?v=62';
+import { createActivities, CAFE_MENU } from './activities.js?v=62';
+import { createLibrary } from './library.js?v=62';
+import * as store from './store.js?v=62';
+import { net } from './multiplayer.js?v=62';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=62';
 
 /* ============================================================
    ASTRAVIA — main
@@ -19,10 +19,17 @@ const $ = (s) => document.querySelector(s);
 const state = store.load();
 
 function isDeveloper() { return state.role === 'developer'; }
-function displayName() { return isDeveloper() ? 'Astra Develop' : (state.name || 'Explorer'); }
+function devAccountNumber() {
+  try { return store.getActiveAccount?.()?.devNo || 0; } catch { return 0; }
+}
+function devDisplayName() {
+  const n = devAccountNumber();
+  return n ? 'Astra Develop ' + n : 'Astra Develop';
+}
+function displayName() { const n = isDeveloper() ? devAccountNumber() : 0; return n ? 'Astra Develop ' + n : (isDeveloper() ? 'Astra Develop' : (state.name || 'Explorer')); }
 function setPlayerName(name, role) {
   if (role) state.role = role;
-  state.name = isDeveloper() ? 'Astra Develop' : String(name || 'Explorer').trim().slice(0, 16) || 'Explorer';
+  state.name = isDeveloper() ? devDisplayName() : String(name || 'Explorer').trim().slice(0, 16) || 'Explorer';
   if (state.character) state.character.name = state.name;
 }
 function refreshPlayerLabel() {
@@ -176,7 +183,7 @@ function makeBlobShadow(radius = 0.85) {
 function attachNameLabel(char, name, role = '') {
   if (!char) return null;
   if (nameLabel && nameLabel.parent) nameLabel.parent.remove(nameLabel);
-  const lblName = (name === 'Astra Develop' || state.role === 'developer') ? 'Astra Develop' : (name || state.name || 'Explorer');
+  const lblName = state.role === 'developer' ? devDisplayName() : (name || state.name || 'Explorer');
   nameLabel = makeLabel(lblName, role || (state.role === 'developer' ? 'Developer' : ''));
   nameLabel.position.set(0, 2.02, 0);
   nameLabel.scale.set(1.3, 0.4, 1);
@@ -1402,6 +1409,7 @@ function authMsg(t) { const el = $('#authMsg'); if (el) el.textContent = t || ''
 function authEnterGame(account) {
   const role = account?.role === 'developer' ? 'developer' : 'explorer';
   setPlayerName(role === 'developer' ? 'Astra Develop' : (account?.name || state.name || 'Explorer'), role);
+  if (role === 'developer') state.name = devDisplayName();
   store.commit();
   const gate = $('#authGate');
   if (gate) { gate.classList.add('hidden'); gate.classList.remove('flex'); }
@@ -1424,6 +1432,7 @@ function authEnsure() {
        A visitor account (Explorer) goes straight back into the game. */
     if (role !== 'developer' || sessionStorage.getItem('astravia.dev.unlocked.v1') === '1') {
       setPlayerName(role === 'developer' ? 'Astra Develop' : (account.name || state.name), role);
+      if (role === 'developer') state.name = devDisplayName();
       return true;
     }
     /* developer account is stored but locked: fall through to the gate,
@@ -1475,25 +1484,63 @@ function authEnsure() {
       if (confLbl) confLbl.style.display = hasPin ? 'none' : '';
     };
     refreshDevPinBox();
-    $('#authDevBtn')?.addEventListener('click', onceTap(async () => {
+    const devPinOk = async () => {
       const pin = val('#authDevPin');
       const stored = ytStoredOwner();
       if (!stored?.hash) {
         /* first time on this device: create the PIN pemilik, then enter */
         const conf = val('#authDevPinConfirm');
-        if (pin.length < 4) { authMsg('Buat PIN pemilik minimal 4 karakter dulu.'); return; }
-        if (pin !== conf) { authMsg('PIN pemilik dan ulangi PIN harus sama.'); return; }
+        if (pin.length < 4) { authMsg('Buat PIN pemilik minimal 4 karakter dulu.'); return false; }
+        if (pin !== conf) { authMsg('PIN pemilik dan ulangi PIN harus sama.'); return false; }
         ytSaveOwner({ hash: await ytHashPin(pin), createdAt: Date.now() });
       } else {
-        if (!pin) { authMsg('Masukkan PIN pemilik dulu. Tanpa PIN yang benar, tidak bisa masuk sebagai Astra Develop.'); return; }
-        if ((await ytHashPin(pin)) !== stored.hash) { authMsg('PIN pemilik salah. Tidak bisa masuk sebagai Astra Develop.'); return; }
+        if (!pin) { authMsg('Masukkan PIN pemilik dulu. Tanpa PIN yang benar, tidak bisa masuk sebagai Astra Develop.'); return false; }
+        if ((await ytHashPin(pin)) !== stored.hash) { authMsg('PIN pemilik salah. Tidak bisa masuk sebagai Astra Develop.'); return false; }
       }
       ytOwnerUnlocked = true;
       try { sessionStorage.setItem('astravia.dev.unlocked.v1', '1'); } catch { /* private mode */ }
-      const dev = store.activateDeveloperAccount();
-      authEnterGame(dev);
-      ui.toast('Selamat datang, Astra Develop ✦ Panel video layar kota hanya untukmu.');
+      return true;
+    };
+    const devEnter = (account) => {
+      authEnterGame(account);
+      ui.toast('Selamat datang, ' + devDisplayName() + ' ✦ Panel video layar kota hanya untukmu.');
+    };
+    $('#authDevBtn')?.addEventListener('click', onceTap(async () => {
+      if (!(await devPinOk())) return;
+      /* PIN is right: let the owner pick account 1 or 2 (both may exist) */
+      const slots = $('#authDevSlots');
+      const devs = store.developerAccounts ? store.developerAccounts() : [];
+      const b1 = $('#authDev1Btn'), b2 = $('#authDev2Btn');
+      if (b1) b1.textContent = devs.some((a) => a.devNo === 1) ? 'Astra Develop 1 — masuk' : 'Astra Develop 1 — buat akun ini';
+      if (b2) b2.textContent = devs.some((a) => a.devNo === 2) ? 'Astra Develop 2 — masuk' : 'Astra Develop 2 — buat akun ini';
+      if (slots) slots.style.display = '';
+      const main = $('#authDevBtn');
+      if (main) main.style.display = 'none';
+      authMsg('PIN benar. Pilih Astra Develop 1 atau Astra Develop 2.');
     }));
+    const pickDev = (n) => onceTap(async () => {
+      /* the PIN was already checked above, so picking is safe */
+      const slots = $('#authDevSlots');
+      let account = null;
+      const byNo = store.activateDeveloperAccountNumber(n);
+      if (byNo.ok) account = byNo.account;
+      else {
+        const made = store.createDeveloperAccountNumber(n);
+        if (!made.ok) {
+          if (slots) slots.style.display = '';
+          authMsg(made.error);
+          return;
+        }
+        account = made.account;
+      }
+      if (!account) { if (slots) slots.style.display = ''; authMsg('Gagal masuk sebagai Astra Develop ' + n + '.'); return; }
+      if (slots) slots.style.display = 'none';
+      const main = $('#authDevBtn');
+      if (main) main.style.display = '';
+      devEnter(account);
+    });
+    $('#authDev1Btn')?.addEventListener('click', pickDev(1));
+    $('#authDev2Btn')?.addEventListener('click', pickDev(2));
     ['authInEmail','authInPass','authUpName','authUpEmail','authUpPass','authUpConfirm','authDevPin','authDevPinConfirm'].forEach((id) => {
       const el = document.getElementById(id);
       el?.addEventListener('keydown', (e) => e.stopPropagation());
@@ -1673,7 +1720,7 @@ async function boot() {
 
 function finishCharacter(cfg, m) {
   try { startSharedRoom(); } catch { /* ignore */ }
-  cfg.name = isDeveloper() ? 'Astra Develop' : (cfg.name || 'Explorer').slice(0, 16);
+  cfg.name = isDeveloper() ? devDisplayName() : (cfg.name || 'Explorer').slice(0, 16);
   state.character = cfg;
   state.name = cfg.name;
   if (isDeveloper()) state.role = 'developer';
@@ -1854,6 +1901,7 @@ window.__ASTRAVIA = {
   get youtubePlaying() { return ytPlaying; },
   get youtubeOwner() { return { hasPin: !!ytStoredOwner()?.hash, unlocked: ytOwnerUnlocked }; },
   get role() { return state.role; },
+  get devNo() { return devAccountNumber(); },
   get account() { return store.getActiveAccount?.() || null; },
   authGate: () => authEnsure(),
   setYoutubeVideo: (link, title) => {

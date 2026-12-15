@@ -144,13 +144,35 @@ export function signInAccount(email, passHash) {
   saveAccounts(data);
   return { ok: true, account };
 }
-export function activateDeveloperAccount() {
+export const DEVELOPER_LIMIT = 2;
+export function developerAccounts() {
+  return loadAccounts().accounts.filter((a) => a.role === 'developer');
+}
+export function createDeveloperAccountNumber(devNo) {
   const data = loadAccounts();
-  let account = data.accounts.find((a) => a.role === 'developer');
+  const existing = data.accounts.filter((a) => a.role === 'developer');
+  if (existing.length >= DEVELOPER_LIMIT) return { ok: false, error: 'Sudah ada dua akun Astra Develop di perangkat ini.' };
+  if (existing.some((a) => a.devNo === devNo)) return { ok: false, error: 'Akun Astra Develop ' + devNo + ' sudah ada.' };
+  const account = { id: 'developer' + devNo, name: 'Astra Develop', email: '', passHash: '', role: 'developer', devNo, createdAt: Date.now() };
+  data.accounts.push(account);
+  data.activeId = account.id;
+  saveAccounts(data);
+  return { ok: true, account };
+}
+export function activateDeveloperAccount() {
+  /* There can be TWO Astra Develop accounts on this device. Both use the
+     same owner PIN, but each one gets its own number (1 or 2) so two
+     devices can both be Astra Develop and meet in the city. */
+  const data = loadAccounts();
+  const existing = data.accounts.filter((a) => a.role === 'developer');
+  let account = existing.find((a) => a.id === data.activeId) || existing[0] || null;
   if (!account) {
+    const used = new Set(existing.map((a) => a.devNo || 0));
+    let devNo = 1;
+    while (used.has(devNo)) devNo += 1;
     account = {
-      id: 'developer', name: 'Astra Develop', email: '', passHash: '',
-      role: 'developer', createdAt: Date.now()
+      id: 'developer' + devNo, name: 'Astra Develop', email: '', passHash: '',
+      role: 'developer', devNo, createdAt: Date.now()
     };
     data.accounts.push(account);
   }
@@ -158,6 +180,16 @@ export function activateDeveloperAccount() {
   data.activeId = account.id;
   saveAccounts(data);
   return account;
+}
+export function activateDeveloperAccountNumber(devNo) {
+  const data = loadAccounts();
+  const existing = data.accounts.filter((a) => a.role === 'developer');
+  let account = existing.find((a) => a.devNo === devNo) || null;
+  if (!account) return { ok: false, error: 'Akun Astra Develop ' + devNo + ' belum ada di perangkat ini.' };
+  account.name = 'Astra Develop';
+  data.activeId = account.id;
+  saveAccounts(data);
+  return { ok: true, account };
 }
 export function signOutAccount() {
   const data = loadAccounts();
