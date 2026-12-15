@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=104';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=105';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -332,7 +332,8 @@ export const COLLIDERS = {
     C(-6, 12, 0.45), C(6, 12, 0.45), C(-24, -8, 0.45), C(24, -8, 0.45),
     C(-5, -6, 0.3), C(5, -6, 0.3), C(-5, 10, 0.3), C(5, 10, 0.3),
     B(-5.6, -2.4, 8.9, 9.9, 1.2), B(2.4, 5.6, 8.9, 9.9, 1.2),
-    B(-12.4, -7.6, 8.9, 9.9, 1.2), B(7.6, 12.4, 8.9, 9.9, 1.2)
+    B(-12.4, -7.6, 8.9, 9.9, 1.2), B(7.6, 12.4, 8.9, 9.9, 1.2),
+    B(19.55, 20.45, -6.45, -5.55, 1.0)
   ]
 };
 
@@ -435,7 +436,8 @@ export const SPOTS = {
     { id: 'aurora_info', label: 'Papan Info Kota Aurora', pos: [0, 0, 11], radius: 3.0, icon: '✦', action: 'panel:auroraInfo' },
     { id: 'aurora_gallery', label: 'Lihat Galeri Aurora', pos: [-7.5, 0, 4], radius: 3.0, icon: '🎨', action: 'panel:auroraInfo' },
     { id: 'aurora_dome', label: 'Kubah Polaris — Pusat Cahaya Kutub', pos: [0, 0, -1.2], radius: 3.4, icon: '🌈', action: 'panel:auroraPolar' },
-    { id: 'aurora_cafe', label: 'Mampir Kafe Aurora', pos: [14, 0, 9.5], radius: 3.2, icon: '☕', action: 'panel:auroraInfo' }
+    { id: 'aurora_cafe', label: 'Mampir Kafe Aurora', pos: [14, 0, 9.5], radius: 3.2, icon: '☕', action: 'panel:auroraInfo' },
+    { id: 'aurora_balloon', label: 'Baca Cuaca di Balon Cuaca', pos: [20, 0, -3.6], radius: 3.4, icon: '🎈', action: 'panel:auroraBalloon' }
   ]
 };
 

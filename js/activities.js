@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=104';
+import { ui } from './ui.js?v=105';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
-} from './store.js?v=104';
+} from './store.js?v=105';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1485,6 +1485,56 @@ export function createActivities(ctx) {
     ui.modal({ title: 'KOTA AURORA', content: box, wide: false });
   }
 
+  /* Balon Cuaca: kegiatan membaca suhu dan angin di Kota Aurora */
+  const WEATHER_PICKS = ['🌡 Suhu', '💨 Angin', '🌧 Hujan salju'];
+  function weatherReading() {
+    const st = getState();
+    const seed = Math.floor(Date.now() / (6 * 60 * 1000));
+    const rnd = (n) => { const x = Math.sin(seed * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
+    const temp = Math.round(-22 + rnd(1) * 16);
+    const windDir = ['utara', 'timur laut', 'timur', 'tenggara'][Math.floor(rnd(2) * 4)];
+    const windSpeed = Math.round(6 + rnd(3) * 22);
+    const humidity = Math.round(45 + rnd(4) * 45);
+    const skyIdx = Math.floor(rnd(5) * 3);
+    const sky = ['Langit cerah, aurora terlihat jelas', 'Awan tipis, aurora samar', 'Mendung, aurora tertutup'][skyIdx];
+    const readings = [
+      { label: 'Suhu', value: temp + ' °C', note: temp <= -18 ? 'Sangat dingin. Pakai sarung tangan dan syal.' : temp <= -10 ? 'Dingin. Jaket tebal wajib.' : 'Cukup dingin untuk kota kutub.' },
+      { label: 'Angin', value: windSpeed + ' km/jam dari ' + windDir, note: windSpeed >= 22 ? 'Angin kencang. Balon bergoyang kuat.' : windSpeed >= 12 ? 'Angin sedang. Balon stabil.' : 'Angin pelan. Balon tenang.' },
+      { label: 'Kelembapan udara', value: humidity + ' %', note: humidity >= 70 ? 'Udara lembap. Salju mudah turun.' : 'Udara kering khas kutub.' },
+      { label: 'Langit', value: sky, note: skyIdx === 0 ? 'Malam yang baik untuk melihat tirai aurora.' : skyIdx === 1 ? 'Aurora masih bisa terlihat di sela awan.' : 'Tunggu malam cerah berikutnya.' }
+    ];
+    return { readings, skyIdx, temp, windSpeed };
+  }
+  function openAuroraBalloon() {
+    const st = getState();
+    const r = weatherReading();
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Balon Cuaca naik ke langit dan membaca udara di atas Kota Aurora. Ini kegiatan kedua di Aurora, selain kuis di Kubah Polaris.'));
+    const list = el('div', 'space-y-2');
+    r.readings.forEach((x) => {
+      const c = el('div', 'card-item flex flex-col gap-1');
+      c.appendChild(el('p', 'text-sm gold', x.label + ': ' + x.value));
+      c.appendChild(el('p', 'text-[11px] text-[#9aa0b8]', x.note));
+      list.appendChild(c);
+    });
+    box.appendChild(list);
+    const row = el('div', 'flex gap-2 flex-wrap');
+    const todayKey = new Date().toDateString();
+    const claimed = st.balloonClaimDay === todayKey;
+    row.appendChild(btn(claimed ? '🎈 Balon sudah dibaca hari ini' : '🎈 Lepaskan Balon (+25 koin)', 'btn-gold', () => {
+      if (st.balloonClaimDay === todayKey) { ui.toast('Kamu sudah membaca balon hari ini. Besok lagi, ya.'); return; }
+      st.balloonClaimDay = todayKey; st.balloonReads = (st.balloonReads || 0) + 1; commit();
+      addCoins(25); addAchievement('balloon_read', 'Membaca suhu dan angin di Balon Cuaca Aurora');
+      ui.toast('Balon terbang membaca udara · +25 koin');
+      ui.closeModal();
+    }));
+    row.appendChild(btn('🌈 Ke Kubah Polaris', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(0, -1.2); }));
+    box.appendChild(row);
+    ui.modal({ title: 'BALON CUACA', content: box, wide: false });
+    const pick = WEATHER_PICKS[Math.floor(Math.random() * WEATHER_PICKS.length)];
+    setTimeout(() => ui.toast('Balon mengirim bacaan: ' + r.readings[0].label + ' ' + r.readings[0].value + ' ✦'), 600);
+  }
+
   function openAuroraPolar() {
     const st = getState(); st.auroraDomeSeen = true; commit();
     addAchievement('aurora_dome', 'Mengunjungi Kubah Polaris di Kota Aurora');
@@ -1498,6 +1548,7 @@ export function createActivities(ctx) {
     const row = el('div', 'flex gap-2 flex-wrap');
     const done = (st.quizDone || []).includes('aurora');
     row.appendChild(btn(done ? '🌈 Lihat Tirai Aurora' : '📝 Mulai Kuis Cahaya Kutub', 'btn-gold', () => { if (done) { ui.toast('Tirai aurora bergelombang di utara ✦'); } else { startQuiz('aurora'); } }));
+    row.appendChild(btn('🎈 Ke Balon Cuaca', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(20, -3.6); }));
     row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(0, -7.5); }));
     box.appendChild(row);
     ui.modal({ title: 'KUBAH POLARIS', content: box, wide: false });
@@ -2042,7 +2093,7 @@ export function createActivities(ctx) {
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
-    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, startTrainTrip, updateTrainTrip,
+    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, startTrainTrip, updateTrainTrip,
     openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
     openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,
