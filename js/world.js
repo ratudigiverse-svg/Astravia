@@ -19,7 +19,8 @@ export const LOC_META = {
   mosque: { name: 'Masjid Al-Astra', spawn: [0, 0, 8.5], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
   station: { name: 'Stasiun Kereta Astravia', spawn: [0, 0, 6], bounds: { minX: -13.2, maxX: 13.2, minZ: -12.6, maxZ: 12.6 } },
   aurora: { name: 'Kota Aurora', spawn: [0, 0, -5.5], bounds: { minX: -44, maxX: 44, minZ: -30, maxZ: 26 } },
-  academy: { name: 'Akademi Aurora', spawn: [0, 0, 13.5], bounds: { minX: -27, maxX: 27, minZ: -16.5, maxZ: 14.5 } }
+  academy: { name: 'Akademi Aurora', spawn: [0, 0, 13.5], bounds: { minX: -27, maxX: 27, minZ: -16.5, maxZ: 14.5 } },
+  galaxy: { name: 'Galaxy Gallery', spawn: [0, 0, 7.6], bounds: { minX: -15.6, maxX: 15.6, minZ: -11.6, maxZ: 12.0 } }
 };
 
 /* ============================================================
@@ -105,6 +106,41 @@ const shelfBoxes = [];
     shelfBoxes.push(side < 0 ? B(-15.2, -13.25, z - 2.3, z + 2.3, 8.4) : B(13.25, 15.2, z - 2.3, z + 2.3, 8.4));
   }
 });
+
+/* Galaxy Gallery: 10 diorama luar angkasa di dua baris lorong museum.
+   pos = [x, z]; side menentukan lorong tempat pengunjung berdiri. */
+export const GALAXY_EXHIBITS = [
+  { id: 'sun', name: 'Matahari', type: 'Bintang · Pusat Tata Surya', side: 'left', pos: [-7.8, -8.0],
+    short: 'Bintang raksasa yang memberi cahaya dan panas ke seluruh Tata Surya.',
+    desc: 'Matahari adalah bintang berusia sekitar 4,6 miliar tahun. Suhu permukaannya sekitar 5.500 °C. Cahayanya butuh 8 menit 20 detik untuk sampai ke Bumi.' },
+  { id: 'earth', name: 'Bumi & Bulan', type: 'Planet & Satelit Alami', side: 'left', pos: [-7.8, -4.8],
+    short: 'Rumah bagi semua kehidupan yang kita kenal.',
+    desc: 'Bumi adalah satu-satunya planet yang diketahui memiliki kehidupan. Bulan mengelilingi Bumi dan menarik air laut sehingga terjadi pasang surut.' },
+  { id: 'mars', name: 'Mars', type: 'Planet Batuan', side: 'left', pos: [-7.8, -1.6],
+    short: 'Planet merah yang dingin dan berdebu.',
+    desc: 'Warna merah Mars berasal dari besi oksida di permukaannya. Di sana ada Olympus Mons, gunung berapi tertinggi di Tata Surya.' },
+  { id: 'saturn', name: 'Saturnus', type: 'Planet Gas Raksasa', side: 'left', pos: [-7.8, 1.6],
+    short: 'Planet indah dengan cincin es dan batu.',
+    desc: 'Cincin Saturnus sangat lebar dan tipis. Cincin itu terdiri dari jutaan bongkahan es, debu, dan batu yang mengorbit planet.' },
+  { id: 'comet', name: 'Komet', type: 'Benda Es Tata Surya', side: 'left', pos: [-7.8, 4.6],
+    short: 'Bola es yang berekor saat mendekati Matahari.',
+    desc: 'Komet tersusun dari es, debu, dan batuan. Ketika mendekat ke Matahari, es menguap dan membentuk ekor cahaya yang panjang.' },
+  { id: 'jupiter', name: 'Jupiter', type: 'Planet Gas Raksasa', side: 'right', pos: [7.8, -8.0],
+    short: 'Planet terbesar di Tata Surya.',
+    desc: 'Jupiter lebih besar dari semua planet lain bila digabung. Badai Merah Raksasanya sudah berputar ratusan tahun dan ukurannya lebih besar dari Bumi.' },
+  { id: 'blackhole', name: 'Lubang Hitam', type: 'Fenomena Gravitasi Ekstrem', side: 'right', pos: [7.8, -4.8],
+    short: 'Gravitasinya menarik cahaya sekalipun.',
+    desc: 'Lubang hitam terbentuk saat bintang raksasa runtuh. Gravitasi di sekitarnya sangat kuat. Materi yang berputar di cakramnya berpijar terang.' },
+  { id: 'galaxy', name: 'Galaksi Andromeda', type: 'Galaksi Spiral', side: 'right', pos: [7.8, -1.6],
+    short: 'Galaksi tetangga berisi ratusan miliar bintang.',
+    desc: 'Andromeda berjarak 2,5 juta tahun cahaya dari Bumi. Ia galaksi terdekat dan akan bertabrakan dengan Bima Sakti miliaran tahun lagi.' },
+  { id: 'rocket', name: 'Roket & Stasiun Angkasa', type: 'Teknologi Antariksa', side: 'right', pos: [7.8, 1.6],
+    short: 'Kendaraan manusia untuk menjelajah luar angkasa.',
+    desc: 'Roket membawa astronaut dan satelit melewati gravitasi Bumi. Stasiun angkasa seperti ISS mengorbit Bumi dan menjadi tempat tinggal astronaut.' },
+  { id: 'astronaut', name: 'Baju Astronaut', type: 'Perlengkapan Eksplorasi', side: 'right', pos: [7.8, 4.6],
+    short: 'Pelindung astronaut di luar angkasa.',
+    desc: 'Baju antariksa menjaga tubuh astronaut dari hampa udara, suhu ekstrem, dan radiasi. Di dalamnya ada oksigen dan alat komunikasi.' }
+];
 
 /* fixed positions shared by meshes and colliders, so nothing can be walked through */
 export const MOON_ROCK_SPOTS = [[-6, -2], [7, -6], [-9, 6], [10, 7]];
@@ -382,7 +418,14 @@ export const COLLIDERS = {
     /* meja guru + podium */
     B(-2.4, 2.4, -10.6, -9.4, 1.3), B(-1.1, 1.1, -12.6, -11.6, 1.5),
     /* pot sudut */
-    C(-24.5, 13.5, 0.65), C(24.5, 13.5, 0.65), C(-24.5, -14.5, 0.65), C(24.5, -14.5, 0.65)
+    C(-24.5, 13.5, 0.65), C(24.5, 13.5, 0.65), C(-24.5, -14.5, 0.65), C(24.5, -14.5, 0.65)  ],
+  galaxy: [
+    B(-16.3, -15.7, -12.3, 12.3), B(15.7, 16.3, -12.3, 12.3),
+    B(-16.3, 16.3, -12.3, -11.7),
+    B(-16.3, -2.6, 11.7, 12.3), B(2.6, 16.3, 11.7, 12.3),
+    ...GALAXY_EXHIBITS.map((e) => B(e.pos[0] - 0.95, e.pos[0] + 0.95, e.pos[1] - 0.95, e.pos[1] + 0.95, 1.1)),
+    B(14.95, 15.62, 6.0, 10.0),
+    C(11.2, 5.6, 0.42, 1.8), C(10.0, 6.2, 0.28, 2.4), C(10.0, 9.8, 0.28, 2.4)
   ]
 };
 
@@ -396,7 +439,8 @@ export const SPOTS = {
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
     { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-29, 0, 2.5], radius: 5.0, icon: '⏱', action: 'goto:cafe' },
     { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 9.0, icon: '🕌', action: 'goto:mosque' },
-    { id: 'enter_station', label: 'Masuk Stasiun Kereta', pos: [-28, 0, 27.5], radius: 4.5, icon: '🚆', action: 'goto:station' }
+    { id: 'enter_station', label: 'Masuk Stasiun Kereta', pos: [-28, 0, 27.5], radius: 4.5, icon: '🚆', action: 'goto:station' },
+    { id: 'enter_galaxy', label: 'Masuk Galaxy Gallery', pos: [-25, 0, 10.2], radius: 5.0, icon: '🖼', action: 'goto:galaxy' }
   ],
   library: [
     { id: 'starwish', label: 'StarWish Corner', pos: [-11.5, 0, -4], radius: 4.0, icon: '✦', action: 'panel:starwish' },
@@ -501,7 +545,14 @@ export const SPOTS = {
     { id: 'ac_polar', label: 'Belajar Cahaya Kutub', pos: [0, 0, -2.2], radius: 3.4, icon: '🌈', action: 'panel:auroraAcademyPolar' },
     { id: 'ac_weather', label: 'Belajar Udara & Cuaca', pos: [-11, 0, 9.2], radius: 3.2, icon: '🎈', action: 'panel:auroraAcademyWeather' },
     { id: 'ac_quiz', label: 'Kuis Cahaya Kutub & Udara', pos: [0, 0, -8.2], radius: 3.2, icon: '📝', action: 'panel:auroraQuizStart' },
-    { id: 'ac_dome', label: 'Lihat Kubah Aurora', pos: [0, 0, -2.2], radius: 3.2, icon: '✦', action: 'panel:auroraAcademyPolar' }
+    { id: 'ac_dome', label: 'Lihat Kubah Aurora', pos: [0, 0, -2.2], radius: 3.2, icon: '✦', action: 'panel:auroraAcademyPolar' }  ],
+  galaxy: [
+    ...GALAXY_EXHIBITS.map((e) => ({
+      id: 'ex_' + e.id, label: e.name + ' — lihat penjelasan',
+      pos: [e.side === 'left' ? -5.5 : 5.5, 0, e.pos[1]], radius: 2.9, icon: '🪐', action: 'panel:exhibit:' + e.id
+    })),
+    { id: 'galaxy_photo', label: '📸 Photobooth — ambil foto bersama', pos: [12.9, 0, 8.0], radius: 2.7, icon: '📸', action: 'panel:photobooth' },
+    { id: 'exit_galaxy', label: 'Keluar ke Kota', pos: [0, 0, 11.0], radius: 2.4, icon: '↩', action: 'goto:city' }
   ]
 };
 
@@ -913,6 +964,7 @@ function buildCity(nebulaTex) {
   addDoorMarker(g, 'observatory', 25, 9.5);
   addDoorMarker(g, 'mosque', 27.0, 33);
   addDoorMarker(g, 'station', -28, 27.5);
+  addDoorMarker(g, 'galaxy', -25, 9.8);
 
   return g;
 }
@@ -1024,7 +1076,7 @@ function addCityDistricts(g) {
     mesh(gal, new THREE.PlaneGeometry(2.2, 4), G(c, 0.5), -3 + i * 3, 3.05, -4.62).rotation.y = Math.PI;
   });
   mesh(gal, new THREE.BoxGeometry(8, 0.22, 5), new THREE.MeshPhysicalMaterial({ color: 0xbcd0ea, transparent: true, opacity: 0.42, roughness: 0.07, metalness: 0.2 }), 0, 8.4, 0);
-  sign(gal, 'GALAXY GALLERY', 'Seni & cahaya', 7, 1.8, 0, 6.05, -4.9, Math.PI);
+  sign(gal, 'GALAXY GALLERY', 'Museum luar angkasa · 10 diorama', 7.6, 1.8, 0, 6.05, -4.9, Math.PI);
   /* lit display windows on the plaza-facing side */
   [[3.1, 0xd9a7c7], [3.1, 0xc4b5e8], [5.4, 0xe8c46a]].forEach(([wy, c], i) => {
     mesh(gal, new THREE.PlaneGeometry(1.8, 2.2), G(c, 0.55), 6.03, wy, -2.4 + i * 2.4).rotation.y = Math.PI / 2;
@@ -3229,7 +3281,237 @@ function buildAurora() {
     g.add(m); ribbons.push(m);
   }
   g.userData.ribbons = ribbons;
+  return g;
+}
 
+/* ================= GALAXY GALLERY ================= */
+/* placard kecil di depan tiap diorama: nama, jenis, dan penjelasan singkat */
+function exhibitPlaque(name, type, short) {
+  const c = document.createElement('canvas'); c.width = 768; c.height = 384;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 768, 384);
+  ctx.fillStyle = 'rgba(13,20,40,0.94)';
+  ctx.strokeStyle = 'rgba(232,196,106,0.9)'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.roundRect(10, 10, 748, 364, 28); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#e8c46a'; ctx.font = '600 28px system-ui, sans-serif';
+  ctx.fillText(type.toUpperCase(), 384, 72, 660);
+  ctx.fillStyle = '#f7f1e4'; ctx.font = '600 62px Georgia, serif';
+  ctx.fillText(name, 384, 150, 700);
+  ctx.fillStyle = 'rgba(232,228,212,0.92)'; ctx.font = '33px system-ui, sans-serif';
+  const words = short.split(' '); let line = '', lines = [];
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (ctx.measureText(t).width > 660 && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, 384, 224 + i * 46, 700));
+  ctx.fillStyle = 'rgba(203,185,138,0.9)'; ctx.font = '25px system-ui, sans-serif';
+  ctx.fillText('✦ Tekan untuk membaca penjelasan', 384, 352);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.95), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+}
+
+/* satu diorama 3D per benda luar angkasa; kembali sebagai grup di titik (0,0,0) */
+function buildGalaxyDiorama(id) {
+  const d = new THREE.Group();
+  if (id === 'sun') {
+    sph(d, 0.6, 0xffb347, 0, 0, 0, 24, { emissive: 0xff8a1e, emissiveIntensity: 1.5, roughness: 0.5 });
+    const cor = mesh(d, new THREE.TorusGeometry(0.86, 0.05, 8, 40), G(0xffd27a, 2.0), 0, 0, 0);
+    cor.rotation.x = 1.15;
+    halo(d, 0xffc46a, 3.6, 0, 0, 0, 0.55);
+  } else if (id === 'earth') {
+    sph(d, 0.5, 0x2f6fb0, 0, 0, 0, 24, { roughness: 0.7, emissive: 0x12365e, emissiveIntensity: 0.25 });
+    [[0.26, 0.16, 0.3, 0x5fae7a, 0.24], [-0.24, 0.1, -0.28, 0x6fbf8a, 0.22], [0.04, -0.26, 0.32, 0x79c08e, 0.2], [-0.3, 0.28, 0.18, 0x5fae7a, 0.18]].forEach(([x, y, z, c, r]) => sph(d, r, c, x, y, z, 10, { roughness: 0.9 }));
+    sph(d, 0.13, 0xcfcfd6, 0.95, 0.15, 0, 12, { roughness: 1 });
+    halo(d, 0x6fa8ff, 2.2, 0, 0, 0, 0.22);
+  } else if (id === 'mars') {
+    sph(d, 0.42, 0xc1502e, 0, 0, 0, 22, { roughness: 0.9 });
+    sph(d, 0.12, 0xf3eee2, 0, 0.36, 0, 10, { roughness: 1 });
+    sph(d, 0.07, 0x8f3a22, 0.24, -0.12, 0.32, 8, { roughness: 1 });
+    halo(d, 0xff7a4a, 2.0, 0, 0, 0, 0.22);
+  } else if (id === 'saturn') {
+    sph(d, 0.4, 0xe3c98a, 0, 0, 0, 22, { roughness: 0.75 });
+    const ring = mesh(d, new THREE.RingGeometry(0.58, 0.98, 44), M(0xd9c08a, { side: THREE.DoubleSide, transparent: true, opacity: 0.78, roughness: 0.6 }), 0, 0, 0);
+    ring.rotation.x = Math.PI / 2.2;
+    const ring2 = mesh(d, new THREE.RingGeometry(0.5, 0.55, 36), M(0xf3e2b0, { side: THREE.DoubleSide, transparent: true, opacity: 0.6 }), 0, 0, 0);
+    ring2.rotation.x = Math.PI / 2.2;
+    halo(d, 0xf3e2b0, 2.4, 0, 0, 0, 0.2);
+  } else if (id === 'comet') {
+    sph(d, 0.26, 0xbfe6ff, 0, 0, 0, 16, { emissive: 0x6fb8ff, emissiveIntensity: 0.9, roughness: 0.35 });
+    const tail = mesh(d, new THREE.ConeGeometry(0.34, 1.5, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0.9, 0, 0);
+    tail.rotation.z = -Math.PI / 2;
+    [[0.55, 0.14, 0.1], [0.95, -0.12, -0.08], [1.3, 0.06, 0.06]].forEach(([x, y, z]) => sph(d, 0.05, 0xcfeaff, x, y, z, 6, { emissive: 0x9fd8ff, emissiveIntensity: 1.2 }));
+    halo(d, 0x8fd0ff, 2.2, 0, 0, 0, 0.24);
+  } else if (id === 'jupiter') {
+    sph(d, 0.62, 0xd8a878, 0, 0, 0, 26, { roughness: 0.8 });
+    [0.22, -0.2].forEach((y, i) => {
+      const band = mesh(d, new THREE.TorusGeometry(Math.sqrt(Math.max(0.05, 0.62 * 0.62 - y * y)) + 0.015, 0.035, 6, 32), M(i ? 0xc08a5c : 0xe9d2b4, { roughness: 0.8 }), 0, y, 0);
+      band.rotation.x = Math.PI / 2;
+    });
+    sph(d, 0.15, 0xc45a3a, 0.3, -0.24, 0.47, 12, { roughness: 0.8 });
+    halo(d, 0xf0c99a, 2.8, 0, 0, 0, 0.22);
+  } else if (id === 'blackhole') {
+    sph(d, 0.36, 0x05060c, 0, 0, 0, 20, { roughness: 0.4, metalness: 0.2 });
+    const disc = mesh(d, new THREE.TorusGeometry(0.74, 0.1, 10, 48), G(0xff9a3a, 2.0), 0, 0, 0);
+    disc.rotation.x = 1.12;
+    const disc2 = mesh(d, new THREE.TorusGeometry(0.56, 0.045, 8, 40), G(0xffe0a0, 2.2), 0, 0, 0);
+    disc2.rotation.x = 1.12;
+    halo(d, 0xff8a4a, 3.2, 0, 0, 0, 0.5);
+  } else if (id === 'galaxy') {
+    const pts = [];
+    for (let i = 0; i < 320; i++) {
+      const r = 0.1 + (i / 320) * 1.0, a = i * 0.42;
+      pts.push(Math.cos(a) * r, (Math.random() - 0.5) * 0.1, Math.sin(a) * r);
+      pts.push(-Math.cos(a) * r, (Math.random() - 0.5) * 0.1, -Math.sin(a) * r);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const spiral = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xd8e2ff, size: 0.06, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    d.add(spiral);
+    sph(d, 0.18, 0xfff2cc, 0, 0, 0, 14, { emissive: 0xffe2a0, emissiveIntensity: 1.8 });
+    halo(d, 0xd8e2ff, 2.8, 0, 0, 0, 0.4);
+    d.rotation.x = 0.5;
+  } else if (id === 'rocket') {
+    cyl(d, 0.17, 0.2, 0.9, 0xf3eee2, 0, 0, 0, 16, { metalness: 0.3, roughness: 0.4 });
+    mesh(d, new THREE.ConeGeometry(0.18, 0.42, 16), M(0xc94a3b, { roughness: 0.5 }), 0, 0.66, 0);
+    sph(d, 0.09, 0x9dc8e8, 0, 0.18, 0.175, 10, { emissive: 0x4a90c8, emissiveIntensity: 0.4 });
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const fin = box(d, 0.06, 0.42, 0.3, 0xc94a3b, Math.cos(a) * 0.24, -0.34, Math.sin(a) * 0.24);
+      fin.rotation.y = -a;
+    }
+    const flame = mesh(d, new THREE.ConeGeometry(0.14, 0.5, 12), G(0xffb347, 1.8), 0, -0.72, 0);
+    flame.rotation.x = Math.PI;
+    halo(d, 0xffb347, 2.6, 0, -0.5, 0, 0.35);
+  } else if (id === 'astronaut') {
+    mesh(d, new THREE.CapsuleGeometry(0.26, 0.46, 6, 14), M(0xf3eee2, { roughness: 0.55 }), 0, 0, 0);
+    sph(d, 0.24, 0xf3eee2, 0, 0.52, 0, 16, { roughness: 0.45 });
+    const visor = sph(d, 0.2, 0x22345c, 0, 0.52, 0.1, 14, { roughness: 0.12, metalness: 0.6, emissive: 0x16305e, emissiveIntensity: 0.5 });
+    visor.scale.z = 0.7;
+    box(d, 0.42, 0.5, 0.22, 0xd9d4c8, 0, 0.05, -0.27);
+    [-1, 1].forEach((s) => {
+      const arm = cyl(d, 0.08, 0.09, 0.5, 0xf3eee2, s * 0.36, 0.02, 0, 10);
+      arm.rotation.z = s * 0.5;
+      const glove = sph(d, 0.1, P.gold, s * 0.48, -0.24, 0, 10, { metalness: 0.5, roughness: 0.4 });
+      cyl(d, 0.095, 0.1, 0.5, 0xf3eee2, s * 0.13, -0.46, 0, 10);
+      box(d, 0.2, 0.14, 0.3, 0xd9d4c8, s * 0.13, -0.76, 0.05);
+    });
+    halo(d, 0xcfe0ff, 2.2, 0, 0.2, 0, 0.16);
+  }
+  d.userData.noMerge = true;
+  return d;
+}
+
+function buildGalaxyGallery(nebulaTex) {
+  const g = new THREE.Group();
+  const wallCol = 0x1a2146, floorCol = 0x242b55;
+  /* floor */
+  const floor = box(g, 32.6, 0.3, 24.6, floorCol, 0, -0.15, 0, { roughness: 0.26, metalness: 0.3 });
+  floor.castShadow = false;
+  /* center aisle runner + gold edge lines */
+  const runner = plane(g, 4.6, 19.4, 0x2f3868, 0, 0.012, 0, { roughness: 0.4, metalness: 0.2 }); runner.rotation.x = -Math.PI / 2; runner.castShadow = false;
+  [-2.36, 2.36].forEach((x) => {
+    const ln = plane(g, 0.08, 19.4, P.gold, x, 0.016, 0, { metalness: 0.6, roughness: 0.3 }); ln.rotation.x = -Math.PI / 2; ln.castShadow = false;
+  });
+  /* floor star emblem near the entrance */
+  const em1 = mesh(g, new THREE.RingGeometry(1.55, 1.72, 48), M(P.gold, { metalness: 0.55, roughness: 0.35, side: THREE.DoubleSide }), 0, 0.02, 8.6); em1.rotation.x = -Math.PI / 2; em1.castShadow = false;
+  const em2 = mesh(g, new THREE.RingGeometry(0.55, 0.65, 40), M(P.gold, { metalness: 0.55, roughness: 0.35, side: THREE.DoubleSide }), 0, 0.02, 8.6); em2.rotation.x = -Math.PI / 2; em2.castShadow = false;
+  /* walls: 8.4 m high, open at the south (+z) entrance */
+  box(g, 0.6, 8.4, 24.6, wallCol, -16.0, 4.2, 0, { roughness: 0.45, metalness: 0.15 });
+  box(g, 0.6, 8.4, 24.6, wallCol, 16.0, 4.2, 0, { roughness: 0.45, metalness: 0.15 });
+  box(g, 32.6, 8.4, 0.6, wallCol, 0, 4.2, -12.0, { roughness: 0.45, metalness: 0.15 });
+  box(g, 13.4, 8.4, 0.6, wallCol, -9.3, 4.2, 12.0, { roughness: 0.45, metalness: 0.15 });
+  box(g, 13.4, 8.4, 0.6, wallCol, 9.3, 4.2, 12.0, { roughness: 0.45, metalness: 0.15 });
+  box(g, 5.2, 3.0, 0.6, wallCol, 0, 6.9, 12.0, { roughness: 0.45, metalness: 0.15 });
+  /* gold cornice + baseboard */
+  [[-15.68, 8.05, 0, 0.08, 0.32, 24.4], [15.68, 8.05, 0, 0.08, 0.32, 24.4],
+   [-15.68, 0.45, 0, 0.08, 0.32, 24.4], [15.68, 0.45, 0, 0.08, 0.32, 24.4],
+   [0, 8.05, -11.68, 32.4, 0.32, 0.08], [0, 0.45, -11.68, 32.4, 0.32, 0.08]].forEach(([x, y, z, w, h, dd]) => box(g, w, h, dd, P.gold, x, y, z, { metalness: 0.7, roughness: 0.3 }));
+  /* pilasters along the side walls */
+  [-9.2, -4.6, 0, 4.6, 9.2].forEach((z) => {
+    [-15.55, 15.55].forEach((x) => box(g, 0.3, 7.4, 0.55, 0x2a3263, x, 4.15, z, { roughness: 0.5, metalness: 0.2 }));
+  });
+  /* back-wall space mural + big title */
+  const mural = mesh(g, new THREE.PlaneGeometry(17.6, 5.4), new THREE.MeshBasicMaterial({ map: nebulaTex, transparent: true, opacity: 0.92 }), 0, 3.9, -11.67);
+  mural.castShadow = false;
+  box(g, 18.0, 0.14, 0.16, P.gold, 0, 6.66, -11.62, { metalness: 0.7 });
+  box(g, 18.0, 0.14, 0.16, P.gold, 0, 1.14, -11.62, { metalness: 0.7 });
+  sign(g, 'GALAXY GALLERY', 'Museum Luar Angkasa · 10 Diorama', 12.4, 2.3, 0, 7.55, -11.62, 0);
+  /* hanging ring lights */
+  [[-6.5, 3.4], [6.5, 3.4], [0, -3.8]].forEach(([x, z]) => {
+    const ring = mesh(g, new THREE.TorusGeometry(1.35, 0.07, 8, 36), M(P.gold, { metalness: 0.75, roughness: 0.3, emissive: 0x6a4f1a, emissiveIntensity: 0.6 }), x, 6.6, z);
+    ring.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      sph(g, 0.13, 0xffe9b8, x + Math.cos(a) * 1.35, 6.52, z + Math.sin(a) * 1.35, 8, { emissive: 0xffd98a, emissiveIntensity: 1.8 });
+    }
+  });
+  /* diorama exhibits */
+  g.userData.spinners = [];
+  GALAXY_EXHIBITS.forEach((e, i) => {
+    const [x, z] = e.pos;
+    const side = e.side === 'left' ? 1 : -1; /* plaque faces the center aisle */
+    const ped = new THREE.Group(); ped.position.set(x, 0, z); g.add(ped);
+    cyl(ped, 0.86, 0.98, 0.96, 0x262e58, 0, 0.48, 0, 26, { roughness: 0.32, metalness: 0.38 });
+    cyl(ped, 0.95, 0.95, 0.09, P.gold, 0, 1.0, 0, 26, { metalness: 0.8, roughness: 0.24 });
+    cyl(ped, 1.04, 1.1, 0.12, 0x2f3766, 0, 0.06, 0, 26, { roughness: 0.4, metalness: 0.25 });
+    const diorama = buildGalaxyDiorama(e.id);
+    diorama.position.set(x, 2.25 + (e.id === 'astronaut' ? -0.1 : 0), z);
+    g.add(diorama);
+    g.userData.spinners.push({ obj: diorama, speed: 0.22 + (i % 4) * 0.08 });
+    const plaque = exhibitPlaque(e.name, e.type, e.short);
+    plaque.position.set(x + side * 0.99, 0.52, z); plaque.rotation.y = side * Math.PI / 2; plaque.castShadow = false;
+    g.add(plaque);
+    const lbl = makeLabel(e.name, e.type);
+    lbl.position.set(x, 3.55, z); lbl.scale.set(2.5, 0.74, 1);
+    g.add(lbl);
+  });
+  /* ---------- photobooth: pojok kanan depan, di samping lorong galeri ---------- */
+  const pb = new THREE.Group(); g.add(pb);
+  /* starry backdrop + gold frame */
+  const pbBack = mesh(pb, new THREE.PlaneGeometry(3.9, 3.0), new THREE.MeshBasicMaterial({ map: nebulaTex, transparent: true, opacity: 0.96 }), 15.1, 1.85, 8.0);
+  pbBack.rotation.y = -Math.PI / 2; pbBack.castShadow = false;
+  box(pb, 0.22, 3.2, 4.2, 0x2a3263, 15.3, 1.85, 8.0, { roughness: 0.4, metalness: 0.25 });
+  box(pb, 0.16, 0.16, 4.4, P.gold, 14.85, 3.42, 8.0, { metalness: 0.8, roughness: 0.25 });
+  box(pb, 0.16, 0.16, 4.4, P.gold, 14.85, 0.28, 8.0, { metalness: 0.8, roughness: 0.25 });
+  box(pb, 0.16, 3.3, 0.16, P.gold, 14.85, 1.85, 5.9, { metalness: 0.8, roughness: 0.25 });
+  box(pb, 0.16, 3.3, 0.16, P.gold, 14.85, 1.85, 10.1, { metalness: 0.8, roughness: 0.25 });
+  /* giant photo frame prop */
+  box(pb, 0.14, 0.14, 3.2, P.gold, 14.4, 3.25, 8.0, { metalness: 0.85, roughness: 0.22 });
+  box(pb, 0.14, 0.14, 3.2, P.gold, 14.4, 0.45, 8.0, { metalness: 0.85, roughness: 0.22 });
+  box(pb, 0.14, 2.95, 0.14, P.gold, 14.4, 1.85, 6.45, { metalness: 0.85, roughness: 0.22 });
+  box(pb, 0.14, 2.95, 0.14, P.gold, 14.4, 1.85, 9.55, { metalness: 0.85, roughness: 0.22 });
+  /* red-carpet runway */
+  const runway = box(pb, 4.9, 0.02, 3.0, 0x6d2745, 12.4, 0.015, 8.0, { roughness: 0.9 }); runway.castShadow = false;
+  [-1.45, 1.45].forEach((dz) => box(pb, 4.9, 0.03, 0.08, P.gold, 12.4, 0.03, 8.0 + dz, { metalness: 0.7 }));
+  /* neon sign */
+  sign(pb, 'PHOTOBOOTH', 'Abadikan momenmu di Astravia', 4.6, 1.25, 14.7, 4.6, 8.0, -Math.PI / 2);
+  /* studio lamp stands */
+  [[6.2], [9.8]].forEach(([z]) => {
+    const st = new THREE.Group(); st.position.set(10.0, 0, z); pb.add(st);
+    cyl(st, 0.05, 0.07, 2.4, 0x39426a, 0, 1.2, 0, 8, { metalness: 0.6 });
+    cyl(st, 0.32, 0.38, 0.1, 0x262e58, 0, 0.05, 0, 12);
+    const lamp = box(st, 0.75, 0.55, 0.5, 0x39426a, 0.35, 2.55, 0, { roughness: 0.4 });
+    lamp.rotation.z = -0.35;
+    const face = plane(st, 0.66, 0.46, G(0xfff2d6, 1.6), 0.62, 2.46, 0); face.rotation.y = -Math.PI / 2; face.rotation.z = 0.35;
+    halo(st, 0xfff2d6, 2.6, 0.64, 2.5, 0, 0.35);
+  });
+  /* decorative camera on a tripod beside the set */
+  const camRig = new THREE.Group(); camRig.position.set(11.2, 0, 5.6); camRig.rotation.y = -0.8; pb.add(camRig);
+  cyl(camRig, 0.045, 0.06, 1.5, P.gold, 0, 0.75, 0, 8, { metalness: 0.7 });
+  [0, 2.09, 4.19].forEach((a) => {
+    const leg = cyl(camRig, 0.03, 0.04, 1.15, 0x39426a, Math.cos(a) * 0.3, 0.36, Math.sin(a) * 0.3, 6, { metalness: 0.5 });
+    leg.rotation.z = Math.cos(a) * 0.5; leg.rotation.x = -Math.sin(a) * 0.5;
+  });
+  box(camRig, 0.62, 0.42, 0.36, 0x141c38, 0, 1.7, 0, { roughness: 0.3, metalness: 0.4 });
+  const lens = cyl(camRig, 0.13, 0.16, 0.22, 0x39426a, 0.38, 1.7, 0, 14, { metalness: 0.7 }); lens.rotation.z = Math.PI / 2;
+  sph(camRig, 0.07, 0xffe9b8, 0.5, 1.9, 0.16, 8, { emissive: 0xffd98a, emissiveIntensity: 1.6 });
+  box(camRig, 0.36, 0.1, 0.3, P.gold, 0, 1.95, 0, { metalness: 0.7 });
+  /* lights for the hall */
+  const gl1 = new THREE.PointLight(0xffe6c0, 34, 36); gl1.position.set(0, 6.2, 1.5); g.add(gl1);
+  const gl2 = new THREE.PointLight(0xb9a8ff, 20, 24); gl2.position.set(-8.5, 5.0, -5); g.add(gl2);
+  const gl3 = new THREE.PointLight(0xffb8d9, 20, 24); gl3.position.set(10.5, 4.6, 6.0); g.add(gl3);
   return g;
 }
 
@@ -3273,7 +3555,8 @@ export function createWorld(scene) {
     mosque: buildMosqueInterior(nebulaTex),
     station: buildStation(),
     aurora: buildAurora(),
-    academy: buildAcademy(nebulaTex)
+    academy: buildAcademy(nebulaTex),
+    galaxy: buildGalaxyGallery(nebulaTex)
   };
   Object.values(locations).forEach((grp) => { try { mergeStatic(grp); } catch (e) { console.warn('merge skipped', e); } });
   Object.entries(locations).forEach(([key, grp]) => { grp.visible = false; root.add(grp); grp.userData.key = key; });
@@ -3346,6 +3629,9 @@ export function createWorld(scene) {
         c.scale.set(s, s, s);
       });
     }
+    /* galaxy gallery: slow diorama spin */
+    const gal = locations.galaxy?.userData;
+    if (gal?.spinners) gal.spinners.forEach((s) => { s.obj.rotation.y += dt * s.speed; });
     /* moon */
     if (locations.moon.userData.earth) locations.moon.userData.earth.rotation.y += dt * 0.02;
     (locations.moon.userData.meteors || []).forEach((m, i) => {

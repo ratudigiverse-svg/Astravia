@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=110';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=111';
 import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=110';
-import { Player } from './player.js?v=110';
+import { Player } from './player.js?v=111';
 import { ui } from './ui.js?v=110';
 import { CharacterStudio } from './characterUI.js?v=110';
-import { createActivities, CAFE_MENU } from './activities.js?v=110';
-import { createLibrary } from './library.js?v=110';
+import { createActivities, CAFE_MENU } from './activities.js?v=111';
+import { createLibrary } from './library.js?v=111';
 import * as store from './store.js?v=110';
 import { net } from './multiplayer.js?v=110';
 import { createVoice } from './voice.js?v=110';
@@ -300,7 +300,9 @@ const BOT_DEFS = [
   { name: 'Nova', loc: 'outdoor', role: 'Fasilitator', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-3, 0, 2], [3, 0, 3], [2, 0, -2], [-3, 0, 2]], speed: 0.7 },
   { name: 'Penulis Sam', loc: 'story_hist', role: 'Penulis Kuno', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-2, 0, 2]], speed: 0 },
   { name: 'Nucleon', loc: 'story_atom', role: 'Pemandu Atom', cfg: botConfigHybrid('aquaris'), waypoints: [[-3.5, 0, 0]], speed: 0 },
-  { name: 'Sesepuh Nusa', loc: 'story_nusa', role: 'Penjaga Cerita', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-3, 0, 2]], speed: 0 }
+  { name: 'Sesepuh Nusa', loc: 'story_nusa', role: 'Penjaga Cerita', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-3, 0, 2]], speed: 0 },
+  { name: 'Kurator Vega', loc: 'galaxy', role: 'Kurator Galeri', cfg: botConfigHybrid('lunara'), waypoints: [[-2.6, 0, 5.6], [-2.6, 0, -8.2], [2.6, 0, -8.2], [2.6, 0, 5.6]], speed: 0.6 },
+  { name: 'Altair', loc: 'galaxy', role: 'Pengunjung', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[11.4, 0, 6.6], [12.8, 0, 8.0], [11.4, 0, 9.4], [10.9, 0, 8.0]], speed: 0.35 }
 ];
 
 function createBots() {
@@ -425,9 +427,10 @@ const CAM = {
   story_hist: { dist: 6.5, height: 3.4 }, story_atom: { dist: 6.5, height: 3.6 }, story_nusa: { dist: 6.5, height: 3.4 },
   observatory: { dist: 6.5, height: 3.2 }, mosque: { dist: 6.5, height: 3.2 },
   station: { dist: 6.5, height: 3.2 },
-  aurora: { dist: 7.2, height: 2.8 }
+  aurora: { dist: 7.2, height: 2.8 },
+  galaxy: { dist: 6.5, height: 3.2 }
 };
-const INTERIORS = ['library', 'cafe', 'mall', 'observatory', 'mosque', 'station'];
+const INTERIORS = ['library', 'cafe', 'mall', 'observatory', 'mosque', 'station', 'galaxy'];
 function resetCamera(spawn) {
   if (vr?.active) return; /* the XR rig owns the camera while in VR */
   const cam = CAM[currentLoc] || CAM.city;
@@ -574,6 +577,8 @@ function handleAction(action) {
     else if (a === 'snowPlay') activities.openSnowPlay();
     else if (a === 'auroraAcademyWeather') activities.openAuroraAcademyWeather();
     else if (a === 'auroraQuizStart') activities.openAuroraAcademyPolar();
+    else if (a === 'exhibit') openGalaxyExhibit(b);
+    else if (a === 'photobooth') openPhotobooth();
   } else if (kind === 'minigame') {
     if (a === 'cafe') activities.startCafeShift();
     else if (a === 'fashion') activities.startFashionShift();
@@ -583,6 +588,123 @@ function handleAction(action) {
   } else if (kind === 'story') {
     activities.showStoryNode('story_' + a, b);
   }
+}
+
+/* ---------------- Galaxy Gallery: papan info diorama & photobooth ---------------- */
+function openGalaxyExhibit(id) {
+  const ex = GALAXY_EXHIBITS.find((e) => e.id === id);
+  if (!ex) return;
+  const body = document.createElement('div');
+  body.className = 'space-y-3';
+  body.innerHTML = `
+    <div class="card-item">
+      <p class="text-[10px] tracking-[0.25em] uppercase text-[#cbb98a]">${escapeHtml(ex.type)}</p>
+      <p class="title-font text-lg gold mt-1">${escapeHtml(ex.name)}</p>
+      <p class="text-sm leading-relaxed mt-2">${escapeHtml(ex.desc)}</p>
+    </div>
+    <p class="text-xs text-[#9aa0b8]">Diorama 3D benda ini berdiri di pedestal Galaxy Gallery. Dekati setiap pedestal untuk melihatnya dari dekat.</p>`;
+  ui.modal({ title: 'GALAXY GALLERY · ' + ex.name.toUpperCase(), content: body });
+}
+
+/* pose the player toward the photobooth camera */
+function posePhotoPlayer() {
+  if (!player) return;
+  player.facing = -Math.PI / 2; /* menghadap ke barat, ke arah kamera photobooth */
+  player.group.rotation.y = player.facing;
+  player.play('wave', 4);
+}
+
+/* render the scene from the photobooth camera and compose a framed souvenir JPEG */
+function takeGalaxyPhoto() {
+  if (!player) return null;
+  let flash = document.getElementById('pbFlash');
+  if (!flash) {
+    flash = document.createElement('div'); flash.id = 'pbFlash';
+    flash.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:100;transition:opacity .45s';
+    document.body.append(flash);
+  }
+  flash.style.transition = 'none'; flash.style.opacity = '0.9';
+  requestAnimationFrame(() => { flash.style.transition = 'opacity .45s'; flash.style.opacity = '0'; });
+
+  const prevPos = camera.position.clone();
+  const prevQuat = camera.quaternion.clone();
+  const prevFov = camera.fov;
+  /* kamera di sisi barat set, menghadap ke timur: pemain + backdrop bintang masuk bingkai */
+  camera.position.set(8.4, 2.0, 8.0);
+  camera.lookAt(12.7, 1.35, 8.0);
+  camera.fov = 46;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(true);
+  renderer.render(scene, camera);
+
+  const W = 1200, H = 900;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1020'); bg.addColorStop(1, '#141b36');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const src = renderer.domElement;
+  const dstX = 36, dstY = 36, dstW = W - 72, dstH = 760;
+  const sa = src.width / src.height, da = dstW / dstH;
+  let cw = src.width, ch = src.height, cx = 0, cy = 0;
+  if (sa > da) { cw = src.height * da; cx = (src.width - cw) / 2; }
+  else { ch = src.width / da; cy = (src.height - ch) / 2; }
+  x.drawImage(src, cx, cy, cw, ch, dstX, dstY, dstW, dstH);
+  x.strokeStyle = '#e8c46a'; x.lineWidth = 8; x.strokeRect(dstX - 6, dstY - 6, dstW + 12, dstH + 12);
+  x.textAlign = 'center';
+  x.fillStyle = '#e8c46a'; x.font = '600 30px Georgia, serif';
+  x.fillText('ASTRAVIA  ·  GALAXY GALLERY PHOTOBOOTH', W / 2, 846);
+  x.fillStyle = '#cbb98a'; x.font = '21px system-ui, sans-serif';
+  x.fillText(displayName() + '  ·  ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 882);
+  const url = cv.toDataURL('image/jpeg', 0.92);
+
+  /* kembalikan kamera ke kontrol pemain */
+  camera.position.copy(prevPos); camera.quaternion.copy(prevQuat); camera.fov = prevFov;
+  camera.updateProjectionMatrix(); controls.update();
+  return url;
+}
+
+function openPhotobooth() {
+  const box = document.createElement('div');
+  box.className = 'space-y-3';
+  box.innerHTML = `
+    <p class="text-sm leading-relaxed">Berdirilah di depan backdrop bintang, lalu tekan <b>Ambil Foto</b>. Kamera menghitung mundur 3 detik. Ajak pemain lain berdiri di dekatmu supaya foto bersama!</p>
+    <p class="text-xs text-[#9aa0b8]">Tips: pemain lain yang berada di dekatmu ikut masuk ke foto. Semua karakter di sekitar photobooth akan terabadikan.</p>`;
+  const row = document.createElement('div'); row.className = 'flex flex-wrap items-center gap-2';
+  const shootBtn = document.createElement('button'); shootBtn.className = 'btn-gold'; shootBtn.type = 'button'; shootBtn.textContent = '📸 Ambil Foto (3 detik)';
+  const status = document.createElement('p'); status.className = 'text-xs text-[#cbb98a]'; status.textContent = 'Siap memotret.';
+  row.appendChild(shootBtn); row.appendChild(status); box.appendChild(row);
+  const previewWrap = document.createElement('div'); previewWrap.className = 'hidden'; box.appendChild(previewWrap);
+  ui.modal({ title: 'PHOTOBOOTH · GALAXY GALLERY', content: box, wide: true });
+
+  let busy = false;
+  shootBtn.addEventListener('click', () => {
+    if (busy) return; busy = true; shootBtn.style.opacity = '0.55';
+    let n = 3;
+    status.textContent = 'Bersiap… ' + n;
+    const countdown = () => {
+      if (!box.isConnected || !ui.isModalOpen()) { busy = false; return; }
+      n -= 1;
+      if (n === 1) posePhotoPlayer();
+      if (n > 0) { status.textContent = 'Bersiap… ' + n; setTimeout(countdown, 850); return; }
+      status.textContent = 'Senyum! ✦';
+      posePhotoPlayer();
+      const url = takeGalaxyPhoto();
+      previewWrap.classList.remove('hidden');
+      previewWrap.innerHTML = `
+        <p class="text-[10px] tracking-[0.25em] uppercase text-[#cbb98a] mt-1">Hasil foto</p>
+        ${url ? `<img alt="Foto photobooth Astravia" src="${url}" class="mt-2 w-full rounded-xl border border-[#e8c46a]/40" />` : '<p class="text-xs text-[#9aa0b8]">Foto gagal diambil.</p>'}
+        <div class="flex flex-wrap gap-2 mt-3">
+          ${url ? `<a class="btn-gold" download="astravia-photobooth-${Date.now()}.jpg" href="${url}">⬇ Unduh Foto</a>` : ''}
+          <button class="btn-soft" type="button" data-shoot-again>📸 Foto Lagi</button>
+        </div>
+        <p class="text-[11px] text-[#9aa0b8] mt-2">Di ponsel, tekan lama gambar untuk menyimpan. Di komputer, tekan tombol unduh.</p>`;
+      previewWrap.querySelector('[data-shoot-again]')?.addEventListener('click', () => {
+        previewWrap.classList.add('hidden'); busy = false; shootBtn.style.opacity = ''; status.textContent = 'Siap memotret lagi.';
+      });
+      busy = false; shootBtn.style.opacity = '';
+    };
+    setTimeout(countdown, 850);
+  });
 }
 
 /* ---------------- preview / studio ---------------- */
@@ -2151,7 +2273,8 @@ async function boot() {
     { id: 'observatory', name: 'Observatorium', icon: '🔭' },
     { id: 'mosque', name: 'Masjid', icon: '🕌' },
     { id: 'station', name: 'Stasiun', icon: '🚆' },
-    { id: 'aurora', name: 'Kota Aurora', icon: '🌌' }
+    { id: 'aurora', name: 'Kota Aurora', icon: '🌌' },
+    { id: 'galaxy', name: 'Galaxy Gallery', icon: '🖼' }
   ], quickTravel);
 
   try { startSharedRoom(); } catch { /* ignore */ }
@@ -2291,7 +2414,7 @@ function finishCharacter(cfg, m) {
 
 function quickTravel(id) {
   if (transitioning) return;
-  if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library' || id === 'observatory' || id === 'mosque' || id === 'station' || id === 'aurora') { goto(id); return; }
+  if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library' || id === 'observatory' || id === 'mosque' || id === 'station' || id === 'aurora' || id === 'galaxy') { goto(id); return; }
   const spawns = {
     starwish: [-11.5, 0, -2.6],
     astrowalk: [7, 0, -0.6],
