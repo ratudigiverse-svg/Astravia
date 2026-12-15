@@ -31,7 +31,14 @@ function payloadOf(buf) {
 
 export const net = {
   client: null, channel: null, connected: false, mode: 'local',
-  name: 'Explorer', role: 'explorer', error: '', peers: new Map(), lastPos: new Map(),
+  name: 'Explorer', role: 'explorer', error: '', peers: new Map(), lastPos: new Map(), _pingTimer: null,
+  _startPing() {
+    this._stopPing();
+    this._pingTimer = setInterval(() => {
+      try { if (this._ws && this._ws.readyState === 1) this._ws.send(mqttPacket(12, 0, [])); } catch { /* ignore */ }
+    }, 10000);
+  },
+  _stopPing() { if (this._pingTimer) { clearInterval(this._pingTimer); this._pingTimer = null; } },
   handlers: { move: null, emote: null, join: null, leave: null, chat: null, video: null, presence: null, voice: null },
   on(event, fn) { this.handlers[event] = fn; },
   clientId() {
@@ -71,6 +78,7 @@ export const net = {
           if (type === 2) { // CONNACK
             clearTimeout(giveUp);
             this.connected = true; this.mode = 'online'; this._subscribed = true;
+            this._startPing();
             try { ws.send(mqttPacket(8, 2, [...u16(1), ...str(`astravia/${ROOM}/#`), 0])); } catch { /* ignore */ }
             this._hello();
             done({ ok: true });
@@ -80,6 +88,7 @@ export const net = {
         };
         ws.onclose = () => {
           clearTimeout(giveUp);
+          this._stopPing();
           const was = this.connected;
           this.connected = false; this._subscribed = false;
           if (settled && was) {
@@ -128,6 +137,7 @@ export const net = {
   },
   disconnect() {
     this._closedByUser = true;
+    this._stopPing();
     try { this.broadcast('leave', { name: this.name, id: this.clientId() }); } catch { /* ignore */ }
     try { this._ws?.close(); } catch { /* ignore */ }
     this._ws = null; this.connected = false; this.mode = 'local'; this.peers.clear(); this.lastPos.clear();

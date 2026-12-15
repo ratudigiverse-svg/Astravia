@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=82';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=82';
-import { Player } from './player.js?v=82';
-import { ui } from './ui.js?v=82';
-import { CharacterStudio } from './characterUI.js?v=82';
-import { createActivities, CAFE_MENU } from './activities.js?v=82';
-import { createLibrary } from './library.js?v=82';
-import * as store from './store.js?v=82';
-import { net } from './multiplayer.js?v=82';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=82';
-import { createVR, vrDeviceLabel } from './vr.js?v=82';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=83';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=83';
+import { Player } from './player.js?v=83';
+import { ui } from './ui.js?v=83';
+import { CharacterStudio } from './characterUI.js?v=83';
+import { createActivities, CAFE_MENU } from './activities.js?v=83';
+import { createLibrary } from './library.js?v=83';
+import * as store from './store.js?v=83';
+import { net } from './multiplayer.js?v=83';
+import { createVoice } from './voice.js?v=83';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=83';
+import { createVR, vrDeviceLabel } from './vr.js?v=83';
 
 /* ============================================================
    ASTRAVIA — main
@@ -876,74 +877,8 @@ function maybeAutoMusic() {
   } catch {}
 }
 
-/* ---------------- voice chat (suara bicara, WebRTC lewat MQTT) ---------------- */
-let voicePc = null, voiceStream = null, voiceOn = false;
-async function voiceStart() {
-  const btn = $('#micBtn');
-  if (voiceOn) { voiceStop(); return; }
-  if (!net.connected) { ui.toast('Suara bicara butuh ruang online. Tunggu sebentar, lalu coba lagi.'); return; }
-  try {
-    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch {
-    ui.toast('Mikrofon tidak diizinkan. Izinkan mic di browser, lalu coba lagi.');
-    return;
-  }
-  voiceOn = true;
-  if (btn) { btn.classList.add('on'); btn.textContent = '🔴'; }
-  chatStatus('🎤 Suara bicara menyala. Pemain lain di ruang yang sama bisa mendengarmu.');
-  net.sendVoice(null, null, 'hello');
-}
-function voiceStop() {
-  voiceOn = false;
-  try { voiceStream?.getTracks().forEach((t) => t.stop()); } catch {}
-  voiceStream = null;
-  if (voicePc) { try { voicePc.close(); } catch {} voicePc = null; }
-  const btn = $('#micBtn');
-  if (btn) { btn.classList.remove('on'); btn.textContent = '🎤'; }
-  try { chatStatus('🎤 Suara bicara mati. Pakai tombol 🎤 di baris chat untuk menyalakan lagi.'); } catch {}
-}
-function bindMicBtn() {
-  const btn = $('#micBtn');
-  if (!btn || btn.dataset.bound) return;
-  btn.dataset.bound = '1';
-  btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); voiceStart(); });
-}
-async function voiceHandle(p) {
-  if (!p || !voiceOn) return;
-  const makePc = async (initiator) => {
-    if (voicePc) { try { voicePc.close(); } catch {} voicePc = null; }
-    voicePc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-    voicePc.ontrack = (ev) => {
-      const a = document.createElement('audio');
-      a.srcObject = ev.streams[0]; a.autoplay = true;
-      document.body.appendChild(a);
-    };
-    voicePc.onicecandidate = (ev) => {
-      if (ev.candidate) net.sendVoice(p.from || p.id, { type: 'candidate', candidate: ev.candidate }, 'signal');
-    };
-    try { voiceStream?.getTracks().forEach((t) => voicePc.addTrack(t, voiceStream)); } catch {}
-    if (initiator) {
-      const offer = await voicePc.createOffer();
-      await voicePc.setLocalDescription(offer);
-      net.sendVoice(p.from || p.id, { type: 'offer', sdp: offer.sdp }, 'signal');
-    }
-  };
-  try {
-    if (p.kind === 'hello') { await makePc(true); return; }
-    if (!voicePc) { await makePc(false); }
-    const d = p.data || {};
-    if (d.type === 'offer') {
-      await voicePc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
-      const ans = await voicePc.createAnswer();
-      await voicePc.setLocalDescription(ans);
-      net.sendVoice(p.from || p.id, { type: 'answer', sdp: ans.sdp }, 'signal');
-    } else if (d.type === 'answer') {
-      await voicePc.setRemoteDescription({ type: 'answer', sdp: d.sdp });
-    } else if (d.type === 'candidate' && d.candidate) {
-      await voicePc.addIceCandidate(d.candidate).catch(() => {});
-    }
-  } catch { /* sinyal suara gagal diam-diam */ }
-}
+/* ---------------- voice chat (modul js/voice.js) ---------------- */
+const voice = createVoice({ net, chatStatus, toast: (t) => ui.toast(t) });
 function chatEscape(t) { return String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function chatAdd(p, mine) {
   const log = $('#chatLog'); if (!log || !p) return;
@@ -999,8 +934,8 @@ function startSharedRoom() {
     });
   });
   net.on('video', (p) => applySharedVideo(p, false));
-  net.on('voice', (p) => { voiceHandle(p); });
-  bindMicBtn();
+  net.on('voice', (p) => { voice.handle(p); });
+  voice.bind();
   maybeAutoMusic();
   net.connect(displayName(), state.role || 'explorer').then((res) => {
     if (res?.ok) {
@@ -2315,6 +2250,8 @@ window.__ASTRAVIA = {
   get netState() { return { connected: net.connected, mode: net.mode, peers: net.peers.size, name: net.name }; },
   get remotes() { return remotes; },
   chat: (t) => { bindChatBox(); startSharedRoom(); const p2 = net.sendChat(t); if (p2) chatAdd(p2, true); return p2; },
+  get voiceState() { return voice.state(); },
+  voiceStats: () => voice.stats(),
   sharedVideo: (v) => applySharedVideo(v, false),
   get shared() { return ytLastShared; },
   get screenTitle() { return world?.locations?.city?.userData?.youtubeScreen?.userData?.videoTitle || world?.locations?.city?.userData?.youtubeScreen?.userData?.ytScreenGroup?.userData?.videoTitle || null; },

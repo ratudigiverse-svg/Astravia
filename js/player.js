@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { floorHeightAt, stairHeightAt, STAIR } from './world.js?v=82';
+import { floorHeightAt, stairHeightAt, STAIR } from './world.js?v=83';
 
 const UP = new THREE.Vector3(0, 1, 0);
 

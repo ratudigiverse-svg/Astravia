@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=82';
+import { ui } from './ui.js?v=83';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=82';
+} from './store.js?v=83';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,

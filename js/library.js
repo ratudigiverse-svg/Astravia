@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=82';
-import { STORIES } from './activities.js?v=82';
+import { ui } from './ui.js?v=83';
+import { STORIES } from './activities.js?v=83';
 
 /* ============================================================
    ASTRAVIA library flipbook reader
