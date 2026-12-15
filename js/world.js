@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=88';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=89';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -1032,8 +1032,38 @@ function addDoorMarker(parent, id, x, z) {
 /* ================= LIBRARY ================= */
 function buildLibrary(nebulaTex) {
   const g = new THREE.Group();
-  /* marble floor */
-  const floor = box(g, 30, 0.3, 26, 0xe6e0d3, 0, -0.15, 0, { roughness: 0.42, metalness: 0.12 });
+  /* bahan perpustakaan: marmer bertekstur, plester dinding, kayu rak,
+     kain sofa/karpet, tirai jendela, dan lembaran kulit buku. */
+  const libFloorTex = marbleTexture(1024); libFloorTex.repeat.set(5, 4);
+  const libFloorMat = new THREE.MeshStandardMaterial({ map: libFloorTex, color: 0xffffff, roughness: 0.32, metalness: 0.08, envMapIntensity: 1.15 });
+  const libMarbleTex = marbleTexture(512); libMarbleTex.repeat.set(4, 1);
+  const libMarbleMat = new THREE.MeshStandardMaterial({ map: libMarbleTex, color: 0xf7f1e4, roughness: 0.3, metalness: 0.1, envMapIntensity: 1.15 });
+  const wallTex = plasterTexture('#f4ecdb'); wallTex.repeat.set(6, 3);
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, color: 0xffffff, roughness: 0.85, metalness: 0.02 });
+  const wallTex2 = plasterTexture('#efe3cb'); wallTex2.repeat.set(4, 2);
+  const wallMat2 = new THREE.MeshStandardMaterial({ map: wallTex2, color: 0xffffff, roughness: 0.85, metalness: 0.02 });
+  const woodTex = woodTexture('#7a5c46', '#5a4030', '#9a7a5e'); woodTex.repeat.set(2, 2);
+  const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, color: 0xffffff, roughness: 0.62, metalness: 0.04 });
+  const woodLightTex = woodTexture('#b08d6c', '#8f6f4e', '#c8ab88'); woodLightTex.repeat.set(2, 1);
+  const woodLightMat = new THREE.MeshStandardMaterial({ map: woodLightTex, color: 0xffffff, roughness: 0.58, metalness: 0.04 });
+  const woodDarkMat = new THREE.MeshStandardMaterial({ map: woodTex, color: 0x9a7c66, roughness: 0.66, metalness: 0.04 });
+  const fabricTex = fabricTexture('#d9c4a3'); fabricTex.repeat.set(4, 2);
+  const fabricMat = new THREE.MeshStandardMaterial({ map: fabricTex, color: 0xffffff, roughness: 0.95, metalness: 0.0 });
+  const fabricTex2 = fabricTexture('#e6d7ba'); fabricTex2.repeat.set(4, 2);
+  const fabricMat2 = new THREE.MeshStandardMaterial({ map: fabricTex2, color: 0xffffff, roughness: 0.95, metalness: 0.0 });
+  const chairVelvetTex = fabricTexture('#7a5c9e'); chairVelvetTex.repeat.set(3, 2);
+  const chairVelvetMat = new THREE.MeshStandardMaterial({ map: chairVelvetTex, color: 0xffffff, roughness: 0.92, metalness: 0.0 });
+  const chairVelvetTex2 = fabricTexture('#6a4d8c'); chairVelvetTex2.repeat.set(3, 2);
+  const chairVelvetMat2 = new THREE.MeshStandardMaterial({ map: chairVelvetTex2, color: 0xffffff, roughness: 0.92, metalness: 0.0 });
+  const curtainTex = curtainTexture('#8d7fc4'); curtainTex.repeat.set(6, 1);
+  const curtainMat = new THREE.MeshStandardMaterial({ map: curtainTex, color: 0xffffff, roughness: 0.9, metalness: 0.0, side: THREE.DoubleSide });
+  const shelfMat = new THREE.MeshStandardMaterial({ map: woodTex, color: 0xcdb59e, roughness: 0.68, metalness: 0.03 });
+  const bookMats = [0x8f7bd6, 0xc9d4e6, 0xe8c46a, 0xd9a7c7, 0xd9c4a3, 0x7fb9ae, 0xf3eee2, 0x5c4d8f, 0xa8c3d9, 0xe8a06a]
+    .map((c) => new THREE.MeshStandardMaterial({ map: bookSpineTexture('#' + c.toString(16).padStart(6, '0')), color: 0xffffff, roughness: 0.62, metalness: 0.03 }));
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe8c46a, metalness: 0.85, roughness: 0.28, envMapIntensity: 1.3 });
+  const rawBox = (p, w, h, d, m, x, y, z) => mesh(p, new THREE.BoxGeometry(w, h, d), m, x, y, z);
+    /* marble floor */
+  const floor = rawBox(g, 30, 0.3, 26, libFloorMat, 0, -0.15, 0);
   /* floor inlay */
   const inlay = mesh(g, new THREE.RingGeometry(4.1, 4.65, 48), M(P.gold, { metalness: 0.45, roughness: 0.45, side: THREE.DoubleSide, transparent: true, opacity: 0.65 }), 0, 0.02, -1);
   inlay.rotation.x = -Math.PI / 2;
@@ -1041,18 +1071,18 @@ function buildLibrary(nebulaTex) {
   inlay2.rotation.x = -Math.PI / 2;
 
   /* walls */
-  box(g, 0.6, 13, 26, P.ivory, -15, 6.5, 0);
-  box(g, 0.6, 13, 26, P.ivory, 15, 6.5, 0);
-  box(g, 30, 13, 0.6, P.ivory, 0, 6.5, 13);
+  rawBox(g, 0.6, 13, 26, wallMat, -15, 6.5, 0);
+  rawBox(g, 0.6, 13, 26, wallMat, 15, 6.5, 0);
+  rawBox(g, 30, 13, 0.6, wallMat, 0, 6.5, 13);
   /* front door wall pieces */
-  box(g, 11, 13, 0.6, P.ivory, -9.5, 6.5, 13);
-  box(g, 11, 13, 0.6, P.ivory, 9.5, 6.5, 13);
-  box(g, 8, 4, 0.6, P.cream, 0, 11, 13);
+  rawBox(g, 11, 13, 0.6, wallMat, -9.5, 6.5, 13);
+  rawBox(g, 11, 13, 0.6, wallMat, 9.5, 6.5, 13);
+  rawBox(g, 8, 4, 0.6, wallMat2, 0, 11, 13);
   /* back cosmic window frame */
-  box(g, 30, 1.6, 0.7, P.ivory, 0, 0.8, -13);
-  box(g, 30, 1.6, 0.7, P.ivory, 0, 12.2, -13);
-  box(g, 1.4, 13, 0.7, P.ivory, -14.3, 6.5, -13);
-  box(g, 1.4, 13, 0.7, P.ivory, 14.3, 6.5, -13);
+  rawBox(g, 30, 1.6, 0.7, wallMat, 0, 0.8, -13);
+  rawBox(g, 30, 1.6, 0.7, wallMat, 0, 12.2, -13);
+  rawBox(g, 1.4, 13, 0.7, wallMat, -14.3, 6.5, -13);
+  rawBox(g, 1.4, 13, 0.7, wallMat, 14.3, 6.5, -13);
   /* big window glass */
   const win = plane(g, 27.4, 10.4, new THREE.MeshPhysicalMaterial({ color: 0xa4b8e8, transparent: true, opacity: 0.14, roughness: 0.04, metalness: 0.1, side: THREE.DoubleSide }), 0, 6.8, -13.05);
   for (let i = -4; i <= 4; i++) goldTrim(g, 0.1, 10.4, 0.16, i * 3.05, 6.8, -13.0);
@@ -1069,14 +1099,14 @@ function buildLibrary(nebulaTex) {
 
   /* bookshelf walls (left & right) */
   const bookColors = [0x8f7bd6, 0xc9d4e6, 0xe8c46a, 0xd9a7c7, 0xd9c4a3, 0x7fb9ae, 0xf3eee2, 0x5c4d8f];
-  const shelfMat = M(0x6b5545, { roughness: 0.7 });
+
   [-1, 1].forEach((side) => {
     for (let bay = 0; bay < 4; bay++) {
       const z = -8.4 + bay * 4.6;
-      box(g, 1.1, 8.2, 4.2, P.wood, side * 14.2, 4.1, z, { roughness: 0.65 });
+      rawBox(g, 1.1, 8.2, 4.2, woodMat, side * 14.2, 4.1, z);
       for (let lvl = 0; lvl < 5; lvl++) {
-        box(g, 1.25, 0.12, 4.2, P.woodLight, side * 14.2, 0.6 + lvl * 1.55, z);
-        const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.72, 0.16), M(0xffffff, { roughness: 0.6 }), 14);
+        rawBox(g, 1.25, 0.12, 4.2, woodLightMat, side * 14.2, 0.6 + lvl * 1.55, z);
+        const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.72, 0.16), pick(bookMats), 14);
         inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         const dummy = new THREE.Object3D();
         for (let b = 0; b < 14; b++) {
@@ -1085,9 +1115,8 @@ function buildLibrary(nebulaTex) {
           dummy.scale.set(1, rand(0.8, 1.2), 1);
           dummy.updateMatrix();
           inst.setMatrixAt(b, dummy.matrix);
-          inst.setColorAt(b, new THREE.Color(pick(bookColors)));
+          /* warna dari bahan kulit buku */
         }
-        inst.instanceColor.needsUpdate = true;
         g.add(inst);
       }
       box(g, 0.9, 0.3, 4.6, P.gold, side * 14.2, 8.2, z, { metalness: 0.7 });
@@ -1097,7 +1126,7 @@ function buildLibrary(nebulaTex) {
   /* balconies (lantai 2): left one is reached by stair 1, right one by the
      Jembatan Bintang and stair 2. Glass + gold rails are added below. */
   [-1, 1].forEach((side) => {
-    box(g, 4.2, 0.35, 21.45, P.marble, side * 11.6, 5.2, -1.725, { roughness: 0.25, metalness: 0.2 });
+    rawBox(g, 4.2, 0.35, 21.45, libMarbleMat, side * 11.6, 5.2, -1.725);
     goldTrim(g, 0.1, 0.2, 21.45, side * 13.66, 5.2, -1.725);
     goldTrim(g, 4.2, 0.2, 0.1, side * 11.6, 5.2, 9.0);
   });
@@ -1114,7 +1143,7 @@ function buildLibrary(nebulaTex) {
   for (let i = 0; i < STAIR_STEPS; i++) {
     const topY = (STAIR_TOP * (i + 1)) / STAIR_STEPS;
     const zc = 2.55 - i * 1.0;
-    box(stairs, 3.2, topY, 1.15, i % 2 ? P.marble : P.cream, -7.9, topY / 2, zc, { roughness: 0.3 });
+    rawBox(stairs, 3.2, topY, 1.15, libMarbleMat, -7.9, topY / 2, zc);
     goldTrim(stairs, 3.2, 0.07, 0.18, -7.9, topY - 0.02, zc + 0.5);
   }
   /* sloped handrails + posts on both sides */
@@ -1153,13 +1182,14 @@ function buildLibrary(nebulaTex) {
     ch.add(c); crystals.push(c);
   }
   const chLight = new THREE.PointLight(0xffe2ae, 60, 34, 1.4); chLight.position.set(0, -1, 0); ch.add(chLight);
+  chLight.castShadow = true; chLight.shadow.mapSize.set(1024, 1024); chLight.shadow.bias = -0.002;
   g.userData.chandelier = { ch, crystals };
 
   /* reading tables + sofas */
   const tableSpots = [[-4.6, 2.8], [6, 2.5], [0, -4.2], [6, -7]];
   tableSpots.forEach(([x, z], idx) => {
     const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t);
-    cyl(t, 1.15, 1.15, 0.12, P.marble, 0, 0.78, 0, 24, { roughness: 0.2, metalness: 0.2 });
+    mesh(t, new THREE.CylinderGeometry(1.15, 1.15, 0.12, 24), libMarbleMat, 0, 0.78, 0);
     cyl(t, 0.14, 0.3, 0.75, P.gold, 0, 0.38, 0, 10, { metalness: 0.7 });
     /* books on table */
     box(t, 0.6, 0.09, 0.42, pick([P.purple, P.gold, 0xd9a7c7]), 0.1, 0.87, 0.05);
@@ -1171,10 +1201,10 @@ function buildLibrary(nebulaTex) {
       /* sofas */
       [[-2.4, 0], [2.4, 0]].forEach(([ox, oz]) => {
         const s = new THREE.Group(); s.position.set(x + ox, 0, z + 2.6); s.rotation.y = Math.PI; g.add(s);
-        box(s, 2.4, 0.5, 0.95, 0xd9c4a3, 0, 0.35, 0, { roughness: 0.9 });
-        box(s, 2.4, 0.9, 0.28, 0xd9c4a3, 0, 0.8, -0.34, { roughness: 0.9 });
-        box(s, 0.2, 0.62, 0.95, 0xb08d6c, -1.12, 0.55, 0);
-        box(s, 0.2, 0.62, 0.95, 0xb08d6c, 1.12, 0.55, 0);
+        rawBox(s, 2.4, 0.5, 0.95, fabricMat, 0, 0.35, 0);
+        rawBox(s, 2.4, 0.9, 0.28, fabricMat, 0, 0.8, -0.34);
+        rawBox(s, 0.2, 0.62, 0.95, woodMat, -1.12, 0.55, 0);
+        rawBox(s, 0.2, 0.62, 0.95, woodMat, 1.12, 0.55, 0);
         box(s, 0.6, 0.42, 0.6, P.gold, -0.6, 0.78, 0.05, { roughness: 0.8 });
         box(s, 0.6, 0.42, 0.6, 0x8f7bd6, 0.6, 0.78, 0.05, { roughness: 0.9 });
       });
@@ -1261,30 +1291,33 @@ function buildLibrary(nebulaTex) {
   const dcLight = new THREE.PointLight(0x9fc4ff, 20, 14); dcLight.position.set(0, 2.2, 0); dc.add(dcLight);
   /* sofa */
   const sofa = new THREE.Group(); sofa.position.set(0, 0, 1.6); sofa.rotation.y = Math.PI; dc.add(sofa);
-  box(sofa, 5.4, 0.55, 1.4, 0xe6d7ba, 0, 0.4, 0, { roughness: 0.95 });
-  box(sofa, 5.4, 1.0, 0.35, 0xe6d7ba, 0, 0.85, -0.55, { roughness: 0.95 });
-  box(sofa, 0.3, 0.75, 1.4, 0xd9c4a3, -2.55, 0.6, 0);
-  box(sofa, 0.3, 0.75, 1.4, 0xd9c4a3, 2.55, 0.6, 0);
+  rawBox(sofa, 5.4, 0.55, 1.4, fabricMat2, 0, 0.4, 0);
+  rawBox(sofa, 5.4, 1.0, 0.35, fabricMat2, 0, 0.85, -0.55);
+  rawBox(sofa, 0.3, 0.75, 1.4, woodMat, -2.55, 0.6, 0);
+  rawBox(sofa, 0.3, 0.75, 1.4, woodMat, 2.55, 0.6, 0);
   box(sofa, 1.1, 0.4, 0.5, P.gold, -1.2, 0.85, 0.1);
   box(sofa, 1.1, 0.4, 0.5, 0x8f7bd6, 1.2, 0.85, 0.1);
   sign(dc, 'LEARNING CORNER', null, 4.4, 0.9, 0, 4.5, 0);
 
   /* rug */
-  const rug = mesh(g, new THREE.CircleGeometry(3.3, 40), M(0x453a63, { roughness: 0.95 }), 0, 0.012, 3);
+  const rugTex = fabricTexture('#453a63'); rugTex.repeat.set(8, 8);
+  const rug = mesh(g, new THREE.CircleGeometry(3.3, 40), new THREE.MeshStandardMaterial({ map: rugTex, color: 0xffffff, roughness: 0.98, metalness: 0.0 }), 0, 0.012, 3);
+  const rugRing = mesh(g, new THREE.RingGeometry(2.85, 3.05, 48), M(P.gold, { metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide }), 0, 0.013, 3);
+  rugRing.rotation.x = -Math.PI / 2;
   rug.rotation.x = -Math.PI / 2;
 
   /* central reading tables with warm lamps (new) */
   function readingTable(x, z, ry) {
     const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry; g.add(t);
-    box(t, 3.6, 0.16, 1.6, 0xd9c4a3, 0, 0.85, 0, { roughness: 0.55 });
+    rawBox(t, 3.6, 0.16, 1.6, woodLightMat, 0, 0.85, 0);
     goldTrim(t, 3.7, 0.07, 1.7, 0, 0.76, 0);
-    [[-1.6, -0.65], [1.6, -0.65], [-1.6, 0.65], [1.6, 0.65]].forEach(([lx, lz]) => box(t, 0.12, 0.78, 0.12, P.wood, lx, 0.39, lz));
+    [[-1.6, -0.65], [1.6, -0.65], [-1.6, 0.65], [1.6, 0.65]].forEach(([lx, lz]) => rawBox(t, 0.12, 0.78, 0.12, woodDarkMat, lx, 0.39, lz));
     // chairs
     [-1.1, 0, 1.1].forEach((cx) => {
       [-1.25, 1.25].forEach((cz) => {
-        box(t, 0.55, 0.08, 0.55, 0xe6d7ba, cx, 0.48, cz);
-        box(t, 0.55, 0.65, 0.08, 0xe6d7ba, cx, 0.85, cz + Math.sign(cz) * 0.25);
-        [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].forEach(([lx, lz]) => box(t, 0.06, 0.46, 0.06, P.wood, cx + lx, 0.23, cz + lz));
+        rawBox(t, 0.55, 0.08, 0.55, fabricMat2, cx, 0.48, cz);
+        rawBox(t, 0.55, 0.65, 0.08, fabricMat2, cx, 0.85, cz + Math.sign(cz) * 0.25);
+        [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].forEach(([lx, lz]) => rawBox(t, 0.06, 0.46, 0.06, woodDarkMat, cx + lx, 0.23, cz + lz));
       });
     });
     // books + cup on the table
@@ -1314,15 +1347,26 @@ function buildLibrary(nebulaTex) {
   /* warm ambient lights */
   const l1 = new THREE.PointLight(0xffe0b0, 30, 26); l1.position.set(-5, 5.5, 2); g.add(l1);
   const l3 = new THREE.PointLight(0xc4b5e8, 22, 24); l3.position.set(6, 5, 1); g.add(l3);
+  /* cahaya hangat di bawah balkon (lantai 1 agak gelap) */
+  const und1 = new THREE.PointLight(0xffd9a0, 46, 26, 1.6); und1.position.set(-11.6, 4.0, 0); g.add(und1);
+  const und2 = new THREE.PointLight(0xffd9a0, 46, 26, 1.6); und2.position.set(11.6, 4.0, 0); g.add(und2);
+  const undLampMat = new THREE.MeshStandardMaterial({ color: 0xffe9b8, emissive: 0xffd98a, emissiveIntensity: 1.6, roughness: 0.4 });
+  [-11.6, 11.6].forEach((ux) => {
+    for (let i = 0; i < 4; i++) {
+      const uz = -6 + i * 4;
+      mesh(g, new THREE.SphereGeometry(0.09, 10, 8), undLampMat, ux, 4.98, uz);
+      cyl(g, 0.02, 0.02, 0.12, P.goldDeep, ux, 5.08, uz, 6, { metalness: 0.7 });
+    }
+  });
 
   /* === grand expansion: more shelves, a reading lounge, gold lamps === */
   const extraCols = [0x8f7bd6, 0xc9d4e6, 0xe8c46a, 0xd9a7c7, 0xd9c4a3, 0x7fb9ae, 0x5c4d8f, 0xa8c3d9, 0xe8a06a, 0x9dbb9a];
   [[9.9, 10.3], [4.8, 10.3]].forEach(([sx, sz]) => {
     const sh = new THREE.Group(); sh.position.set(sx, 0, sz); sh.rotation.y = Math.PI; g.add(sh);
-    box(sh, 5.2, 8.4, 0.9, P.wood, 0, 4.2, 0, { roughness: 0.65 });
+    rawBox(sh, 5.2, 8.4, 0.9, woodMat, 0, 4.2, 0);
     for (let lvl = 0; lvl < 7; lvl++) {
-      box(sh, 5.2, 0.12, 1.05, P.woodLight, 0, 0.7 + lvl * 1.1, 0.08);
-      const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.62, 0.22), M(0xffffff, { roughness: 0.6 }), 18);
+      rawBox(sh, 5.2, 0.12, 1.05, woodLightMat, 0, 0.7 + lvl * 1.1, 0.08);
+      const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.62, 0.22), pick(bookMats), 18);
       const d = new THREE.Object3D();
       for (let b = 0; b < 18; b++) {
         d.position.set(-2.35 + b * 0.27, 1.12 + lvl * 1.1, 0.34);
@@ -1330,9 +1374,7 @@ function buildLibrary(nebulaTex) {
         d.scale.set(1, rand(0.8, 1.25), 1);
         d.updateMatrix();
         inst.setMatrixAt(b, d.matrix);
-        inst.setColorAt(b, new THREE.Color(pick(extraCols)));
       }
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
       sh.add(inst);
     }
     box(sh, 5.6, 0.3, 1.1, P.gold, 0, 8.55, 0, { metalness: 0.7 });
@@ -1372,16 +1414,16 @@ function buildLibrary(nebulaTex) {
   };
 
   /* --- Jembatan Bintang: lantai 2, membentang di depan jendela kosmik --- */
-  box(g, 19, 0.35, 1.9, P.marble, 0, L2Y - 0.18, -11.5, { roughness: 0.25, metalness: 0.2 });
+  rawBox(g, 19, 0.35, 1.9, libMarbleMat, 0, L2Y - 0.18, -11.5);
   goldTrim(g, 19, 0.2, 0.1, 0, L2Y - 0.18, -12.46);
   /* --- Galeri Atas: lantai 3, galeri kiri-kanan + jembatan + pendaratan tangga 2 --- */
   [-1, 1].forEach((side) => {
-    box(g, 4.2, 0.35, 21.45, P.marble, side * 11.6, L3Y - 0.18, -1.725, { roughness: 0.25, metalness: 0.2 });
+    rawBox(g, 4.2, 0.35, 21.45, libMarbleMat, side * 11.6, L3Y - 0.18, -1.725);
     goldTrim(g, 0.1, 0.2, 21.45, side * 13.66, L3Y - 0.18, -1.725);
     goldTrim(g, 4.2, 0.2, 0.1, side * 11.6, L3Y - 0.18, 9.0);
   });
-  box(g, 19, 0.35, 1.9, P.marble, 0, L3Y - 0.18, -11.5, { roughness: 0.25, metalness: 0.2 });
-  box(g, 3.25, 0.35, 1.8, P.marble, 7.875, L3Y - 0.18, 4.8, { roughness: 0.25, metalness: 0.2 });
+  rawBox(g, 19, 0.35, 1.9, libMarbleMat, 0, L3Y - 0.18, -11.5);
+  rawBox(g, 3.25, 0.35, 1.8, libMarbleMat, 7.875, L3Y - 0.18, 4.8);
   goldTrim(g, 3.3, 0.2, 0.1, 7.875, L3Y - 0.18, 5.71);
 
   /* --- pagar kaca lantai 2 (bukaan: tangga 1 di kiri z -12.45..-8.6, tangga 2 di kanan z -12.45..-9.4) --- */
@@ -1403,7 +1445,7 @@ function buildLibrary(nebulaTex) {
   const S2_STEPS = 14, S2_RUN = (STAIR2.zTop - STAIR2.zBot) / S2_STEPS, S2_RISE = (L3Y - L2Y) / S2_STEPS;
   for (let i = 0; i < S2_STEPS; i++) {
     const topY = L2Y + S2_RISE * (i + 1), zc = STAIR2.zBot + (i + 0.5) * S2_RUN;
-    box(st2, 3.2, 0.16, S2_RUN + 0.08, i % 2 ? P.marble : P.cream, 7.9, topY - 0.08, zc, { roughness: 0.3 });
+    rawBox(st2, 3.2, 0.16, S2_RUN + 0.08, libMarbleMat, 7.9, topY - 0.08, zc);
     goldTrim(st2, 3.2, 0.05, 0.1, 7.9, topY - 0.03, zc + S2_RUN / 2 - 0.03);
   }
   /* gelagar emas tengah + kaca & pegangan miring di kedua sisi */
@@ -1432,11 +1474,11 @@ function buildLibrary(nebulaTex) {
   [-1, 1].forEach((side) => {
     for (let bay = 0; bay < 4; bay++) {
       const z = -8.4 + bay * 4.6;
-      box(g, 1.1, 3.45, 4.2, P.wood, side * 14.2, L3Y + 1.725, z, { roughness: 0.65 });
+      rawBox(g, 1.1, 3.45, 4.2, woodMat, side * 14.2, L3Y + 1.725, z);
       for (let lvl = 0; lvl < 3; lvl++) {
         const sy = L3Y + 0.35 + lvl * 0.96;
-        box(g, 1.25, 0.1, 4.2, P.woodLight, side * 14.2, sy, z);
-        const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.62, 0.15), M(0xffffff, { roughness: 0.6 }), 16);
+        rawBox(g, 1.25, 0.1, 4.2, woodLightMat, side * 14.2, sy, z);
+        const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.62, 0.15), pick(bookMats), 16);
         const dummy = new THREE.Object3D();
         for (let b = 0; b < 16; b++) {
           dummy.position.set(side * (13.6 + rand(-0.05, 0.05)), sy + 0.36 + rand(0, 0.03), z - 1.85 + b * 0.245);
@@ -1444,9 +1486,8 @@ function buildLibrary(nebulaTex) {
           dummy.scale.set(1, rand(0.82, 1.15), 1);
           dummy.updateMatrix();
           inst.setMatrixAt(b, dummy.matrix);
-          inst.setColorAt(b, new THREE.Color(pick(l3Cols)));
+          /* warna dari bahan kulit buku */
         }
-        inst.instanceColor.needsUpdate = true;
         g.add(inst);
       }
       box(g, 1.0, 0.24, 4.5, P.gold, side * 14.2, L3Y + 3.33, z, { metalness: 0.7 });
@@ -1471,15 +1512,16 @@ function buildLibrary(nebulaTex) {
 
   /* --- Pojok Baca Atas (lantai 3, galeri kiri): karpet, dua kursi empuk, meja kecil --- */
   const nook = new THREE.Group(); nook.position.set(-11.6, L3Y, 3.3); g.add(nook);
-  const nookRug = mesh(nook, new THREE.CircleGeometry(2.0, 40), M(0x4a3f7a, { roughness: 0.9, side: THREE.DoubleSide }), -0.1, 0.015, 0); nookRug.rotation.x = -Math.PI / 2;
+  const nookRugTex = fabricTexture('#4a3f7a'); nookRugTex.repeat.set(6, 6);
+  const nookRug = mesh(nook, new THREE.CircleGeometry(2.0, 40), new THREE.MeshStandardMaterial({ map: nookRugTex, color: 0xffffff, roughness: 0.98, metalness: 0.0, side: THREE.DoubleSide }), -0.1, 0.015, 0); nookRug.rotation.x = -Math.PI / 2;
   const nookRugRing = mesh(nook, new THREE.RingGeometry(1.72, 1.86, 40), M(0xe8c46a, { metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide }), -0.1, 0.02, 0); nookRugRing.rotation.x = -Math.PI / 2;
   const armchair = (ax, az) => {
     const c = new THREE.Group(); c.position.set(ax, L3Y, az); g.add(c);
-    box(c, 0.95, 0.36, 0.95, 0x7a5c9e, 0, 0.36, 0, { roughness: 0.85 });
-    box(c, 0.2, 0.85, 0.98, 0x6a4d8c, -0.42, 0.75, 0, { roughness: 0.85 });
-    box(c, 0.92, 0.52, 0.12, 0x6a4d8c, 0.02, 0.56, 0.46, { roughness: 0.85 });
-    box(c, 0.92, 0.52, 0.12, 0x6a4d8c, 0.02, 0.56, -0.46, { roughness: 0.85 });
-    box(c, 0.74, 0.1, 0.7, P.cream, 0.06, 0.6, 0, { roughness: 0.9 });
+    rawBox(c, 0.95, 0.36, 0.95, chairVelvetMat, 0, 0.36, 0);
+    rawBox(c, 0.2, 0.85, 0.98, chairVelvetMat2, -0.42, 0.75, 0);
+    rawBox(c, 0.92, 0.52, 0.12, chairVelvetMat2, 0.02, 0.56, 0.46);
+    rawBox(c, 0.92, 0.52, 0.12, chairVelvetMat2, 0.02, 0.56, -0.46);
+    rawBox(c, 0.74, 0.1, 0.7, fabricMat2, 0.06, 0.6, 0);
     goldTrim(c, 0.98, 0.08, 0.98, 0, 0.14, 0);
     [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]].forEach(([lx, lz]) => cyl(c, 0.04, 0.05, 0.12, P.gold, lx, 0.06, lz, 6, { metalness: 0.7 }));
   };
@@ -1496,10 +1538,10 @@ function buildLibrary(nebulaTex) {
   box(nt, 0.26, 0.05, 0.2, P.gold, -0.14, 0.7, -0.14); box(nt, 0.22, 0.04, 0.17, P.cream, -0.14, 0.745, -0.14);
   /* rak buku kecil di dinding pojok baca */
   const nshelf = new THREE.Group(); nshelf.position.set(-12.95, L3Y, 3.3); g.add(nshelf);
-  box(nshelf, 0.42, 1.9, 1.9, P.wood, 0, 0.95, 0, { roughness: 0.65 });
+  rawBox(nshelf, 0.42, 1.9, 1.9, woodMat, 0, 0.95, 0);
   for (let lvl = 0; lvl < 3; lvl++) {
-    box(nshelf, 0.5, 0.07, 1.9, P.woodLight, 0.02, 0.42 + lvl * 0.56, 0);
-    for (let b = 0; b < 6; b++) box(nshelf, 0.26, 0.34, 0.12, pick(l3Cols), 0.12, 0.62 + lvl * 0.56, -0.72 + b * 0.29, { roughness: 0.65 });
+    rawBox(nshelf, 0.5, 0.07, 1.9, woodLightMat, 0.02, 0.42 + lvl * 0.56, 0);
+    for (let b = 0; b < 6; b++) rawBox(nshelf, 0.26, 0.34, 0.12, pick(bookMats), 0.12, 0.62 + lvl * 0.56, -0.72 + b * 0.29);
   }
   goldTrim(nshelf, 0.46, 0.08, 1.96, 0, 1.92, 0);
 

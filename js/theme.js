@@ -151,6 +151,111 @@ export function marbleTexture(size = 512) {
 }
 
 /* ---------- canvas textures ---------- */
+/* serat kayu polos: garis serat + pori halus, bergelombang sinus */
+export function woodTexture(base = '#7a5c46', dark = '#5d4333', light = '#9a7a5e', size = 512) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = base; ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 90; i++) {
+    const y = Math.random() * size, amp = 2 + Math.random() * 7, ph = Math.random() * 6.28;
+    ctx.strokeStyle = Math.random() < 0.65 ? dark : light;
+    ctx.globalAlpha = 0.1 + Math.random() * 0.24;
+    ctx.lineWidth = 0.7 + Math.random() * 2.4;
+    ctx.beginPath();
+    for (let x = 0; x <= size; x += 16) ctx.lineTo(x, y + Math.sin(x * 0.018 + ph) * amp + Math.sin(x * 0.11 + ph * 2) * 1.2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 2400; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(40,26,16,0.16)' : 'rgba(255,238,210,0.09)';
+    ctx.fillRect(Math.random() * size, Math.random() * size, 2 + Math.random() * 5, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/* plester halus: noise lembut + bintik kecil, untuk dinding */
+export function plasterTexture(base = '#f2e9d8', size = 512) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = base; ctx.fillRect(0, 0, size, size);
+  for (let y = 0; y < size; y += 8) {
+    for (let x = 0; x < size; x += 8) {
+      const v = (Math.random() - 0.5) * 0.07;
+      ctx.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(120,100,70,${-v})`;
+      ctx.fillRect(x, y, 8, 8);
+    }
+  }
+  for (let i = 0; i < 5200; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(110,92,64,0.10)' : 'rgba(255,255,255,0.13)';
+    ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/* kain anyam: garis horizontal + vertikal tipis untuk sofa dan karpet */
+export function fabricTexture(base = '#9a8a86', size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = base; ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = 'rgba(0,0,0,0.10)';
+  for (let y = 0; y < size; y += 4) ctx.fillRect(0, y, size, 1);
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  for (let x = 0; x < size; x += 4) ctx.fillRect(x, 0, 1, size);
+  for (let i = 0; i < 1600; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)';
+    ctx.fillRect(Math.random() * size, Math.random() * size, 3, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/* kain tirai: garis vertikal lembut + tumpukan lipatan */
+export function curtainTexture(base = '#8d7fc4', size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = base; ctx.fillRect(0, 0, size, size);
+  for (let x = 0; x < size; x += 3) {
+    const s = Math.sin((x / size) * Math.PI * 2 * 6);
+    ctx.fillStyle = s > 0 ? `rgba(255,255,255,${s * 0.16})` : `rgba(20,12,50,${-s * 0.20})`;
+    ctx.fillRect(x, 0, 3, size);
+  }
+  for (let i = 0; i < 1100; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.07)';
+    ctx.fillRect(Math.random() * size, Math.random() * size, 1, 4);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/* punggung buku: garis judul, benang jilid, tepi halaman */
+export function bookSpineTexture(color = '#7a5c9e', size = 128) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = color; ctx.fillRect(0, 0, 128, size);
+  ctx.fillStyle = 'rgba(255,255,255,0.20)'; ctx.fillRect(0, 6, 128, 3); ctx.fillRect(0, size - 9, 128, 3);
+  ctx.fillStyle = 'rgba(255,232,170,0.85)'; ctx.fillRect(22, 18, 84, 4); ctx.fillRect(30, 28, 68, 3); ctx.fillRect(38, 36, 52, 3);
+  ctx.fillStyle = 'rgba(255,232,170,0.4)'; ctx.fillRect(30, size - 26, 68, 3);
+  for (let i = 0; i < 140; i++) { ctx.fillStyle = 'rgba(0,0,0,0.10)'; ctx.fillRect(Math.random() * 128, Math.random() * size, 2, 1); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
 export function makeNebulaTexture(w = 1024, h = 512) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d');
