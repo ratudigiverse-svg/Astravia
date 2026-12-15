@@ -446,3 +446,10 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
   #hud .hud-btn{padding:3px;min-height:32px}
   #hud .hud-btn span{width:21px;height:21px;font-size:11px}
 }
+
+/* ---------- VR (Meta Quest 2 / WebXR) ---------- */
+.vr-btn{border-color:rgba(143,212,255,.45);background:linear-gradient(150deg,rgba(28,48,78,.85),rgba(11,16,32,.9));}
+.vr-btn span{background:rgba(143,212,255,.18);color:#9fe0ff;}
+.vr-btn:hover{border-color:rgba(143,212,255,.85);}
+.vr-active #hud,.vr-active #loading,.vr-active .vignette{display:none !important;}
+.vr-active #chatBox{display:none !important;}
