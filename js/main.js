@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=74';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=74';
-import { Player } from './player.js?v=74';
-import { ui } from './ui.js?v=74';
-import { CharacterStudio } from './characterUI.js?v=74';
-import { createActivities, CAFE_MENU } from './activities.js?v=74';
-import { createLibrary } from './library.js?v=74';
-import * as store from './store.js?v=74';
-import { net } from './multiplayer.js?v=74';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=74';
-import { createVR, vrDeviceLabel } from './vr.js?v=74';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=75';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=75';
+import { Player } from './player.js?v=75';
+import { ui } from './ui.js?v=75';
+import { CharacterStudio } from './characterUI.js?v=75';
+import { createActivities, CAFE_MENU } from './activities.js?v=75';
+import { createLibrary } from './library.js?v=75';
+import * as store from './store.js?v=75';
+import { net } from './multiplayer.js?v=75';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=75';
+import { createVR, vrDeviceLabel } from './vr.js?v=75';
 
 /* ============================================================
    ASTRAVIA — main
@@ -539,7 +539,8 @@ function avatarPanel() {
   actions.className = 'flex flex-wrap gap-2';
   [['Ubah Penampilan', () => openStudio()],
   ['Coba Animasi', () => { player.play('dance', 4); ui.closeModal(); ui.toast('Menari sebentar ✦'); }],
-  ['Lihat Statistik', () => statPanel()]
+  ['Lihat Statistik', () => statPanel()],
+  ['Ganti Kata Sandi', () => changePasswordPanel()]
   ].forEach(([label, fn], i) => {
     const b = document.createElement('button');
     b.className = i === 0 ? 'btn-gold' : 'btn-soft';
@@ -1520,6 +1521,57 @@ function addAchievement(id, label) {
 }
 
 
+function changePasswordPanel() {
+  const account = store.getActiveAccount?.() || null;
+  const box = document.createElement('div');
+  box.className = 'space-y-3 text-sm leading-relaxed';
+  if (!account || account.guest || account.role === 'developer' || !account.passHash) {
+    box.innerHTML = '<div class="card-item"><p class="gold text-sm mb-1">Tidak ada kata sandi di akun ini</p><p class="text-xs text-[#eae4d4]">Kamu masuk sebagai Tamu atau Astra Develop. Akun seperti ini tidak punya kata sandi. Buat akun Explorer lewat tombol Buat Akun di halaman masuk kalau mau punya kata sandi sendiri.</p></div>';
+    ui.modal({ title: 'GANTI KATA SANDI', content: box, wide: false });
+    return;
+  }
+  box.innerHTML = `
+    <div class="card-item"><p class="gold text-sm mb-1">Ganti kata sandi akunmu</p><p class="text-xs text-[#eae4d4]">Akun: <b>${escapeHtml(account.email || '')}</b>. Setelah diganti, pakai kata sandi baru untuk masuk lain kali di perangkat ini.</p></div>
+    <div class="space-y-2">
+      <label class="yt-label" for="cpOld">Kata sandi lama</label>
+      <input id="cpOld" type="password" autocomplete="current-password" class="yt-input auth-input" placeholder="Kata sandi sekarang" />
+      <label class="yt-label" for="cpNew">Kata sandi baru (min. 4 karakter)</label>
+      <input id="cpNew" type="password" autocomplete="new-password" class="yt-input auth-input" placeholder="Kata sandi baru" />
+      <label class="yt-label" for="cpConfirm">Ulangi kata sandi baru</label>
+      <input id="cpConfirm" type="password" autocomplete="new-password" class="yt-input auth-input" placeholder="Ulangi kata sandi baru" />
+      <p id="cpMsg" class="auth-msg" role="alert"></p>
+    </div>`;
+  const row = document.createElement('div');
+  row.className = 'flex gap-2 flex-wrap';
+  const cancel = document.createElement('button');
+  cancel.className = 'btn-soft'; cancel.textContent = 'Batal';
+  cancel.addEventListener('click', () => ui.closeModal());
+  const yes = document.createElement('button');
+  yes.className = 'btn-gold'; yes.textContent = 'Simpan Kata Sandi Baru';
+  yes.addEventListener('click', async () => {
+    const msg = (t) => { const el = box.querySelector('#cpMsg'); if (el) el.textContent = t || ''; };
+    const oldPass = box.querySelector('#cpOld')?.value || '';
+    const newPass = box.querySelector('#cpNew')?.value || '';
+    const confirmPass = box.querySelector('#cpConfirm')?.value || '';
+    if (!oldPass || !newPass || !confirmPass) { msg('Isi semua kolom dulu.'); return; }
+    if (newPass.length < 4) { msg('Kata sandi baru minimal 4 karakter.'); return; }
+    if (newPass !== confirmPass) { msg('Kata sandi baru dan ulangi harus sama.'); return; }
+    const res = store.changeActivePassword(await authHash(oldPass), await authHash(newPass));
+    if (!res.ok) { msg(res.error); return; }
+    ui.closeModal();
+    ui.toast('Kata sandi berhasil diganti ✦');
+  });
+  row.append(cancel, yes);
+  box.appendChild(row);
+  ui.modal({ title: 'GANTI KATA SANDI', content: box, wide: false });
+  ['cpOld', 'cpNew', 'cpConfirm'].forEach((id) => {
+    const el = box.querySelector('#' + id);
+    el?.addEventListener('keydown', (e) => e.stopPropagation());
+    el?.addEventListener('keyup', (e) => e.stopPropagation());
+    el?.addEventListener('pointerdown', (e) => e.stopPropagation());
+  });
+}
+
 /* ---------------- log out: keluar ke halaman masuk ---------------- */
 function logOut() {
   const name = escapeHtml(displayName());
@@ -1620,6 +1672,12 @@ function authEnsure() {
       if (!res.ok) { authMsg(res.error); showIn(); return; }
       authEnterGame(res.account);
       ui.toast('Akun ' + escapeHtml(res.account.name) + ' dibuat. Selamat datang, Explorer ✦');
+    }));
+    $('#authGuestBtn')?.addEventListener('click', onceTap(() => {
+      const res = store.enterAsGuest();
+      if (!res.ok) { authMsg('Gagal masuk sebagai Tamu. Coba lagi.'); return; }
+      authEnterGame(res.account);
+      ui.toast('Selamat datang sebagai Tamu ✦ Progresmu tersimpan di perangkat ini.');
     }));
     const refreshDevPinBox = () => {
       const hasPin = !!ytStoredOwner()?.hash;

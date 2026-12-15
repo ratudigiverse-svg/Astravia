@@ -196,6 +196,42 @@ export function signOutAccount() {
   data.activeId = null;
   saveAccounts(data);
 }
+/* Guest play: no email, no password. One shared guest account per device;
+   the game save stays on this device like every other account. */
+export function enterAsGuest() {
+  const data = loadAccounts();
+  let account = data.accounts.find((a) => a.guest);
+  if (!account) {
+    account = {
+      id: 'guest',
+      name: 'Tamu',
+      email: '',
+      passHash: '',
+      role: 'explorer',
+      guest: true,
+      createdAt: Date.now()
+    };
+    data.accounts.push(account);
+  }
+  data.activeId = account.id;
+  saveAccounts(data);
+  return { ok: true, account };
+}
+/* Change password for the signed-in visitor account. The caller passes
+   hashed values, so no plain password is ever stored here. Guest and
+   developer accounts have no password and always fail this check. */
+export function changeActivePassword(oldHash, newHash) {
+  const data = loadAccounts();
+  const account = data.accounts.find((a) => a.id === data.activeId) || null;
+  if (!account || account.guest || account.role === 'developer' || !account.passHash) {
+    return { ok: false, error: 'Akun ini tidak punya kata sandi untuk diganti.' };
+  }
+  if (!newHash) return { ok: false, error: 'Isi kata sandi baru dulu.' };
+  if (account.passHash !== oldHash) return { ok: false, error: 'Kata sandi lama salah. Coba lagi.' };
+  account.passHash = newHash;
+  saveAccounts(data);
+  return { ok: true, account };
+}
 export function resetProgress() {
   const name = state.name;
   const role = state.role;
