@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=101';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=101';
-import { Player } from './player.js?v=101';
-import { ui } from './ui.js?v=101';
-import { CharacterStudio } from './characterUI.js?v=101';
-import { createActivities, CAFE_MENU } from './activities.js?v=101';
-import { createLibrary } from './library.js?v=101';
-import * as store from './store.js?v=101';
-import { net } from './multiplayer.js?v=101';
-import { createVoice } from './voice.js?v=101';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=101';
-import { createVR, vrDeviceLabel } from './vr.js?v=101';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=102';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=102';
+import { Player } from './player.js?v=102';
+import { ui } from './ui.js?v=102';
+import { CharacterStudio } from './characterUI.js?v=102';
+import { createActivities, CAFE_MENU } from './activities.js?v=102';
+import { createLibrary } from './library.js?v=102';
+import * as store from './store.js?v=102';
+import { net } from './multiplayer.js?v=102';
+import { createVoice } from './voice.js?v=102';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=102';
+import { createVR, vrDeviceLabel } from './vr.js?v=102';
 
 /* ============================================================
    ASTRAVIA — main
@@ -424,7 +424,8 @@ const CAM = {
   outdoor: { dist: 6.8, height: 3.0 }, moon: { dist: 6.4, height: 2.9 },
   story_hist: { dist: 6.5, height: 3.4 }, story_atom: { dist: 6.5, height: 3.6 }, story_nusa: { dist: 6.5, height: 3.4 },
   observatory: { dist: 6.5, height: 3.2 }, mosque: { dist: 6.5, height: 3.2 },
-  station: { dist: 6.5, height: 3.2 }
+  station: { dist: 6.5, height: 3.2 },
+  aurora: { dist: 7.2, height: 2.8 }
 };
 const INTERIORS = ['library', 'cafe', 'mall', 'observatory', 'mosque', 'station'];
 function resetCamera(spawn) {
@@ -559,6 +560,8 @@ function handleAction(action) {
     else if (a === 'mosquePray') activities.openMosquePray();
     else if (a === 'mosqueWudu') activities.openMosqueWudu();
     else if (a === 'mosqueBooks') activities.openMosqueBooks();
+    else if (a === 'train') activities.openTrainPanel();
+    else if (a === 'auroraInfo') activities.openAuroraInfo();
   } else if (kind === 'minigame') {
     if (a === 'cafe') activities.startCafeShift();
     else if (a === 'fashion') activities.startFashionShift();
@@ -953,7 +956,7 @@ function showMap() {
   box.appendChild(map);
   const grid = document.createElement('div');
   grid.className = 'grid grid-cols-2 md:grid-cols-3 gap-2';
-  [['city', 'Kota'], ['library', 'Perpustakaan'], ['cafe', 'Cozy Café'], ['mall', 'Mini Mall'], ['outdoor', 'Outdoor Learning'], ['moon', 'Moonwalk']].forEach(([id, name]) => {
+  [['city', 'Kota'], ['library', 'Perpustakaan'], ['cafe', 'Cozy Café'], ['mall', 'Mini Mall'], ['outdoor', 'Outdoor Learning'], ['moon', 'Moonwalk'], ['aurora', 'Kota Aurora (kereta)'], ['station', 'Stasiun Kereta']].forEach(([id, name]) => {
     const b = document.createElement('button');
     b.className = 'btn-soft';
     b.textContent = name;
@@ -2092,6 +2095,7 @@ async function boot() {
   activities = createActivities({
     world,
     goto,
+    get loc() { return currentLoc; },
     library: null,
     getPlayer: () => player,
     getCharacterConfig: () => state.character || defaultConfig('human'),
@@ -2134,7 +2138,8 @@ async function boot() {
     { id: 'mall', name: 'Mall', icon: '🛍' },
     { id: 'observatory', name: 'Observatorium', icon: '🔭' },
     { id: 'mosque', name: 'Masjid', icon: '🕌' },
-    { id: 'station', name: 'Stasiun', icon: '🚆' }
+    { id: 'station', name: 'Stasiun', icon: '🚆' },
+    { id: 'aurora', name: 'Kota Aurora', icon: '🌌' }
   ], quickTravel);
 
   try { startSharedRoom(); } catch { /* ignore */ }
@@ -2274,7 +2279,7 @@ function finishCharacter(cfg, m) {
 
 function quickTravel(id) {
   if (transitioning) return;
-  if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library' || id === 'observatory' || id === 'mosque' || id === 'station') { goto(id); return; }
+  if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library' || id === 'observatory' || id === 'mosque' || id === 'station' || id === 'aurora') { goto(id); return; }
   const spawns = {
     starwish: [-11.5, 0, -2.6],
     astrowalk: [7, 0, -0.6],

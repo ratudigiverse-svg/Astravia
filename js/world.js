@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=101';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=102';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -17,7 +17,8 @@ export const LOC_META = {
   story_nusa: { name: 'Misteri Nusantara', spawn: [0, 0, 12], bounds: { minX: -22, maxX: 22, minZ: -22, maxZ: 16 } },
   observatory: { name: 'Observatorium Astra', spawn: [0, 0, 9], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
   mosque: { name: 'Masjid Al-Astra', spawn: [0, 0, 8.5], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
-  station: { name: 'Stasiun Kereta Astravia', spawn: [0, 0, 6], bounds: { minX: -13.2, maxX: 13.2, minZ: -12.6, maxZ: 12.6 } }
+  station: { name: 'Stasiun Kereta Astravia', spawn: [0, 0, 6], bounds: { minX: -13.2, maxX: 13.2, minZ: -12.6, maxZ: 12.6 } },
+  aurora: { name: 'Kota Aurora', spawn: [0, 0, -5.5], bounds: { minX: -27, maxX: 27, minZ: -19, maxZ: 19 } }
 };
 
 /* ============================================================
@@ -315,6 +316,18 @@ export const COLLIDERS = {
     /* tiang peron */
     C(-11, -4, 0.45), C(11, -4, 0.45), C(-11, 0, 0.45), C(11, 0, 0.45),
     C(-11, 4, 0.45), C(11, 4, 0.45), C(-11, 8, 0.45), C(11, 8, 0.45)
+  ],
+  aurora: [
+    C(0, 5, 3.55, 2.2),
+    B(-11.2, 11.2, -18.2, -12.9, 6.6),
+    B(-12.2, 8.2, -11.5, -8.5, 4.2),
+    B(-19.2, -8.8, -0.2, 8.2, 7.5),
+    B(8.8, 19.2, -0.2, 8.2, 6.5),
+    C(-3, 14, 0.6), C(3, 14, 0.6),
+    C(-8, -4, 0.45), C(8, -4, 0.45), C(-22, 12, 0.45), C(22, 12, 0.45),
+    C(-6, 12, 0.45), C(6, 12, 0.45), C(-24, -8, 0.45), C(24, -8, 0.45),
+    C(-5, -6, 0.3), C(5, -6, 0.3), C(-5, 10, 0.3), C(5, 10, 0.3),
+    B(-5.6, -2.4, 8.9, 9.9, 1.2), B(2.4, 5.6, 8.9, 9.9, 1.2)
   ]
 };
 
@@ -409,8 +422,13 @@ export const SPOTS = {
   ],
   station: [
     { id: 'st_ticket', label: 'Loket Tiket Kereta', pos: [-10.5, 0, 6.8], radius: 3.2, icon: '🎫', action: 'dialog:station_clerk' },
-    { id: 'st_train', label: 'Lihat Kereta Antar Kota', pos: [0, 0, -6.4], radius: 3.4, icon: '🚆', action: 'dialog:station_clerk' },
+    { id: 'st_train', label: 'Naik Kereta ke Kota Aurora (30 koin)', pos: [0, 0, -6.4], radius: 3.4, icon: '🚆', action: 'panel:train' },
     { id: 'st_exit', label: 'Keluar ke Kota', pos: [0, 0, 11.4], radius: 2.6, icon: '↩', action: 'goto:city' }
+  ],
+  aurora: [
+    { id: 'aurora_train', label: 'Naik Kereta ke Kota Astravia (30 koin)', pos: [0, 0, -7.5], radius: 3.5, icon: '🚆', action: 'panel:train' },
+    { id: 'aurora_info', label: 'Papan Info Kota Aurora', pos: [0, 0, 11], radius: 3.0, icon: '✦', action: 'panel:auroraInfo' },
+    { id: 'aurora_gallery', label: 'Lihat Galeri Aurora', pos: [-7.5, 0, 4], radius: 3.0, icon: '🎨', action: 'panel:auroraInfo' }
   ]
 };
 
@@ -2497,7 +2515,7 @@ function distWall(g, matColor) {
 /* Ruang stasiun: lantai marmer, dinding krem, langit-langit tinggi,
    peron di sisi utara, rel + kereta di jauh utara, loket tiket di
    barat, deret bangku tunggu, papan keberangkatan, dan pintu keluar
-   di selatan. Perjalanan antar kota belum aktif di versi ini. */
+   di selatan. Perjalanan kereta ke Kota Aurora sudah aktif. */
 function buildStation() {
   const g = new THREE.Group();
   const railMetal = M(P.gold, { metalness: 0.85, roughness: 0.3 });
@@ -2547,7 +2565,8 @@ function buildStation() {
   for (let i = 0; i < 13; i++) rawBox(g, 0.5, 0.12, 2.2, cityWoodDarkMat, -12 + i * 2, 0.16, -9.5);
 
   /* kereta ungu-emas di rel (sama seperti versi luar) */
-  const train = new THREE.Group(); train.position.set(0, 0, -9.5); g.add(train);
+  const train = new THREE.Group(); train.position.set(0, 0, -9.5); train.userData.noMerge = true; g.add(train);
+  g.userData.train = train;
   rawBox(train, 21, 2.5, 2.8, M(0x4a3a7d, { roughness: 0.4, metalness: 0.3, envMapIntensity: 1.1 }), 0, 2.05, 0);
   rawBox(train, 21.4, 0.32, 3.1, M(P.gold, { metalness: 0.8, roughness: 0.24 }), 0, 3.45, 0);
   rawBox(train, 21.4, 0.3, 3.1, M(P.gold, { metalness: 0.8, roughness: 0.24 }), 0, 0.85, 0);
@@ -2579,9 +2598,9 @@ function buildStation() {
     ctx.font = '38px system-ui, sans-serif'; ctx.fillStyle = '#f7f1e4';
     ctx.fillText('Kota Astravia  ·  Peron 1', 512, 170);
     ctx.fillStyle = '#cbb98a'; ctx.font = '30px system-ui, sans-serif';
-    ctx.fillText('Kota lain: SEGERA HADIR', 512, 240);
+    ctx.fillText('Kota Aurora · Peron 1 — Tiket 30 koin', 512, 240);
     ctx.fillStyle = 'rgba(247,241,228,.75)'; ctx.font = '26px system-ui, sans-serif';
-    ctx.fillText('Kereta antar kota sedang disiapkan', 512, 300);
+    ctx.fillText('Kereta berangkat dari peron di depanmu', 512, 300);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   mesh(g, new THREE.PlaneGeometry(8.2, 3.1), new THREE.MeshBasicMaterial({ map: boardTex }), 0, 4.4, -7.7);
@@ -2634,6 +2653,171 @@ function buildStation() {
   return g;
 }
 
+/* ================= KOTA AURORA (kota tujuan kereta) ================= */
+/* Kota kecil di ujung rel: stasiun mungil di utara, plaza bundar dengan
+   air mancur bertiang cahaya, dua sayap gedung galeri & kafe di barat/timur,
+   taman dan lampu. Tirai cahaya aurora hijau-ungu bergelombang di langit.
+   Kota lain menyusul setelah peta rel diperluas. */
+function buildAurora() {
+  const g = new THREE.Group();
+  const railMetal = M(P.gold, { metalness: 0.85, roughness: 0.3 });
+
+  /* tanah + plaza */
+  const groundTex = stoneTexture('#2e463d', 'rgba(230,255,230,0.12)', 512, 10); groundTex.repeat.set(12, 12);
+  const ground = plane(g, 160, 140, new THREE.MeshStandardMaterial({ map: groundTex, color: 0xcfe6d8, roughness: 0.96 }), 0, -0.03, 0);
+  ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
+  const plazaTex = stoneTexture('#8a7f6e', 'rgba(255,250,230,0.16)', 512, 8); plazaTex.repeat.set(10, 10);
+  const plaza = plane(g, 56, 40, new THREE.MeshStandardMaterial({ map: plazaTex, color: 0xffffff, roughness: 0.5, metalness: 0.06 }), 0, 0, 0);
+  plaza.rotation.x = -Math.PI / 2; plaza.castShadow = false;
+  const walkA = plane(g, 3.4, 22, cityMarbleMat, 0, 0.02, -1); walkA.rotation.x = -Math.PI / 2;
+  const walkB = plane(g, 34, 3.4, cityMarbleMat, 0, 0.02, 9.4); walkB.rotation.x = -Math.PI / 2;
+  goldTrim(g, 0.16, 0.04, 22, -1.75, 0.04, -1);
+  goldTrim(g, 0.16, 0.04, 22, 1.75, 0.04, -1);
+
+  /* stasiun mungil di utara */
+  const st = new THREE.Group(); st.position.set(0, 0, -15.5); g.add(st);
+  rawBox(st, 22, 6, 5.4, cityWallMat, 0, 3, 0);
+  rawBox(st, 23.2, 0.55, 6.4, cityMarbleMat, 0, 6.25, 0);
+  rawBox(st, 6, 2.6, 3, cityMarbleMat, 0, 7.8, 0);
+  mesh(st, smoothSeg(new THREE.SphereGeometry(2.2, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2)), M(0x8f7bd6, { roughness: 0.4, metalness: 0.35 }), 0, 6.5, 0);
+  cyl(st, 0.06, 0.2, 2, P.gold, 0, 9.9, 0, 8, { metalness: 0.85 });
+  sph(st, 0.28, P.gold, 0, 11, 0, 12, { metalness: 0.85, emissive: 0x8a6a2f, emissiveIntensity: 0.4 });
+  sign(st, 'STASIUN AURORA', 'Kereta ke Kota Astravia', 9, 2, 0, 4.9, 2.75);
+  plane(st, 4.4, 3.2, G(0xffe4a8, 0.95), 0, 1.9, 2.72);
+  [-1.2, 0, 1.2].forEach((px) => goldTrim(st, 0.14, 3.2, 0.14, px, 1.9, 2.78));
+  goldTrim(st, 4.7, 0.16, 0.16, 0, 3.6, 2.78);
+  [-7, -4.2, 4.2, 7].forEach((wx) => {
+    plane(st, 2, 2.4, G(0xffe2a8, 0.8), wx, 3.2, 2.72);
+    goldTrim(st, 2.3, 0.14, 0.14, wx, 4.5, 2.78);
+  });
+  /* kanopi peron + tiang */
+  [-6, 6].forEach((px) => rawCyl(st, 0.28, 0.34, 4.2, cityMarbleMat, px, 2.1, 4.5, 12));
+  const can = rawBox(st, 16, 0.22, 5, cityMarbleMat, 0, 4.3, 2.4); can.rotation.x = 0.08;
+  mesh(st, new THREE.BoxGeometry(16, 0.1, 0.18), G(0x9ff0c8, 1), 0, 4.05, 4.7);
+  /* rel + bantalan */
+  [-1, 1].forEach((s) => { const r = rawBox(st, 24, 0.12, 0.16, railMetal, 0, 0.3, 5.5 + s * 0.75); r.castShadow = false; });
+  for (let i = 0; i < 12; i++) rawBox(st, 0.5, 0.14, 2.2, cityWoodDarkMat, -11 + i * 2, 0.18, 5.5);
+  /* kereta hijau-ungu berhenti di rel Aurora (di-parkir sebagai penanda) */
+  const train = new THREE.Group(); train.position.set(-2, 0, -10); train.userData.noMerge = true; g.add(train);
+  const auroraTrainBody = new THREE.Group(); auroraTrainBody.position.set(0, 0, 0); train.add(auroraTrainBody);
+  rawBox(auroraTrainBody, 20, 2.5, 2.8, M(0x2f6b57, { roughness: 0.4, metalness: 0.3, envMapIntensity: 1.1 }), 0, 2.05, 0);
+  rawBox(auroraTrainBody, 20.4, 0.3, 3.1, M(P.gold, { metalness: 0.8, roughness: 0.24 }), 0, 3.45, 0);
+  rawBox(auroraTrainBody, 20.4, 0.28, 3.1, M(P.gold, { metalness: 0.8, roughness: 0.24 }), 0, 0.85, 0);
+  for (let i = 0; i < 8; i++) mesh(auroraTrainBody, new THREE.PlaneGeometry(1.5, 1.15), G(0xc8ffd9, 0.95), -8.5 + i * 2.4, 2.5, 1.42);
+  sph(auroraTrainBody, 0.32, 0xd9ffe8, -10.2, 2.2, 0.85, 14, { emissive: 0x7fe0a8, emissiveIntensity: 2 });
+  sph(auroraTrainBody, 0.32, 0xd9ffe8, -10.2, 2.2, -0.85, 14, { emissive: 0x7fe0a8, emissiveIntensity: 2 });
+  halo(auroraTrainBody, 0x7fe0a8, 3.2, -10.4, 2.2, 0, 0.5);
+  sign(auroraTrainBody, 'AURORA EXPRESS', '', 6.5, 1.3, 3, 1.75, 1.46);
+  const trLight = new THREE.PointLight(0x9ff0c8, 16, 14, 1.8); trLight.position.set(-10.5, 2.4, 0); auroraTrainBody.add(trLight);
+  g.userData.train = train;
+
+  /* plaza: air mancur tiang cahaya */
+  const f = new THREE.Group(); f.position.set(0, 0, 5); g.add(f);
+  rawCyl(f, 3.2, 3.4, 0.55, cityMarbleMat, 0, 0.28, 0, 32);
+  const fw = cyl(f, 2.9, 2.9, 0.14, 0x6ea8c8, 0, 0.52, 0, 40); fw.material = waterMatSoft; fw.castShadow = false;
+  rawCyl(f, 0.35, 0.65, 1.8, cityMarbleMat, 0, 1.4, 0, 16);
+  rawCyl(f, 1.7, 1.7, 0.14, cityMarbleMat, 0, 2.3, 0, 24);
+  const fw2 = cyl(f, 1.45, 1.45, 0.12, 0x7fb9d8, 0, 2.36, 0, 32); fw2.material = waterMat; fw2.castShadow = false;
+  const beam = cyl(f, 0.22, 0.05, 5.5, 0x9ff0c8, 0, 4.6, 0, 10, { emissive: 0x7fe0a8, emissiveIntensity: 1.6, transparent: true, opacity: 0.75 });
+  beam.castShadow = false;
+  sph(f, 0.42, 0xc8ffe0, 0, 7.6, 0, 14, { emissive: 0x7fe0a8, emissiveIntensity: 2 });
+  halo(f, 0x9ff0c8, 4.4, 0, 5.2, 0, 0.4);
+  const fl = new THREE.PointLight(0x9ff0c8, 18, 20, 1.8); fl.position.set(0, 3.4, 0); f.add(fl);
+  [[5.2, 0.55], [7, 0.4]].forEach(([r, op]) => {
+    const ring = mesh(f, new THREE.RingGeometry(r, r + 0.12, 64), M(P.gold, { metalness: 0.6, transparent: true, opacity: op, side: THREE.DoubleSide }), 0, 0.03, 0);
+    ring.rotation.x = -Math.PI / 2;
+  });
+
+  /* dua sayap kota: galeri (barat) dan kafe kecil (timur) */
+  const west = new THREE.Group(); west.position.set(-14, 0, 4); g.add(west);
+  rawBox(west, 10, 7.5, 8.4, cityWallMat, 0, 3.75, 0);
+  rawBox(west, 10.8, 0.5, 9.2, cityMarbleMat, 0, 7.75, 0);
+  rawBox(west, 4.5, 1.2, 5, M(0x8f7bd6, { roughness: 0.45, metalness: 0.3 }), 0, 8.6, 0);
+  plane(west, 7.5, 3, G(0xffe2a8, 0.7), 0, 3.6, 4.22);
+  for (let i = -2; i <= 2; i++) goldTrim(west, 0.14, 3, 0.2, i * 1.9, 3.6, 4.28);
+  goldTrim(west, 7.8, 0.16, 0.2, 0, 5.25, 4.28);
+  sign(west, 'GALERI AURORA', 'Seni cahaya utara', 7.5, 1.7, 0, 6.4, 4.28);
+  const wl = new THREE.PointLight(0xffe6b8, 20, 16, 1.8); wl.position.set(0, 3.5, 6); west.add(wl);
+
+  const east = new THREE.Group(); east.position.set(14, 0, 4); g.add(east);
+  rawBox(east, 10, 6.5, 8.4, cityWallMat2, 0, 3.25, 0);
+  rawBox(east, 10.8, 0.5, 9.2, cityWoodLightMat, 0, 6.75, 0);
+  plane(east, 6.5, 2.6, G(0xffcf8f, 0.75), 0, 2.4, 4.22);
+  for (let i = -3; i <= 3; i++) box(east, 0.15, 2.7, 0.28, P.wood, i * 1.5, 2.4, 4.24);
+  for (let i = 0; i < 5; i++) {
+    const a = rawBox(east, 2.2, 0.14, 2.6, i % 2 ? cityFabricCreamMat : cityFabricMat, -4.4 + i * 2.2, 4.2, 5);
+    a.rotation.x = -0.22;
+  }
+  sign(east, 'KAFE AURORA', 'Hangat di malam polar', 6.5, 1.5, 0, 5.2, 4.26);
+  const el2 = new THREE.PointLight(0xffd9a0, 20, 15, 1.8); el2.position.set(0, 3.2, 6); east.add(el2);
+  /* meja kafe di depan */
+  [-2.6, 0, 2.6].forEach((mx) => {
+    rawCyl(east, 0.55, 0.55, 0.08, cityMarbleMat, mx, 0.95, 5.4, 12);
+    rawCyl(east, 0.08, 0.1, 0.95, cityWoodDarkMat, mx, 0.48, 5.4, 8);
+  });
+
+  /* papan info di selatan plaza */
+  const info = new THREE.Group(); info.position.set(0, 0, 14); g.add(info);
+  [-3, 3].forEach((px) => rawCyl(info, 0.12, 0.15, 3.4, cityMarbleMat, px, 1.7, 0, 10));
+  rawBox(info, 7.4, 2.2, 0.25, new THREE.MeshStandardMaterial({ color: 0x1f2a52, roughness: 0.35, metalness: 0.3 }), 0, 2.6, 0);
+  sign(info, 'KOTA AURORA', 'Stasiun Aurora di utara · Galeri di barat', 6.8, 1.8, 0, 2.6, 0.16);
+
+  /* bangku plaza */
+  [[-4, 9.4], [4, 9.4]].forEach(([bx, bz]) => {
+    rawBox(g, 3.2, 0.15, 1, cityWoodLightMat, bx, 0.55, bz);
+    rawBox(g, 3.2, 0.65, 0.13, cityWoodLightMat, bx, 0.92, bz + 0.5);
+    box(g, 0.13, 0.55, 0.9, P.gold, bx - 1.45, 0.28, bz, { metalness: 0.4 });
+    box(g, 0.13, 0.55, 0.9, P.gold, bx + 1.45, 0.28, bz, { metalness: 0.4 });
+  });
+
+  /* pohon + lampu taman */
+  [[-8, -4], [8, -4], [-22, 12], [22, 12], [-24, -8], [24, -8], [-16, 16], [16, 16]].forEach(([tx, tz], i) => {
+    const tr = new THREE.Group(); tr.position.set(tx, 0, tz); g.add(tr);
+    rawCyl(tr, 0.2, 0.3, 2.3, cityWoodDarkMat, 0, 1.15, 0, 12);
+    mesh(tr, smoothSeg(new THREE.SphereGeometry(1.45, 24, 16)), leafMats[i % 3], 0, 3.2, 0);
+    mesh(tr, smoothSeg(new THREE.SphereGeometry(0.9, 20, 14)), leafMats[(i + 1) % 3], 0.6, 2.7, 0.25);
+  });
+  [[-6, 12], [6, 12], [-5, -6], [5, -6], [-12, -2], [12, -2]].forEach(([lx, lz]) => {
+    const lamp = new THREE.Group(); lamp.position.set(lx, 0, lz); g.add(lamp);
+    cyl(lamp, 0.09, 0.14, 3.4, P.gold, 0, 1.7, 0, 8, { metalness: 0.7 });
+    sph(lamp, 0.36, 0xd9ffe8, 0, 3.6, 0, 12, { emissive: 0x7fe0a8, emissiveIntensity: 1.7 });
+    halo(lamp, 0x9ff0c8, 2.6, 0, 3.6, 0, 0.45);
+    const pl = new THREE.PointLight(0xd9ffe8, 10, 12, 1.8); pl.position.set(0, 3.6, 0); lamp.add(pl);
+  });
+  /* pagar pembatas tepi kota */
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const x = Math.cos(a) * 26, z = Math.sin(a) * 18;
+    if (Math.abs(x) < 4 && z < 0) continue;
+    box(g, 0.18, 1.1, 0.18, P.gold, x, 0.55, z, { metalness: 0.5 });
+  }
+
+  /* tirai cahaya aurora di langit */
+  const ribbons = [];
+  const ribbonCols = [0x7fe0a8, 0x9ff0c8, 0xb79cff, 0x6fd3e8];
+  for (let i = 0; i < 4; i++) {
+    const geo = new THREE.PlaneGeometry(90, 7 + i * 1.6, 48, 6);
+    const pos = geo.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v), y = pos.getY(v);
+      pos.setY(v, y + Math.sin(x * 0.09 + i) * 2.2 + Math.sin(x * 0.23 + y) * 0.7);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: ribbonCols[i], transparent: true, opacity: 0.3, side: THREE.DoubleSide,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    m.position.set(0, 26 + i * 4, -52 - i * 9);
+    m.rotation.x = 0.35;
+    m.castShadow = false; m.receiveShadow = false;
+    m.userData.noMerge = true;
+    g.add(m); ribbons.push(m);
+  }
+  g.userData.ribbons = ribbons;
+
+  return g;
+}
+
 export function createWorld(scene) {
   const nebulaTex = makeNebulaTexture();
   const root = new THREE.Group();
@@ -2672,7 +2856,8 @@ export function createWorld(scene) {
     story_nusa: buildStoryNusa(),
     observatory: buildObservatory(nebulaTex),
     mosque: buildMosqueInterior(nebulaTex),
-    station: buildStation()
+    station: buildStation(),
+    aurora: buildAurora()
   };
   Object.values(locations).forEach((grp) => { try { mergeStatic(grp); } catch (e) { console.warn('merge skipped', e); } });
   Object.entries(locations).forEach(([key, grp]) => { grp.visible = false; root.add(grp); grp.userData.key = key; });
@@ -2755,6 +2940,9 @@ export function createWorld(scene) {
     const atom = locations.story_atom.userData;
     (atom.orbits || []).forEach((o, i) => { o.orbit.rotation.y += dt * o.speed; o.orbit.rotation.z += dt * o.speed * 0.4; });
     (atom.glyphs || []).forEach((gl, i) => { gl.rotation.z += dt * 0.3; gl.position.y = 1.4 + Math.sin(t * 0.9 + i) * 0.6; });
+    /* aurora ribbons sway */
+    const aur = locations.aurora;
+    if (aur && aur.userData.ribbons) aur.userData.ribbons.forEach((r, i) => { r.rotation.z = Math.sin(t * 0.18 + i * 1.7) * 0.08; r.material.opacity = 0.28 + Math.sin(t * 0.3 + i) * 0.1; });
     /* city markers pulse via emissive shared materials - fine */
   }
 

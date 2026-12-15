@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=101';
+import { ui } from './ui.js?v=102';
 import {
-  getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=101';
+  getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
+} from './store.js?v=102';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1079,9 +1079,10 @@ export function createActivities(ctx) {
     },
     station_clerk: {
       who: 'Petugas Stasiun', sub: 'Stasiun Kereta Astravia', icon: '🚆',
-      body: 'Selamat datang di Stasiun Kereta Astravia. Kereta ungu-emas kami berhenti di Peron 1. Untuk sekarang, perjalanan ke kota lain belum dibuka. Rutenya sedang disiapkan dan akan segera hadir.',
+      body: 'Selamat datang di Stasiun Kereta Astravia. Kereta Astravia Express berangkat dari Peron 1 menuju Kota Aurora. Beli tiket seharga 30 koin di loket, lalu naiklah di peron. Dari Kota Aurora kamu bisa naik kereta kembali ke sini. Kota lain sedang disiapkan dan akan segera hadir.',
       actions: [
-        { label: 'Lihat Kereta di Peron', primary: true, onClick: () => { ui.closeDialog(); ui.toast('Kereta Astravia Express menunggu di Peron 1.'); } },
+        { label: '🎫 Beli Tiket ke Kota Aurora', primary: true, onClick: () => { ui.closeDialog(); openTrainPanel(); } },
+        { label: '🚆 Lihat Kereta di Peron', onClick: () => { ui.closeDialog(); ui.toast('Kereta Astravia Express menunggu di Peron 1.'); } },
         { label: 'Kembali ke Kota', onClick: () => { ui.closeDialog(); ctx.goto('city'); } }
       ]
     },
@@ -1452,6 +1453,122 @@ export function createActivities(ctx) {
     box.appendChild(row);
     box.appendChild(btn('📱 Buka Kamera HP','btn-gold',()=>openPhoneScope()));
     ui.modal({ title: 'SIANG / MALAM OBSERVATORIUM', content: box, wide: true });
+  }
+
+  /* ---------- train travel: Stasiun Astravia <-> Kota Aurora ---------- */
+  const TRAIN_ROUTES = {
+    station: { to: 'aurora', toName: 'Kota Aurora', price: 30, platform: 'Peron 1', train: 'Astravia Express beda kota' },
+    aurora: { to: 'station', toName: 'Kota Astravia', price: 30, platform: 'Peron Aurora', train: 'Aurora Express pulang' }
+  };
+  let trainTrip = null; /* { phase, t, train, from, to, player, ... } */
+  const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+  function openAuroraInfo() {
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Kota Aurora adalah kota kecil di ujung rel utara. Di sini ada Stasiun Aurora, plaza dengan air mancur tiang cahaya, Galeri Aurora di barat, dan Kafe Aurora di timur. Di malam hari, tirai cahaya aurora hijau-ungu bergelombang di langit.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Naik kereta hijau di Stasiun Aurora (utara) untuk kembali ke Kota Astravia. Tiket 30 koin. Kota lain sedang disiapkan dan akan segera hadir.'));
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-gold', () => { ui.closeModal(); const pl = ctx.getPlayer(); if (pl && pl.walkTo) pl.walkTo(0, -7.5); }));
+    box.appendChild(row);
+    ui.modal({ title: 'KOTA AURORA', content: box, wide: false });
+  }
+
+  function openTrainPanel() {
+    const loc = ctx.loc || 'station';
+    const route = TRAIN_ROUTES[loc];
+    if (!route) { ui.toast('Kereta belum tersedia di sini.'); return; }
+    const st = getState();
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', `Kereta berangkat dari <b>${route.platform}</b> menuju <b>${route.toName}</b>. Perjalanan memakan waktu sekitar 8 detik di dalam kereta.`));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', `Harga tiket: <b class="gold">${route.price} koin</b>. Koinmu saat ini: <b>${st.coins}</b>. Kota lain sedang disiapkan dan akan segera hadir.`));
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn(`🎫 Beli Tiket (${route.price} koin)`, 'btn-gold', () => {
+      if (!spendCoins(route.price)) { ui.toast('Koin tidak cukup. Tiket 30 koin — bekerja shift dulu, yuk.'); return; }
+      st.lastTicket = { to: route.to, price: route.price, at: Date.now() }; commit();
+      ui.closeModal();
+      ui.toast(`Tiket ke ${route.toName} dibeli ✦`);
+      addAchievement('train_ticket', 'Membeli tiket kereta ke ' + route.toName);
+      startTrainTrip(route.to);
+    }));
+    row.appendChild(btn('Batal', 'btn-soft', () => { ui.closeModal(); }));
+    box.appendChild(row);
+    ui.modal({ title: 'TIKET KERETA', content: box, wide: false });
+  }
+
+  function startTrainTrip(to) {
+    const player = ctx.getPlayer();
+    if (!player || trainTrip) return;
+    const fromLoc = ctx.loc || 'station';
+    const stationGrp = fromLoc === 'aurora' ? ctx.world.locations.aurora : ctx.world.locations.station;
+    const train = stationGrp && stationGrp.userData.train;
+    if (!train) { ui.toast('Kereta tidak ditemukan.'); return; }
+    player.locked = true;
+    player.cancelWalk?.();
+    const board = fromLoc === 'aurora' ? new THREE.Vector3(0, 0, -7.6) : new THREE.Vector3(0, 0, -7.6);
+    const rideZ = fromLoc === 'aurora' ? -10 : -9.5;
+    trainTrip = { phase: 'toTrain', t: 0, train, from: fromLoc, to, board, rideZ, savedPos: player.pos.clone(), savedFacing: player.facing };
+    ui.toast('Naik ke kereta di peron…');
+  }
+
+  function finishTrainTrip() {
+    const tr = trainTrip; trainTrip = null;
+    if (!tr) return;
+    const player = ctx.getPlayer();
+    if (player) { player.locked = false; }
+    try { tr.train.position.x = tr.from === 'aurora' ? -2 : 0; } catch { /* ignore */ }
+    ctx.goto(tr.to);
+    const destName = tr.to === 'aurora' ? 'Kota Aurora' : 'Kota Astravia';
+    setTimeout(() => {
+      ui.toast(`Selamat datang di ${destName} ✦`);
+      const st = getState();
+      if (!st.visitedAurora && tr.to === 'aurora') { st.visitedAurora = true; commit(); }
+      addAchievement(tr.to === 'aurora' ? 'first_train_aurora' : 'train_back_home', tr.to === 'aurora' ? 'Naik kereta pertama ke Kota Aurora' : 'Kembali ke Kota Astravia dengan kereta');
+    }, 900);
+  }
+
+  function updateTrainTrip(dt) {
+    if (!trainTrip) return;
+    const tr = trainTrip;
+    const player = ctx.getPlayer();
+    if (!player) { trainTrip = null; return; }
+    tr.t += dt;
+    if (tr.phase === 'toTrain') {
+      const target = tr.board || new THREE.Vector3(0, 0, -7.6);
+      const d = target.clone().sub(player.pos); d.y = 0;
+      const dist = d.length();
+      if (dist > 0.15) {
+        const step = Math.min(dist, dt * 2.6);
+        d.normalize().multiplyScalar(step);
+        player.pos.add(d);
+        player.facing = Math.atan2(d.x, d.z);
+        player.group.position.copy(player.pos);
+        player.group.rotation.y = player.facing;
+        player.character.update(dt, { anim: 'walk', speed: 2.6 });
+      }
+      if (dist <= 0.25 || tr.t > 20) {
+        player.pos.copy(target);
+        player.group.position.copy(target);
+        tr.phase = 'board'; tr.t = 0;
+        ui.closeDialog(); ui.closeModal();
+        ui.toast('Kereta berangkat! Selamat jalan ✦');
+      }
+    } else if (tr.phase === 'board') {
+      /* kereta meluncur ke timur (rel sepanjang x), pemain ikut di dalam */
+      const train = tr.train;
+      train.position.x += dt * 26;
+      player.pos.x = train.position.x + 2;
+      player.pos.z = tr.rideZ ?? -9.5;
+      player.pos.y = 0;
+      player.group.position.copy(player.pos);
+      player.faceTarget = Math.PI / 2;
+      player.character.update(dt, { anim: 'idle', speed: 0 });
+      if (tr.t > 2.4) { tr.phase = 'ride'; tr.t = 0; }
+    } else if (tr.phase === 'ride') {
+      if (tr.t > 2.6) { tr.phase = 'arrive'; tr.t = 0; }
+    } else if (tr.phase === 'arrive') {
+      /* kereta tiba di tujuan (dibiarkan parkir di rel tujuan) */
+      finishTrainTrip();
+    }
   }
 
   function openDialog(key) {
@@ -1860,6 +1977,7 @@ export function createActivities(ctx) {
 
   /* ---------- update (3D star animation) ---------- */
   function update(dt, t) {
+    updateTrainTrip(dt);
     wishStars.forEach((s, i) => {
       s.rotation.y += dt * 0.4;
       s.position.y = s.userData.baseY + Math.sin(t * 0.8 + i) * 0.12;
@@ -1894,7 +2012,7 @@ export function createActivities(ctx) {
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
-    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES,
+    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, startTrainTrip, updateTrainTrip,
     openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
     openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,
