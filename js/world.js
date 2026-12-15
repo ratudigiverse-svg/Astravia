@@ -18,7 +18,7 @@ export const LOC_META = {
   observatory: { name: 'Observatorium Astra', spawn: [0, 0, 9], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
   mosque: { name: 'Masjid Al-Astra', spawn: [0, 0, 8.5], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
   station: { name: 'Stasiun Kereta Astravia', spawn: [0, 0, 6], bounds: { minX: -13.2, maxX: 13.2, minZ: -12.6, maxZ: 12.6 } },
-  aurora: { name: 'Kota Aurora', spawn: [0, 0, -5.5], bounds: { minX: -44, maxX: 44, minZ: -30, maxZ: 26 } },
+  aurora: { name: 'Kota Aurora', spawn: [0, 0, -5.5], bounds: { minX: -42, maxX: 42, minZ: -42, maxZ: 42 } },
   academy: { name: 'Akademi Aurora', spawn: [0, 0, 13.5], bounds: { minX: -27, maxX: 27, minZ: -16.5, maxZ: 14.5 } },
   galaxy: { name: 'Galaxy Gallery', spawn: [0, 0, 7.6], bounds: { minX: -15.6, maxX: 15.6, minZ: -11.6, maxZ: 12.0 } }
 };
@@ -61,8 +61,8 @@ export function floorHeightAt(loc, x, z, curY = 0) {
   if (loc === 'aurora') {
     /* dalam poros lift: ikut tinggi kabin lift (diganti update di activities) */
     if (x >= LIFT_SHAFT.x0 && x <= LIFT_SHAFT.x1 && z >= LIFT_SHAFT.z0 && z <= LIFT_SHAFT.z1) return 0;
-    const inL2 = Math.abs(x) <= 30 && z >= 0 && z <= 22;
-    const inL3 = z >= -26 && z <= -13;
+    const inL2 = Math.abs(x) <= 40 && z >= 0 && z <= 32;
+    const inL3 = z >= -40 && z <= -13 && Math.abs(x) <= 40;
     if (curY > 2.6) {
       if (inL3 && curY > 7.8) return AURORA_LEVELS.three;
       if (inL2) return AURORA_LEVELS.two;
@@ -393,11 +393,11 @@ export const COLLIDERS = {
     B(16.0, 18.2, 2.2, 3.0, 6.4, 5.2),
     C(21, 8.5, 0.9, 6.4), C(-6, 15.5, 0.7, 6.4),
     /* pagar tepi lantai 2 (y=5.2) */
-    B(-30.5, -29.5, 0, 21.5, 6.4, 5.2), B(29.5, 30.5, 0, 21.5, 6.4, 5.2),
-    B(-30.5, -1.7, 21.6, 22.5, 6.4, 5.2), B(1.7, 30.5, 21.6, 22.5, 6.4, 5.2),
+    B(-41.5, -40.5, 0, 31.5, 6.4, 5.2), B(40.5, 41.5, 0, 31.5, 6.4, 5.2),
+    B(-41.5, -1.7, 31.6, 32.5, 6.4, 5.2), B(1.7, 41.5, 31.6, 32.5, 6.4, 5.2),
     /* lantai 3 (y=10.4): pagar tepi */
-    B(-30.5, -29.5, -26, -13.5, 11.6, 10.4), B(29.5, 30.5, -26, -13.5, 11.6, 10.4),
-    B(-30.5, -1.7, -26.5, -25.7, 11.6, 10.4), B(1.7, 30.5, -26.5, -25.7, 11.6, 10.4),
+    B(-41.5, -40.5, -39.5, -13.5, 11.6, 10.4), B(40.5, 41.5, -39.5, -13.5, 11.6, 10.4),
+    B(-41.5, -1.7, -40.0, -39.2, 11.6, 10.4), B(1.7, 41.5, -40.0, -39.2, 11.6, 10.4),
     B(-16.2, 16.2, -25.9, -24.6, 20.0, 10.4)
   ],
   academy: [
@@ -3092,14 +3092,14 @@ function buildAurora() {
 
   /* --- LANTAI 2 (y=5.2): teras selatan menempel tebing, taman gantung --- */
   const l2 = new THREE.Group(); l2.position.set(0, L2Y, 0); g.add(l2);
-  rawBox(l2, 61, 0.5, 22.5, cityMarbleMat, 0, -0.25, 11.2);
-  rawBox(l2, 61.6, 0.18, 23.1, snowMat, 0, 0.06, 11.2);
+  rawBox(l2, 82, 0.5, 32, cityMarbleMat, 0, -0.25, 16);
+  rawBox(l2, 82.6, 0.18, 32.6, snowMat, 0, 0.06, 16);
   /* tebing batu di bawah teras (muka selatan) */
-  rawBox(l2, 61, L2Y, 0.8, M(0x7d94a8, { roughness: 0.85 }), 0, -L2Y / 2, 22.2);
+  rawBox(l2, 82, L2Y, 0.8, M(0x7d94a8, { roughness: 0.85 }), 0, -L2Y / 2, 32);
   /* pagar tepi */
-  [[-30, 0, 0.35, 22], [30, 0, 0.35, 22]].forEach(([px, pz, w, d]) => rawBox(l2, w, 1.15, d, cityMarbleMat, px, 0.58, pz + 11));
-  rawBox(l2, 28.3, 1.15, 0.35, cityMarbleMat, -16.1, 0.58, 22.1);
-  rawBox(l2, 28.3, 1.15, 0.35, cityMarbleMat, 16.1, 0.58, 22.1);
+  [[-41, 0, 0.35, 32], [41, 0, 0.35, 32]].forEach(([px, pz, w, d]) => rawBox(l2, w, 1.15, d, cityMarbleMat, px, 0.58, pz + 16));
+  rawBox(l2, 38.6, 1.15, 0.35, cityMarbleMat, -21.7, 0.58, 31.9);
+  rawBox(l2, 38.6, 1.15, 0.35, cityMarbleMat, 21.7, 0.58, 31.9);
   for (let i = 0; i <= 10; i++) { const px = -28 + i * 5.6; sph(l2, 0.17, 0xd9ffe8, px, 1.28, 22.1, 10, { emissive: 0x7fe0a8, emissiveIntensity: 1.4 }); }
   /* taman gantung: pot bunga es + pohon pinus salju */
   [[-18, 8], [-8, 15], [9, 15], [18, 8]].forEach(([px, pz]) => {
@@ -3172,12 +3172,12 @@ function buildAurora() {
 
   /* --- LANTAI 3 (y=10.4): plaza akademi di utara --- */
   const l3 = new THREE.Group(); l3.position.set(0, L3Y, 0); g.add(l3);
-  rawBox(l3, 61, 0.5, 13, cityMarbleMat, 0, -0.25, -19.7);
-  rawBox(l3, 61.6, 0.18, 13.6, snowMat, 0, 0.06, -19.7);
-  rawBox(l3, 61, L3Y, 0.8, M(0x7d94a8, { roughness: 0.85 }), 0, -L3Y / 2, -13.4);
-  [[-30, -19.7], [30, -19.7]].forEach(([px, pz]) => rawBox(l3, 0.35, 1.15, 12.5, cityMarbleMat, px, 0.58, pz));
-  rawBox(l3, 28.3, 1.15, 0.35, cityMarbleMat, -16.1, 0.58, -26.1);
-  rawBox(l3, 28.3, 1.15, 0.35, cityMarbleMat, 16.1, 0.58, -26.1);
+  rawBox(l3, 82, 0.5, 27, cityMarbleMat, 0, -0.25, -26.5);
+  rawBox(l3, 82.6, 0.18, 27.6, snowMat, 0, 0.06, -26.5);
+  rawBox(l3, 82, L3Y, 0.8, M(0x7d94a8, { roughness: 0.85 }), 0, -L3Y / 2, -13.4);
+  [[-41, -26.5], [41, -26.5]].forEach(([px, pz]) => rawBox(l3, 0.35, 1.15, 26.5, cityMarbleMat, px, 0.58, pz));
+  rawBox(l3, 38.6, 1.15, 0.35, cityMarbleMat, -21.7, 0.58, -39.8);
+  rawBox(l3, 38.6, 1.15, 0.35, cityMarbleMat, 21.7, 0.58, -39.8);
   for (let i = 0; i <= 10; i++) { const px = -28 + i * 5.6; sph(l3, 0.17, 0xd9ffe8, px, 1.28, -26.1, 10, { emissive: 0x7fe0a8, emissiveIntensity: 1.4 }); }
   /* jalan pintas marmer dari lift ke akademi */
   const walk3 = plane(l3, 4, 12, cityMarbleMat, 0, 0.17, -19.5); walk3.rotation.x = -Math.PI / 2;
