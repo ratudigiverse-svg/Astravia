@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=99';
+import { ui } from './ui.js?v=100';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=99';
+} from './store.js?v=100';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1075,6 +1075,14 @@ export function createActivities(ctx) {
         { label: 'Duduk di Ruang Salat', primary: true, onClick: () => { ui.closeDialog(); openMosquePray(); } },
         { label: 'Lihat Tempat Wudu', onClick: () => { ui.closeDialog(); openMosqueWudu(); } },
         { label: 'Lihat Rak Buku', onClick: () => { ui.closeDialog(); openMosqueBooks(); } }
+      ]
+    },
+    station_clerk: {
+      who: 'Petugas Stasiun', sub: 'Stasiun Kereta Astravia', icon: '🚆',
+      body: 'Selamat datang di Stasiun Kereta Astravia. Kereta ungu-emas kami berhenti di Peron 1. Untuk sekarang, perjalanan ke kota lain belum dibuka. Rutenya sedang disiapkan dan akan segera hadir.',
+      actions: [
+        { label: 'Lihat Kereta di Peron', primary: true, onClick: () => { ui.closeDialog(); ui.toast('Kereta Astravia Express menunggu di Peron 1.'); } },
+        { label: 'Kembali ke Kota', onClick: () => { ui.closeDialog(); ctx.goto('city'); } }
       ]
     },
     discussion: {

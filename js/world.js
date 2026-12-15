@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=99';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=100';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -16,7 +16,8 @@ export const LOC_META = {
   story_atom: { name: 'Fabel Sains: Petualangan Atom', spawn: [0, 0, 10], bounds: { minX: -16, maxX: 16, minZ: -16, maxZ: 12 } },
   story_nusa: { name: 'Misteri Nusantara', spawn: [0, 0, 12], bounds: { minX: -22, maxX: 22, minZ: -22, maxZ: 16 } },
   observatory: { name: 'Observatorium Astra', spawn: [0, 0, 9], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
-  mosque: { name: 'Masjid Al-Astra', spawn: [0, 0, 8.5], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } }
+  mosque: { name: 'Masjid Al-Astra', spawn: [0, 0, 8.5], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } },
+  station: { name: 'Stasiun Kereta Astravia', spawn: [0, 0, 6], bounds: { minX: -13.2, maxX: 13.2, minZ: -12.6, maxZ: 12.6 } }
 };
 
 /* ============================================================
@@ -203,7 +204,10 @@ export const COLLIDERS = {
     B(28.65, 41.65, 25.85, 40.15),
     B(29.32, 29.82, 26.42, 39.58),
     C(27.6, 38.4, 1.8, 1.2),
-    B(-18, -2.8, -19.2, -17.2, 1.2), B(2.8, 18, -19.2, -17.2, 1.2)
+    B(-18, -2.8, -19.2, -17.2, 1.2), B(2.8, 18, -19.2, -17.2, 1.2),
+    /* stasiun kereta (bangunan luar di sisi selatan) */
+    B(-38.2, -17.8, 30.8, 39.2, 7.2),
+    C(-34, 30.1, 0.4), C(-22, 30.1, 0.4)
   ],
   library: [
     ...shelfBoxes,
@@ -288,6 +292,25 @@ export const COLLIDERS = {
     B(4.2, 8.6, -6.2, -5.4, 1.15),
     C(-8.6, 3.2, 0.95, 1.6), B(11.45, 12.1, 0.4, 6.0, 4.0), B(9.5, 11.3, 2.3, 4.1, 1.0),
     C(-9.4, 10.2, 0.55), C(9.4, 10.2, 0.55), C(-9.4, -9.8, 0.55), C(9.4, -9.8, 0.55)
+  ],
+  station: [
+    /* dinding sekeliling, pintu keluar terbuka di tengah sisi selatan */
+    B(-13.6, 13.6, -13.4, -12.6, 9),
+    B(-13.6, -12.8, -13.4, 13.4, 9), B(12.8, 13.6, -13.4, 13.4, 9),
+    B(-13.6, -2.2, 12.6, 13.4, 9), B(2.2, 13.6, 12.6, 13.4, 9),
+    /* kereta di rel jauh (tidak bisa ditembus) */
+    B(-10.6, 10.6, -11.2, -7.8, 4.2),
+    /* loket tiket */
+    B(-12.6, -8.6, 3.0, 5.4, 1.35),
+    /* bangku tunggu */
+    B(-5.2, -1.6, 1.3, 2.5, 1.2), B(1.6, 5.2, 1.3, 2.5, 1.2),
+    /* koper besar di dekat bangku */
+    B(-6.4, -5.4, 3.4, 4.2, 1.3), B(5.6, 6.6, 3.4, 4.2, 1.3),
+    /* papan keberangkatan: dua tiang penyangga */
+    B(-4.3, -3.9, -8.1, -7.7, 5.2), B(3.9, 4.3, -8.1, -7.7, 5.2),
+    /* tiang peron */
+    C(-11, -4, 0.45), C(11, -4, 0.45), C(-11, 0, 0.45), C(11, 0, 0.45),
+    C(-11, 4, 0.45), C(11, 4, 0.45), C(-11, 8, 0.45), C(11, 8, 0.45)
   ]
 };
 
@@ -300,7 +323,8 @@ export const SPOTS = {
     { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [25, 0, 9.5], radius: 5.0, icon: '🔭', action: 'goto:observatory' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
     { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-29, 0, 2.5], radius: 5.0, icon: '⏱', action: 'goto:cafe' },
-    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 9.0, icon: '🕌', action: 'goto:mosque' }
+    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 9.0, icon: '🕌', action: 'goto:mosque' },
+    { id: 'enter_station', label: 'Masuk Stasiun Kereta', pos: [-28, 0, 27.5], radius: 4.5, icon: '🚆', action: 'goto:station' }
   ],
   library: [
     { id: 'starwish', label: 'StarWish Corner', pos: [-11.5, 0, -4], radius: 4.0, icon: '✦', action: 'panel:starwish' },
@@ -378,6 +402,11 @@ export const SPOTS = {
     { id: 'mq_books', label: 'Rak Al-Qur\u2019an & Buku', pos: [10.2, 0, 3.2], radius: 3.4, icon: '📚', action: 'panel:mosqueBooks' },
     { id: 'mq_keeper', label: 'Bicara dengan Penjaga Masjid', pos: [3.2, 0, 5.4], radius: 2.6, icon: '✧', action: 'dialog:keeper' },
     { id: 'exit_mosque', label: 'Keluar ke Kota', pos: [0, 0, 11.2], radius: 2.6, icon: '↩', action: 'goto:city' }
+  ],
+  station: [
+    { id: 'st_ticket', label: 'Loket Tiket Kereta', pos: [-10.5, 0, 6.8], radius: 3.2, icon: '🎫', action: 'dialog:station_clerk' },
+    { id: 'st_train', label: 'Lihat Kereta Antar Kota', pos: [0, 0, -6.4], radius: 3.4, icon: '🚆', action: 'dialog:station_clerk' },
+    { id: 'st_exit', label: 'Keluar ke Kota', pos: [0, 0, 11.4], radius: 2.6, icon: '↩', action: 'goto:city' }
   ]
 };
 
@@ -775,6 +804,9 @@ function buildCity(nebulaTex) {
   /* mosque on the east side of the plaza */
   addMosque(g);
 
+  /* stasiun kereta di tepi selatan */
+  addStation(g);
+
   /* floating YouTube screen above the plaza */
   addYoutubeScreen(g);
 
@@ -785,6 +817,7 @@ function buildCity(nebulaTex) {
   addDoorMarker(g, 'outdoor', 0, 21.5);
   addDoorMarker(g, 'observatory', 25, 9.5);
   addDoorMarker(g, 'mosque', 27.0, 33);
+  addDoorMarker(g, 'station', -28, 27.5);
 
   return g;
 }
@@ -1067,6 +1100,97 @@ function addYoutubeScreen(parent) {
   return grp;
 }
 
+
+/* Stasiun kereta di sisi selatan kota: bangunan utama, kanopi peron,
+   rel, kereta, papan nama, dan lampu hangat. Pintu masuk menghadap
+   kota (sisi -z), bentuknya sambutan pertama dari plaza. */
+function addStation(g) {
+  const st = new THREE.Group(); st.position.set(-28, 0, 35); g.add(st);
+  const railMetal = M(P.gold, { metalness: 0.85, roughness: 0.3 });
+  const sleeperMat = cityWoodDarkMat;
+
+  /* lantai halaman stasiun */
+  rawBox(st, 26, 0.3, 18, cityMarbleMat, 0, 0.15, 0);
+
+  /* bangunan utama */
+  rawBox(st, 20, 6.4, 8, cityWallMat, 0, 3.2, 4);
+  rawBox(st, 21.4, 0.6, 9.2, cityMarbleMat, 0, 6.7, 4);
+  goldTrim(st, 20.4, 0.22, 0.3, 0, 5.9, -0.15);
+  /* menara jam tengah */
+  rawBox(st, 5, 3.4, 3, cityMarbleMat, 0, 8.5, 4);
+  rawBox(st, 5.8, 0.4, 3.6, new THREE.MeshStandardMaterial({ color: 0x33406b, roughness: 0.35, metalness: 0.35 }), 0, 10.35, 4);
+  cyl(st, 0.08, 0.18, 2.2, P.gold, 0, 11.6, 4, 8, { metalness: 0.85 });
+  sph(st, 0.32, P.gold, 0, 12.85, 0 + 4, 12, { metalness: 0.85, emissive: 0x8a6a2f, emissiveIntensity: 0.4 });
+
+  /* jendela kaca hangat di muka bangunan */
+  [-7, -4.2, 4.2, 7].forEach((wx) => {
+    plane(st, 2, 2.6, G(0xffdf9e, 0.85), wx, 3.4, -0.08).rotation.y = Math.PI;
+    goldTrim(st, 2.3, 0.14, 0.14, wx, 4.75, -0.1);
+  });
+  /* jam bundar emas di menara */
+  const clockFace = mesh(st, smoothSeg(new THREE.CylinderGeometry(1.25, 1.25, 0.16, 28)), G(0xffe9b8, 0.9), 0, 8.6, 2.42);
+  clockFace.rotation.x = Math.PI / 2;
+  mesh(st, new THREE.TorusGeometry(1.3, 0.09, 8, 28), M(P.gold, { metalness: 0.8, roughness: 0.22 }), 0, 8.6, 2.48);
+  box(st, 0.09, 0.85, 0.06, 0x1b2340, 0.18, 8.82, 2.55);
+  box(st, 0.75, 0.09, 0.06, 0x1b2340, 0.28, 8.45, 2.55);
+
+  /* pintu masuk besar menyala */
+  plane(st, 4.6, 3.8, G(0xffe4a8, 0.95), 0, 2, -0.06).rotation.y = Math.PI;
+  [-1.2, 0, 1.2].forEach((px) => goldTrim(st, 0.14, 3.8, 0.14, px, 2, -0.12));
+  goldTrim(st, 4.9, 0.16, 0.16, 0, 3.95, -0.12);
+
+  /* papan nama stasiun */
+  sign(st, 'STASIUN KERETA', 'Astravia — Antar Kota', 9.5, 2.1, 0, 5.35, -0.2, Math.PI);
+
+  /* kanopi peron di depan bangunan */
+  [-6, 6].forEach((px) => rawCyl(st, 0.3, 0.36, 4.4, cityMarbleMat, px, 2.2, -4.9, 12));
+  const canopy = rawBox(st, 17, 0.22, 5.6, cityMarbleMat, 0, 4.55, -2.6);
+  canopy.rotation.x = 0.1;
+  mesh(st, new THREE.BoxGeometry(17, 0.1, 0.18), G(0xffe2a8, 1.1), 0, 4.28, -5.25);
+
+  /* rel kereta membentang kiri-kanan di depan kanopi */
+  [-1, 1].forEach((s) => {
+    const rail = rawBox(st, 26, 0.12, 0.16, railMetal, 0, 0.36, -6 + s * 0.75);
+    rail.castShadow = false;
+  });
+  for (let i = 0; i < 13; i++) rawBox(st, 0.5, 0.14, 2.2, sleeperMat, -12 + i * 2, 0.24, -6);
+
+  /* kereta panjang ungu-emas berhenti di rel */
+  const train = new THREE.Group(); train.position.set(4.5, 0, -6); st.add(train);
+  rawBox(train, 17, 2.5, 2.6, M(0x4a3a7d, { roughness: 0.4, metalness: 0.3, envMapIntensity: 1.1 }), 0, 2.05, 0);
+  rawBox(train, 17.4, 0.32, 2.9, M(P.gold, { metalness: 0.8, roughness: 0.24 }), 0, 3.45, 0);
+  rawBox(train, 17.4, 0.3, 2.9, M(P.gold, { metalness: 0.8, roughness: 0.24 }), 0, 0.85, 0);
+  for (let i = 0; i < 7; i++) {
+    mesh(train, new THREE.PlaneGeometry(1.5, 1.15), G(0xbfe3ff, 0.95), -7.2 + i * 2.4, 2.5, 1.32);
+    mesh(train, new THREE.PlaneGeometry(1.5, 1.15), G(0xbfe3ff, 0.95), -7.2 + i * 2.4, 2.5, -1.32).rotation.y = Math.PI;
+  }
+  [-8.35, 0, 8.35].forEach((wx) => {
+    rawCyl(train, 0.42, 0.42, 0.5, M(0x232a48, { roughness: 0.5, metalness: 0.4 }), wx, 0.42, 1, 12).rotation.x = Math.PI / 2;
+    rawCyl(train, 0.42, 0.42, 0.5, M(0x232a48, { roughness: 0.5, metalness: 0.4 }), wx, 0.42, -1, 12).rotation.x = Math.PI / 2;
+  });
+  /* lampu depan kereta */
+  sph(train, 0.32, 0xffe9b8, -8.65, 2.2, 0.8, 14, { emissive: 0xffd98a, emissiveIntensity: 2 });
+  sph(train, 0.32, 0xffe9b8, -8.65, 2.2, -0.8, 14, { emissive: 0xffd98a, emissiveIntensity: 2 });
+  halo(train, 0xffd98a, 3.2, -8.8, 2.2, 0, 0.55);
+  const trainLight = new THREE.PointLight(0xffd98a, 18, 15, 1.8);
+  trainLight.position.set(-9, 2.4, 0); train.add(trainLight);
+  sign(train, 'ASTRAVIA EXPRESS', '', 6, 1.2, 2, 1.75, 1.36);
+
+  /* lampu taman di dua sisi pintu masuk */
+  [-3.4, 3.4].forEach((lx) => {
+    cyl(st, 0.1, 0.16, 3.6, P.gold, lx, 1.8, -2.2, 8, { metalness: 0.7 });
+    sph(st, 0.36, 0xffe9b8, lx, 3.8, -2.2, 12, { emissive: 0xffd98a, emissiveIntensity: 1.8 });
+    halo(st, 0xffd98a, 2.8, lx, 3.8, -2.2, 0.5);
+    const lamp = new THREE.PointLight(0xffd98a, 20, 14, 1.8);
+    lamp.position.set(lx, 3.8, -2.2); st.add(lamp);
+  });
+
+  /* jalur pejalan kaki ke plaza */
+  const walk = plane(st, 4.5, 10, P.cream, 0, 0.33, -10);
+  walk.rotation.x = -Math.PI / 2; walk.castShadow = false;
+
+  return st;
+}
 
 function addDoorMarker(parent, id, x, z) {
   const grp = new THREE.Group(); grp.position.set(x, 0, z); parent.add(grp);
@@ -2364,6 +2488,148 @@ function distWall(g, matColor) {
 }
 
 
+
+/* ================= STASIUN KERETA (interior) ================= */
+/* Ruang stasiun: lantai marmer, dinding krem, langit-langit tinggi,
+   peron di sisi utara, rel + kereta di jauh utara, loket tiket di
+   barat, deret bangku tunggu, papan keberangkatan, dan pintu keluar
+   di selatan. Perjalanan antar kota belum aktif di versi ini. */
+function buildStation() {
+  const g = new THREE.Group();
+  const railMetal = M(P.gold, { metalness: 0.85, roughness: 0.3 });
+
+  /* lantai marmer + karpet jalur tengah */
+  rawBox(g, 27.4, 0.3, 27, cityMarbleMat, 0, -0.15, 0);
+  const carpet = plane(g, 4, 20, M(0x5c4d8f, { roughness: 0.95 }), 0, 0.02, 2);
+  carpet.rotation.x = -Math.PI / 2; carpet.castShadow = false;
+  goldTrim(g, 0.18, 0.04, 20, -2.05, 0.03, 2);
+  goldTrim(g, 0.18, 0.04, 20, 2.05, 0.03, 2);
+
+  /* dinding krem */
+  rawBox(g, 27.2, 8, 0.8, cityWallMat, 0, 4, -13);
+  rawBox(g, 0.8, 8, 27, cityWallMat, -13.2, 4, 0);
+  rawBox(g, 0.8, 8, 27, cityWallMat, 13.2, 4, 0);
+  rawBox(g, 11.4, 8, 0.8, cityWallMat, -7.9, 4, 13);
+  rawBox(g, 11.4, 8, 0.8, cityWallMat, 7.9, 4, 13);
+  /* pintu keluar: kusen + panel kaca hangat */
+  plane(g, 4.4, 5.2, G(0xffe4a8, 0.8), 0, 2.6, 12.68).rotation.y = Math.PI;
+  goldTrim(g, 0.18, 5.4, 0.2, -2.2, 2.7, 12.55);
+  goldTrim(g, 0.18, 5.4, 0.2, 2.2, 2.7, 12.55);
+  goldTrim(g, 4.6, 0.2, 0.2, 0, 5.35, 12.55);
+
+  /* langit-langit + lis emas */
+  rawBox(g, 27.4, 0.4, 27, cityWallMat2, 0, 8.2, 0);
+  goldTrim(g, 26, 0.18, 0.3, 0, 7.85, -12.45);
+  goldTrim(g, 0.3, 0.18, 26, -12.45, 7.85, 0);
+  goldTrim(g, 0.3, 0.18, 26, 12.45, 7.85, 0);
+
+  /* jendela lengkung besar di dinding utara dan timur */
+  for (let i = -1; i <= 1; i++) {
+    plane(g, 4.6, 4.4, G(0x9fc4e8, 0.55), i * 7.5, 4.6, -12.55);
+    goldTrim(g, 5, 0.16, 0.16, i * 7.5, 6.85, -12.5);
+    goldTrim(g, 5, 0.16, 0.16, i * 7.5, 2.35, -12.5);
+    plane(g, 4.6, 4.4, G(0x9fc4e8, 0.55), 12.75, 4.6, i * 7.5).rotation.y = -Math.PI / 2;
+  }
+
+  /* peron utara di depan rel (garis aman emas) */
+  rawBox(g, 25, 0.22, 5, cityMarbleMat, 0, 0.11, -5);
+  goldTrim(g, 25, 0.05, 0.3, 0, 0.24, -7.35);
+
+  /* rel + bantalan kayu di ujung utara */
+  [-1, 1].forEach((s) => {
+    const rail = rawBox(g, 26, 0.12, 0.16, railMetal, 0, 0.28, -9.5 + s * 0.75);
+    rail.castShadow = false;
+  });
+  for (let i = 0; i < 13; i++) rawBox(g, 0.5, 0.12, 2.2, cityWoodDarkMat, -12 + i * 2, 0.16, -9.5);
+
+  /* kereta ungu-emas di rel (sama seperti versi luar) */
+  const train = new THREE.Group(); train.position.set(0, 0, -9.5); g.add(train);
+  rawBox(train, 21, 2.5, 2.8, M(0x4a3a7d, { roughness: 0.4, metalness: 0.3, envMapIntensity: 1.1 }), 0, 2.05, 0);
+  rawBox(train, 21.4, 0.32, 3.1, M(P.gold, { metalness: 0.8, roughness: 0.24 }), 0, 3.45, 0);
+  rawBox(train, 21.4, 0.3, 3.1, M(P.gold, { metalness: 0.8, roughness: 0.24 }), 0, 0.85, 0);
+  for (let i = 0; i < 8; i++) {
+    mesh(train, new THREE.PlaneGeometry(1.5, 1.15), G(0xbfe3ff, 0.95), -8.5 + i * 2.4, 2.5, 1.42);
+  }
+  [-9, -3, 3, 9].forEach((wx) => {
+    rawCyl(train, 0.42, 0.42, 0.5, M(0x232a48, { roughness: 0.5, metalness: 0.4 }), wx, 0.42, 1.1, 12).rotation.x = Math.PI / 2;
+    rawCyl(train, 0.42, 0.42, 0.5, M(0x232a48, { roughness: 0.5, metalness: 0.4 }), wx, 0.42, -1.1, 12).rotation.x = Math.PI / 2;
+  });
+  sph(train, 0.32, 0xffe9b8, -10.65, 2.2, 0.85, 14, { emissive: 0xffd98a, emissiveIntensity: 2 });
+  sph(train, 0.32, 0xffe9b8, -10.65, 2.2, -0.85, 14, { emissive: 0xffd98a, emissiveIntensity: 2 });
+  halo(train, 0xffd98a, 3.2, -10.8, 2.2, 0, 0.55);
+  sign(train, 'ASTRAVIA EXPRESS', '', 6.5, 1.3, 3, 1.75, 1.46);
+  const trainLight = new THREE.PointLight(0xffd98a, 16, 14, 1.8);
+  trainLight.position.set(-11, 2.4, 0); train.add(trainLight);
+
+  /* papan keberangkatan: layar lebar biru tua + teks kota tujuan */
+  rawBox(g, 8.6, 3.4, 0.35, new THREE.MeshStandardMaterial({ color: 0x1f2a52, roughness: 0.35, metalness: 0.3, envMapIntensity: 1.1 }), 0, 4.4, -7.9);
+  const boardTex = (() => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 400;
+    const ctx = c.getContext('2d');
+    const grd = ctx.createLinearGradient(0, 0, 1024, 400);
+    grd.addColorStop(0, '#182142'); grd.addColorStop(1, '#2c2154');
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, 1024, 400);
+    for (let i = 0; i < 70; i++) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(Math.random() * 1024, Math.random() * 400, 2, 2); }
+    ctx.fillStyle = '#e8c46a'; ctx.textAlign = 'center';
+    ctx.font = '600 56px Georgia, serif'; ctx.fillText('KEBERANGKATAN', 512, 84);
+    ctx.font = '38px system-ui, sans-serif'; ctx.fillStyle = '#f7f1e4';
+    ctx.fillText('Kota Astravia  ·  Peron 1', 512, 170);
+    ctx.fillStyle = '#cbb98a'; ctx.font = '30px system-ui, sans-serif';
+    ctx.fillText('Kota lain: SEGERA HADIR', 512, 240);
+    ctx.fillStyle = 'rgba(247,241,228,.75)'; ctx.font = '26px system-ui, sans-serif';
+    ctx.fillText('Kereta antar kota sedang disiapkan', 512, 300);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  mesh(g, new THREE.PlaneGeometry(8.2, 3.1), new THREE.MeshBasicMaterial({ map: boardTex }), 0, 4.4, -7.7);
+  [-4.1, 4.1].forEach((px) => cyl(g, 0.09, 0.11, 3, P.gold, px, 1.5, -7.9, 8, { metalness: 0.7 }));
+
+  /* loket tiket di sisi barat */
+  rawBox(g, 4, 1.35, 2.4, cityWoodLightMat, -10.6, 0.68, 4.2);
+  rawBox(g, 4.4, 0.12, 2.8, cityMarbleMat, -10.6, 1.42, 4.2);
+  goldTrim(g, 4.2, 0.1, 2.6, -10.6, 1.05, 4.2);
+  sign(g, 'LOKET TIKET', '', 3.2, 0.8, -10.6, 3.1, 5.6);
+  rawBox(g, 3.6, 1.8, 0.15, cityGlassMat, -10.6, 2.4, 5.35);
+
+  /* deret bangku tunggu menghadap peron */
+  [[-3.4, 1.9], [3.4, 1.9]].forEach(([bx, bz]) => {
+    rawBox(g, 3.6, 0.16, 1.2, cityWoodLightMat, bx, 0.58, bz);
+    rawBox(g, 3.6, 0.85, 0.14, cityWoodLightMat, bx, 1.05, bz + 0.58);
+    box(g, 0.14, 0.55, 1.05, P.gold, bx - 1.6, 0.28, bz, { metalness: 0.4 });
+    box(g, 0.14, 0.55, 1.05, P.gold, bx + 1.6, 0.28, bz, { metalness: 0.4 });
+  });
+
+  /* koper besar berwarna di samping bangku */
+  [[-5.9, 3.8, 0xd9a7c7], [6.1, 3.8, 0x9db4d8]].forEach(([kx, kz, kc]) => {
+    rawBox(g, 1, 1.3, 0.8, M(kc, { roughness: 0.6 }), kx, 0.65, kz);
+    goldTrim(g, 1.04, 0.1, 0.84, kx, 1.0, kz);
+    box(g, 0.4, 0.08, 0.1, P.gold, kx, 1.36, kz);
+  });
+
+  /* tiang peron + lampu hangat di bawah langit-langit */
+  [-11, 11].forEach((px) => {
+    [-4, 0, 4, 8].forEach((pz) => {
+      rawCyl(g, 0.22, 0.28, 7.6, cityMarbleMat, px, 3.8, pz, 12);
+    });
+  });
+  [-8, 0, 8].forEach((lx) => {
+    const pl = new THREE.PointLight(0xffe6c0, 30, 18, 1.8);
+    pl.position.set(lx, 6.4, 2); g.add(pl);
+  });
+  const peronLight = new THREE.PointLight(0xffe6c0, 22, 16, 1.8);
+  peronLight.position.set(0, 5.5, -6); g.add(peronLight);
+
+  /* papan nama di atas pintu keluar (sisi dalam) */
+  sign(g, 'STASIUN KERETA', 'Astravia — Antar Kota', 8, 1.8, 0, 6.2, 12.45, Math.PI);
+
+  /* tanaman hias sudut */
+  [[-11.8, 10.8], [11.8, 10.8], [-11.8, -11.8]].forEach(([px, pz], i) => {
+    rawCyl(g, 0.55, 0.42, 0.9, cityMarbleMat, px, 0.45, pz, 14);
+    mesh(g, smoothSeg(new THREE.SphereGeometry(0.85, 22, 16)), leafMats[i % 3], px, 1.6, pz);
+  });
+
+  return g;
+}
+
 export function createWorld(scene) {
   const nebulaTex = makeNebulaTexture();
   const root = new THREE.Group();
@@ -2401,7 +2667,8 @@ export function createWorld(scene) {
     story_atom: buildStoryAtom(),
     story_nusa: buildStoryNusa(),
     observatory: buildObservatory(nebulaTex),
-    mosque: buildMosqueInterior(nebulaTex)
+    mosque: buildMosqueInterior(nebulaTex),
+    station: buildStation()
   };
   Object.values(locations).forEach((grp) => { try { mergeStatic(grp); } catch (e) { console.warn('merge skipped', e); } });
   Object.entries(locations).forEach(([key, grp]) => { grp.visible = false; root.add(grp); grp.userData.key = key; });
