@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
-} from './theme.js?v=72';
+} from './theme.js?v=69';
 
 /* ============================================================
    ASTRAVIA modular character system
@@ -44,10 +44,7 @@ export const HAIR_STYLES = [
   { id: 'bob', name: 'Bob' }, { id: 'twin', name: 'Twin Tail' },
   { id: 'curly', name: 'Curly' }, { id: 'bald', name: 'Buzz' },
   { id: 'wavy', name: 'Wavy' }, { id: 'braid', name: 'Braid' },
-  { id: 'spacebuns', name: 'Space Buns' }, { id: 'sweep', name: 'Side Sweep' },
-  { id: 'butterfly', name: '🦋 Butterfly Cut' }, { id: 'wolfcut', name: '🐺 Wolf Cut' },
-  { id: 'hime', name: 'Hime (Poni Rata)' }, { id: 'sidetail', name: 'Kuncir Samping' },
-  { id: 'sakura', name: '🌸 Sakura (Default)' }
+  { id: 'spacebuns', name: 'Space Buns' }, { id: 'sweep', name: 'Side Sweep' }
 ];
 export const FACE_SHAPES = [
   { id: 'round', name: 'Round' }, { id: 'oval', name: 'Oval' },
@@ -102,9 +99,9 @@ export function defaultConfig(type = 'human', species = 'lunara') {
     };
   }
   return {
-    type: 'human', name: 'Explorer', species: 'human', gender: 'perempuan', body: 'slim',
-    faceShape: 'round', skin: 'Porcelain', hairStyle: 'sakura', hairColor: 'Espresso',
-    eyeShape: 'round', eyeColor: 'Violet', expression: 'smile', lipstick: true, lipstickColor: 'Pink',
+    type: 'human', name: 'Explorer', species: 'human', gender: 'perempuan', body: 'normal',
+    faceShape: 'oval', skin: 'Peach', hairStyle: 'long', hairColor: 'Espresso',
+    eyeShape: 'almond', eyeColor: 'Violet', expression: 'smile',
     freckles: false, faceMark: 'none', browStyle: 'natural',
     outfit: 'casual', outfitColor: 'Cosmic Purple', accentColor: 'Champagne Gold',
     accessory: '', hat: '', shoes: 'sneaker'
@@ -184,14 +181,15 @@ function addSphere(parent, r, material, x, y, z, seg = 16) {
 function addCyl(parent, rt, rb, h, material, x, y, z, seg = 12) {
   return addMesh(parent, new THREE.CylinderGeometry(rt, rb, h, seg), material, x, y, z);
 }
-function addCone(parent, r, h, material, x, y, z) {
-  const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), material);
-  m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
-}
 function addBox(parent, w, h, d, material, x, y, z) {
   return addMesh(parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
 }
 
+function lipHex(key) {
+  const table = { Pink: 0xe87a9a, Merah: 0xc23a4a, Peach: 0xeda07a, Ungu: 0xa06ab0, Cokelat: 0x9a5a44 };
+  return table[key] || 0xd96a78;
+}
+export const LIPSTICKS = ['Pink', 'Merah', 'Peach', 'Ungu', 'Cokelat'];
 /* ---- Sakura School Simulator flat anime face (canvas textures) ---- */
 function sakuraFaceTexture(cfg){
   const c=document.createElement('canvas'); c.width=c.height=512;
@@ -258,11 +256,6 @@ export function sakuraFaceMat(cfg){
 function addFlat(parent,w,h,mat,x,y,z){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); m.position.set(x,y,z); parent.add(m); return m; }
 
 /* ---------------- builder ---------------- */
-function lipHex(key) {
-  const table = { Pink: 0xe87a9a, Merah: 0xc23a4a, Peach: 0xeda07a, Ungu: 0xa06ab0, Cokelat: 0x9a5a44 };
-  return table[key] || 0xd96a78;
-}
-export const LIPSTICKS = ['Pink', 'Merah', 'Peach', 'Ungu', 'Cokelat'];
 export function createCharacter(config) {
   const cfg = { ...defaultConfig(config?.type || 'human'), ...config };
   if (cfg.type === 'spirit') return createSpirit(cfg);
@@ -271,7 +264,9 @@ export function createCharacter(config) {
   root.add(rig);
 
   const isHybrid = cfg.type === 'hybrid';
-  if (cfg.outfit === 'campus') cfg.outfit = cfg.gender === 'laki-laki' ? 'campusM' : 'campusF';
+  /* pakaian baru dihapus: save lama yang memakai id itu kembali ke Elegant/Casual */
+  if (['campus','campusF','campusM','dress','gown','maid','gym','ymca','party'].includes(cfg.outfit)) cfg.outfit = female0(cfg) ? 'elegant' : 'casual';
+  function female0(c){ return (c.gender||'perempuan') !== 'laki-laki'; }
   const female = cfg.gender !== 'laki-laki';
   const bodyType = cfg.body || (female ? 'normal' : 'athletic');
   const skinColor = col(SKIN_TONES, cfg.skin, 0xf0c9a8);
@@ -281,7 +276,7 @@ export function createCharacter(config) {
   const eyeColor = col(EYE_COLORS, cfg.eyeColor, 0x8f7bd6);
   const outfitColor = col(COSMIC_COLORS, cfg.outfitColor, 0x8f7bd6);
   const accentColor = col(COSMIC_COLORS, cfg.accentColor, 0xe8c46a);
-  const skinMat = newMat(isHybrid ? furColor : skinColor, { roughness: 0.72, flatShading:false });
+  const skinMat = newMat(isHybrid ? furColor : skinColor, { roughness: 0.72 });
   const bellyMat = newMat(bellyColor, { roughness: 0.7 });
   const clothMat = newMat(outfitColor, { roughness: 0.55, metalness: 0.08 });
   const clothDark = newMat(new THREE.Color(outfitColor).multiplyScalar(0.62), { roughness: 0.6 });
@@ -300,76 +295,50 @@ export function createCharacter(config) {
     transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.3
   });
 
-  /* body scale by type — Sakura: very slim, long legs (total 1.75m, head ~0.42m zone) */
-  const widthScale = bodyType === 'athletic' ? 0.98 : bodyType === 'curvy' ? 1.0 : bodyType === 'slim' ? 0.8 : bodyType === 'petite' ? 0.85 : 0.9;
-  const heightScale = bodyType === 'slim' ? 1.05 : bodyType === 'petite' ? 0.97 : bodyType === 'tall' ? 1.09 : 1.03;
+  /* body scale by type */
+  const widthScale = bodyType === 'athletic' ? 1.12 : bodyType === 'curvy' ? 1.12 : bodyType === 'slim' ? 0.92 : bodyType === 'petite' ? 0.95 : 1;
+  const heightScale = bodyType === 'slim' ? 1.02 : bodyType === 'petite' ? 0.94 : bodyType === 'tall' ? 1.06 : 1;
   rig.scale.set(widthScale, heightScale, widthScale);
 
-  /* ---------- legs: long, slim, smooth, small feet ---------- */
+  /* ---------- legs ---------- */
   const legs = {};
-  const skirtOutfit = ['elegant','gown','dress','campusF','maid'].includes(cfg.outfit);
   const pantsMat = (cfg.outfit === 'astronaut') ? newMat(0xe9e2d3, { roughness: 0.6 })
-    : skirtOutfit ? skinMat
-    : (cfg.outfit === 'ymca' || cfg.outfit === 'gym') ? newMat(0xf3eee2, { roughness: 0.8 })
-    : newMat(new THREE.Color(outfitColor).multiplyScalar(0.5), { roughness: 0.65 });
-  const shoeMat = newMat(cfg.outfit === 'campusF' ? 0x6b4429 : cfg.outfit === 'campusM' ? 0x241d2e : cfg.outfit === 'astronaut' ? 0xcdd3e0 : (cfg.outfit === 'elegant' || cfg.outfit === 'gown' || cfg.outfit === 'dress' || cfg.outfit === 'party') ? 0x3a3350 : 0xf3eee2, { roughness: 0.5, metalness: 0.15 });
-  const sockMat = newMat(cfg.outfit==='campusF' ? 0xfbf7ee : 0xffffff, { roughness:0.8 });
+    : (cfg.outfit === 'elegant') ? clothMat : newMat(new THREE.Color(outfitColor).multiplyScalar(0.45), { roughness: 0.65 });
+  const shoeMat = newMat(cfg.outfit === 'astronaut' ? 0xcdd3e0 : cfg.outfit === 'elegant' ? 0x3a3350 : 0xf3eee2, { roughness: 0.5, metalness: 0.15 });
+
   ['L', 'R'].forEach((side) => {
     const s = side === 'L' ? 1 : -1;
     const hip = new THREE.Group();
-    hip.position.set(0.085 * s, 0.82, 0);
+    hip.position.set(0.095 * s, 0.78, 0);
     rig.add(hip);
-    // thigh
-    addCyl(hip, 0.062, 0.05, 0.42, pantsMat, 0, -0.21, 0, 16);
-    addSphere(hip, 0.056, pantsMat, 0, -0.02, 0, 16);
-    // knee
-    addSphere(hip, 0.047, pantsMat, 0, -0.42, 0, 14);
-    // calf (slim, smooth)
-    addCyl(hip, 0.048, 0.034, 0.36, pantsMat, 0, -0.6, 0, 16);
-    addSphere(hip, 0.045, pantsMat, 0, -0.45, -0.008, 14).scale.set(1,1.3,1);
-    if (cfg.outfit==='campusF') addCyl(hip, 0.05, 0.052, 0.12, sockMat, 0, -0.72, 0, 14); // white socks
-    // small shoe
-    const foot = addBox(hip, 0.085, 0.055, 0.2, shoeMat, 0, -0.8, 0.04);
+    addCyl(hip, 0.072, 0.062, 0.4, pantsMat, 0, -0.2, 0);
+    addSphere(hip, 0.065, pantsMat, 0, -0.02, 0);
+    addSphere(hip, 0.052, pantsMat, 0, -0.41, 0).scale.set(1, 1.15, 1);
+    addCyl(hip, 0.055, 0.045, 0.36, pantsMat, 0, -0.56, 0);
+    const foot = addBox(hip, 0.12, 0.09, 0.22, shoeMat, 0, -0.755, 0.045);
     foot.rotation.x = 0.02;
+    addBox(hip, 0.125, 0.025, 0.235, accentMat, 0, -0.795, 0.045);
+    if (cfg.outfit === 'futuristic' || cfg.outfit === 'astronaut') {
+      const trim = addBox(hip, 0.115, 0.015, 0.2, glowMat, 0, -0.715, 0.045);
+      trim.scale.x = 0.98;
+    }
     legs[side] = hip;
   });
-  if ((cfg.outfit === 'elegant' || cfg.outfit === 'gown' || cfg.outfit === 'dress' || cfg.outfit === 'maid') && female) {
-    const isGown = cfg.outfit === 'gown';
-    const skirtR = isGown ? 0.42 : cfg.outfit === 'dress' ? 0.36 : 0.33;
-    const skirtH = isGown ? 0.78 : 0.55;
-    const skirt = new THREE.Mesh(new THREE.ConeGeometry(skirtR, skirtH, 20, 1, true), new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.5, side: THREE.DoubleSide }));
-    skirt.position.set(0, 0.86 - skirtH / 2 + 0.12, 0); rig.add(skirt);
-    addCyl(rig, 0.14, skirtR * 0.92, 0.06, accentMat, 0, 0.86 - skirtH + 0.14, 0);
-    if (isGown) {
-      const sash = addBox(rig, 0.34, 0.09, 0.34, accentMat, 0, 0.9, 0);
-      sash.scale.z = 0.75;
-    }
-    if (cfg.outfit === 'maid') {
-      const apron = addBox(rig, 0.3, 0.34, 0.03, newMat(0xfbf7ee, { roughness: 0.8 }), 0, 0.62, 0.17);
-      apron.rotation.x = 0.12;
-    }
-  }
-  if (cfg.outfit === 'campusF' && female) {
-    /* pleated navy skirt, knee length */
-    const skirtMat = new THREE.MeshStandardMaterial({ color: 0x2e3a67, roughness: 0.65, side: THREE.DoubleSide });
-    const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.26, 0.36, 24, 1, true), skirtMat);
-    sk.position.set(0, 0.7, 0); rig.add(sk);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const pleat = addBox(rig, 0.012, 0.34, 0.012, newMat(0x22305a), Math.cos(a) * 0.235, 0.7, Math.sin(a) * 0.235);
-      pleat.rotation.y = -a;
-    }
+  if (cfg.outfit === 'elegant' && female) {
+    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.55, 18, 1, true), new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.5, side: THREE.DoubleSide }));
+    skirt.position.set(0, 0.72, 0); rig.add(skirt);
+    addCyl(rig, 0.14, 0.3, 0.06, accentMat, 0, 0.46, 0);
   }
   /* hips */
-  addSphere(rig, 0.135, pantsMat, 0, 0.86, 0, 16).scale.set(1, 0.55, 0.75);
-  if (cfg.outfit !== 'elegant') addCyl(rig, 0.155, 0.14, 0.1, pantsMat, 0, 0.87, 0, 16).scale.z = 0.78;
+  addSphere(rig, 0.15, pantsMat, 0, 0.84, 0).scale.set(1, 0.55, 0.78);
+  if (cfg.outfit !== 'elegant') addCyl(rig, 0.172, 0.158, 0.1, pantsMat, 0, 0.85, 0, 14).scale.z = 0.8;
 
   /* ---------- torso ---------- */
   const torso = new THREE.Group();
   rig.add(torso);
-  const torsoMesh = addCyl(torso, 0.165, 0.135, 0.46, clothMat, 0, 1.08, 0, 18);
+  const torsoMesh = addCyl(torso, 0.185, 0.155, 0.46, clothMat, 0, 1.06, 0, 14);
   torsoMesh.scale.z = 0.72;
-  addSphere(torso, 0.165, clothMat, 0, 1.27, 0, 18).scale.set(1, 0.5, 0.68);
+  addSphere(torso, 0.19, clothMat, 0, 1.25, 0).scale.set(1, 0.55, 0.72);
   /* neckline / belly accent */
   addBox(torso, 0.13, 0.05, 0.06, bellyMat, 0, 1.3, 0.11);
   if (cfg.outfit !== 'astronaut') addCyl(torso, 0.1, 0.105, 0.045, accentMat, 0, 1.325, 0, 12).scale.z = 0.78;
@@ -406,52 +375,6 @@ export function createCharacter(config) {
     addBox(torso, 0.03, 0.3, 0.02, accentMat, 0, 1.1, 0.15);
     addCyl(torso, 0.19, 0.19, 0.07, accentMat, 0, 0.87, 0).scale.z = 0.75;
     addSphere(torso, 0.04, glowMat, 0, 1.31, 0.15);
-  } else if (cfg.outfit === 'campusF' && female) {
-    /* 🌸 Sakura sailor uniform: white top, navy collar + red ribbon, navy pleated skirt */
-    torsoMesh.material = newMat(0xfbf7ee, { roughness: 0.75 });
-    // navy sailor collar (flat flap behind neck)
-    const collar = addBox(torso, 0.3, 0.16, 0.03, newMat(0x2e3a67, { roughness: 0.65 }), 0, 1.3, -0.09);
-    collar.rotation.x = 0.35;
-    addBox(torso, 0.22, 0.1, 0.025, newMat(0x2e3a67, { roughness: 0.65 }), 0, 1.28, 0.11); // front collar V
-    // red ribbon bow tie
-    const ribbonMat = newMat(0xc23a3a, { roughness: 0.5 });
-    addSphere(torso, 0.028, ribbonMat, 0, 1.24, 0.145, 10);
-    addBox(torso, 0.07, 0.04, 0.015, ribbonMat, -0.05, 1.22, 0.14).rotation.z = 0.5;
-    addBox(torso, 0.07, 0.04, 0.015, ribbonMat, 0.05, 1.22, 0.14).rotation.z = -0.5;
-    addBox(torso, 0.025, 0.09, 0.015, ribbonMat, 0, 1.16, 0.145); // ribbon tails
-    addCyl(torso, 0.145, 0.15, 0.06, newMat(0x2e3a67), 0, 0.9, 0, 16).scale.z = 0.75;
-  } else if (cfg.outfit === 'campusM') {
-    /* Sakura boys school uniform (gakuran) */
-    torsoMesh.material = newMat(0x2b2f3a, { roughness: 0.65 });
-    addBox(torso, 0.12, 0.3, 0.015, newMat(0xfbf7ee), 0, 1.14, 0.135);
-    for (let i = 0; i < 4; i++) addSphere(torso, 0.016, accentMat, 0, 1.22 - i * 0.09, 0.155, 8);
-    addBox(torso, 0.16, 0.04, 0.02, accentMat, 0, 1.3, 0.14);
-    addCyl(torso, 0.19, 0.19, 0.06, newMat(0x1e222e), 0, 0.85, 0, 14).scale.z = 0.75;
-  } else if (cfg.outfit === 'gown') {
-    addBox(torso, 0.03, 0.32, 0.02, accentMat, 0, 1.1, 0.15);
-    addCyl(torso, 0.19, 0.17, 0.08, accentMat, 0, 0.9, 0, 14).scale.z = 0.72;
-    const jewel = addMesh(torso, new THREE.OctahedronGeometry(0.035), glowMat, 0, 1.3, 0.15);
-    jewel.scale.z = 0.5;
-  } else if (cfg.outfit === 'dress') {
-    addBox(torso, 0.18, 0.025, 0.02, accentMat, 0, 1.24, 0.145);
-    addCyl(torso, 0.19, 0.17, 0.07, newMat(0xf3eee2, { roughness: 0.6 }), 0, 0.91, 0, 14).scale.z = 0.72;
-    addSphere(torso, 0.03, glowMat, 0, 1.27, 0.15);
-  } else if (cfg.outfit === 'maid') {
-    torsoMesh.material = newMat(0x2b2438, { roughness: 0.6 });
-    addBox(torso, 0.17, 0.2, 0.03, newMat(0xfbf7ee, { roughness: 0.8 }), 0, 1.12, 0.145);
-    addCyl(torso, 0.19, 0.19, 0.07, newMat(0xfbf7ee), 0, 0.88, 0, 14).scale.z = 0.72;
-    addBox(torso, 0.05, 0.05, 0.02, accentMat, 0, 1.28, 0.15).rotation.z = Math.PI / 4;
-  } else if (cfg.outfit === 'gym' || cfg.outfit === 'ymca') {
-    torsoMesh.material = newMat(0xfbf7ee, { roughness: 0.85 });
-    addBox(torso, 0.2, 0.12, 0.02, newMat(0x3a5a8f, { roughness: 0.7 }), 0, 1.14, 0.145);
-    addBox(torso, 0.03, 0.03, 0.02, accentMat, 0, 1.22, 0.15);
-  } else if (cfg.outfit === 'party') {
-    addBox(torso, 0.2, 0.02, 0.02, glowMat, 0, 1.22, 0.145);
-    addCyl(torso, 0.19, 0.18, 0.09, accentMat, 0, 0.87, 0, 14).scale.z = 0.72;
-    addSphere(torso, 0.028, glowMat, 0.1, 1.18, 0.14);
-    addSphere(torso, 0.028, glowMat, -0.1, 1.18, 0.14);
-    const star = addMesh(torso, new THREE.OctahedronGeometry(0.045), glowMat, 0, 1.05, 0.15);
-    star.scale.z = 0.4;
   } else {
     /* casual */
     const emblem = addBox(torso, 0.075, 0.075, 0.02, accentMat, 0, 1.11, 0.148);
@@ -462,18 +385,17 @@ export function createCharacter(config) {
 
   /* ---------- arms ---------- */
   const arms = {};
-  const isCampus = cfg.outfit === 'campus';
-  const sleeveMat = (cfg.outfit === 'elegant' || cfg.outfit === 'gown' || cfg.outfit === 'dress') ? skinMat : (cfg.outfit === 'campusF' ? newMat(0xfbf7ee, { roughness: 0.75 }) : (cfg.outfit === 'maid' ? newMat(0x2b2438, { roughness: 0.6 }) : (cfg.outfit === 'campusM' ? newMat(0x2b2f3a, { roughness: 0.65 }) : (cfg.outfit === 'gym' || cfg.outfit === 'ymca') ? newMat(0xfbf7ee, { roughness: 0.85 }) : clothMat)));
+  const sleeveMat = cfg.outfit === 'elegant' ? skinMat : clothMat;
   ['L', 'R'].forEach((side) => {
     const s = side === 'L' ? 1 : -1;
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.185 * s, 1.31, 0);
+    shoulder.position.set(0.222 * s, 1.3, 0);
     rig.add(shoulder);
-    addSphere(shoulder, 0.062, clothMat, 0, -0.015, 0, 16);
-    addCyl(shoulder, 0.042, 0.037, 0.3, sleeveMat, 0, -0.17, 0, 14);
-    addCyl(shoulder, 0.036, 0.031, 0.26, skinMat, 0, -0.43, 0, 14);
-    const hand = addSphere(shoulder, 0.042, skinMat, 0, -0.58, 0, 14);
-    hand.scale.set(0.85, 1.15, 0.7);
+    addSphere(shoulder, 0.078, clothMat, 0, -0.015, 0);
+    addCyl(shoulder, 0.055, 0.05, 0.26, sleeveMat, 0, -0.15, 0);
+    addCyl(shoulder, 0.047, 0.042, 0.24, skinMat, 0, -0.39, 0);
+    const hand = addSphere(shoulder, 0.055, skinMat, 0, -0.53, 0);
+    hand.scale.set(0.85, 1, 0.7);
     if (cfg.outfit === 'astronaut') {
       addCyl(shoulder, 0.07, 0.07, 0.06, newMat(0xdfe4ee), 0, -0.3, 0);
     }
@@ -485,7 +407,7 @@ export function createCharacter(config) {
     }
     if (cfg.outfit !== 'elegant') addCyl(shoulder, 0.052, 0.052, 0.028, accentMat, 0, -0.455, 0, 10);
     /* thumb so the hands read as hands */
-    const thumb = addSphere(shoulder, 0.018, skinMat, 0.035 * s, -0.585, 0.015, 8);
+    const thumb = addSphere(shoulder, 0.022, skinMat, 0.045 * s, -0.535, 0.018, 8);
     thumb.scale.set(0.8, 1, 0.8);
     if (isHybrid) {
       for (let c = 0; c < 3; c++) {
@@ -498,24 +420,21 @@ export function createCharacter(config) {
 
   /* ---------- head ---------- */
   const headPivot = new THREE.Group();
-  headPivot.position.set(0, 1.4, 0);
+  headPivot.position.set(0, 1.38, 0);
   rig.add(headPivot);
   addCyl(headPivot, 0.06, 0.07, 0.12, skinMat, 0, 0.03, 0);
   const head = new THREE.Group();
   headPivot.add(head);
-  const faceScale = cfg.faceShape === 'round' ? [1.04, 0.97, 1] : cfg.faceShape === 'heart' ? [1.0, 1.0, 0.98] : cfg.faceShape === 'angular' ? [0.95, 1.04, 0.98] : [0.99, 1.02, 1];
-  const headMesh = addSphere(head, 0.175, skinMat, 0, 0.2, 0, 28);
+  const faceScale = cfg.faceShape === 'round' ? [1.06, 0.98, 1] : cfg.faceShape === 'heart' ? [1.02, 1, 0.98] : cfg.faceShape === 'angular' ? [0.97, 1.05, 0.98] : [1, 1.03, 1];
+  const headMesh = addSphere(head, 0.198, skinMat, 0, 0.19, 0, 22);
   headMesh.scale.set(faceScale[0], faceScale[1], faceScale[2] * 0.95);
-  head.scale.setScalar(1.12);
-  /* Sakura chin: soft cone taper at the bottom front */
-  const chin = addCone(head, 0.09, 0.14, skinMat, 0, 0.045, 0.03);
-  chin.rotation.x = Math.PI; chin.scale.set(1.15, 1, 0.9);
+  head.scale.setScalar(1.1);
   if (!isHybrid) {
     /* human ears + optional earrings */
     [-1, 1].forEach((s) => {
-      const ear = addSphere(head, 0.04, skinMat, 0.168 * s, 0.2, -0.005, 12);
+      const ear = addSphere(head, 0.05, skinMat, 0.192 * s, 0.185, -0.005, 12);
       ear.scale.set(0.5, 0.85, 0.66);
-      const inner = addSphere(head, 0.02, newMat(0xd99a92, { roughness: 0.8 }), 0.174 * s, 0.2, 0.015, 10);
+      const inner = addSphere(head, 0.025, newMat(0xd99a92, { roughness: 0.8 }), 0.198 * s, 0.185, 0.018, 10);
       inner.scale.set(0.5, 0.8, 0.4);
       if (cfg.accessory === 'jewelry') addSphere(head, 0.012, glowMat, 0.197 * s, 0.152, 0.004, 8);
     });
@@ -537,9 +456,9 @@ export function createCharacter(config) {
   const eyes = new THREE.Group();
   head.add(eyes);
   const faceMatFlat = sakuraFaceMat(cfg);
-  const facePlane = addFlat(head, 0.3, 0.3, faceMatFlat, 0, 0.19, 0.158);
+  const facePlane = addFlat(head, 0.34, 0.34, faceMatFlat, 0, 0.185, 0.175);
   facePlane.rotation.x = -0.04;
-  const mouth = new THREE.Group(); mouth.position.set(0, 0.1, 0.16); head.add(mouth);
+  const mouth = new THREE.Group(); mouth.position.set(0, 0.1, 0.18); head.add(mouth);
   /* freckles and a small face mark */
   if (cfg.freckles) {
     const fMat = newMat(isHybrid ? 0xf3e2cf : 0xb9826a, { roughness: 0.85 });
@@ -559,11 +478,11 @@ export function createCharacter(config) {
   /* ---------- human hair ---------- */
   const hairParts = [];
   if (!isHybrid) {
-    const style = cfg.hairStyle || 'short';
-    const cap = addSphere(head, 0.183, hairMat, 0, 0.26, -0.03, 24);
+    const style = ['sakura','butterfly','wolfcut','hime','sidetail'].includes(cfg.hairStyle) ? 'long' : (cfg.hairStyle || 'short');
+    const cap = addSphere(head, 0.203, hairMat, 0, 0.245, -0.035, 20);
     cap.scale.set(1.04, 0.8, 1.04);
     if (style !== 'buzz' && style !== 'bob') {
-      const fringe = addSphere(head, 0.132, hairMat, 0, 0.315, 0.075, 20);
+      const fringe = addSphere(head, 0.145, hairMat, 0, 0.305, 0.08, 16);
       fringe.scale.set(1.05, 0.34, 0.72);
     }
     if (style === 'buzz') {
@@ -626,76 +545,6 @@ export function createCharacter(config) {
       addCyl(head, 0.045, 0.045, 0.022, glowMat, -0.155, 0.315, -0.02, 12).rotation.x = Math.PI / 2;
       const bunFringe = addSphere(head, 0.15, hairMat, 0, 0.292, 0.082, 16);
       bunFringe.scale.set(1.04, 0.38, 0.76);
-    } else if (style === 'butterfly') {
-      /* Butterfly Cut: lapisan sayap di samping + belakang bertingkat */
-      addSphere(head, 0.155, hairMat, 0, 0.27, -0.1, 16).scale.set(1.18, 0.85, 1.05);
-      [-1, 1].forEach((bs) => {
-        const w1 = addBox(head, 0.13, 0.34, 0.1, hairMat, 0.185 * bs, 0.02, -0.02);
-        w1.rotation.z = -0.22 * bs; w1.rotation.x = 0.08;
-        const w2 = addBox(head, 0.11, 0.26, 0.09, hairMat, 0.165 * bs, -0.06, 0.06);
-        w2.rotation.z = 0.28 * bs; w2.rotation.x = -0.12;
-        hairParts.push(w1, w2);
-      });
-      addBox(head, 0.3, 0.4, 0.12, hairMat, 0, -0.08, -0.14);
-      addBox(head, 0.26, 0.24, 0.1, hairMat, 0, -0.3, -0.17);
-      const bf = addSphere(head, 0.15, hairMat, 0, 0.3, 0.08, 16);
-      bf.scale.set(1.06, 0.36, 0.72);
-      addSphere(head, 0.07, hairMat, 0.1, 0.22, 0.11, 12).scale.set(1, 0.7, 0.7);
-      addSphere(head, 0.07, hairMat, -0.1, 0.22, 0.11, 12).scale.set(1, 0.7, 0.7);
-    } else if (style === 'wolfcut') {
-      /* Wolf Cut: shaggy tajam, layer acak khas Sakura */
-      addSphere(head, 0.16, hairMat, 0, 0.28, -0.08, 16).scale.set(1.15, 0.9, 1.05);
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2;
-        const spike = addMesh(head, new THREE.ConeGeometry(0.045, 0.17, 5), hairMat,
-          Math.cos(a) * 0.16, 0.3 + ((i * 37) % 10) / 120, Math.sin(a) * 0.14 - 0.03);
-        spike.rotation.set(-Math.sin(a) * 0.7, 0, Math.cos(a) * 0.8);
-        spike.scale.y = 1;
-      }
-      [-1, 1].forEach((ws) => {
-        const wl = addBox(head, 0.12, 0.3, 0.1, hairMat, 0.175 * ws, 0.0, -0.03);
-        wl.rotation.z = -0.18 * ws;
-        const wl2 = addCone(head, 0.05, 0.16, hairMat, 0.19 * ws, -0.12, 0.03);
-        wl2.rotation.z = Math.PI + 0.3 * ws;
-        hairParts.push(wl);
-      });
-      addBox(head, 0.28, 0.3, 0.11, hairMat, 0, -0.04, -0.145);
-      const wf = addSphere(head, 0.145, hairMat, 0.02, 0.3, 0.085, 16);
-      wf.scale.set(1.1, 0.42, 0.75); wf.rotation.z = 0.18;
-    } else if (style === 'hime') {
-      /* Hime: poni rata + rambut lurus samping */
-      addBox(head, 0.31, 0.1, 0.06, hairMat, 0, 0.29, 0.155);
-      [-1, 1].forEach((hs) => {
-        addBox(head, 0.09, 0.42, 0.12, hairMat, 0.165 * hs, 0.02, 0.03);
-        addBox(head, 0.07, 0.36, 0.1, hairMat, 0.17 * hs, 0.0, -0.08);
-      });
-      addBox(head, 0.32, 0.44, 0.12, hairMat, 0, -0.06, -0.13);
-    } else if (style === 'sidetail') {
-      /* Kuncir samping */
-      addSphere(head, 0.155, hairMat, 0, 0.25, -0.09, 16).scale.set(1.12, 0.8, 1.0);
-      const st = addBox(head, 0.11, 0.46, 0.11, hairMat, -0.24, -0.06, -0.04);
-      st.rotation.z = 0.16; st.rotation.x = 0.06;
-      addMesh(head, new THREE.TorusGeometry(0.05, 0.018, 6, 12), accentMat, -0.21, 0.18, -0.03);
-      const sf = addSphere(head, 0.148, hairMat, -0.015, 0.295, 0.082, 16);
-      sf.scale.set(1.05, 0.38, 0.74); sf.rotation.z = 0.1;
-      hairParts.push(st);
-    } else if (style === 'sakura') {
-      /* 🌸 Sakura School Simulator classic: straight long hair, blunt bangs, face-framing locks */
-      addBox(head, 0.29, 0.5, 0.12, hairMat, 0, -0.05, -0.13);
-      addBox(head, 0.26, 0.42, 0.1, hairMat, 0, -0.12, -0.19);
-      [-1, 1].forEach((ss) => {
-        const lock = addBox(head, 0.075, 0.44, 0.11, hairMat, 0.155 * ss, 0.0, 0.04);
-        lock.rotation.z = -0.06 * ss;
-        const lock2 = addBox(head, 0.06, 0.36, 0.1, hairMat, 0.16 * ss, -0.02, -0.08);
-        lock2.rotation.z = 0.05 * ss;
-        hairParts.push(lock);
-      });
-      addBox(head, 0.27, 0.09, 0.06, hairMat, 0, 0.3, 0.145); // blunt bangs
-      // pointed tips
-      [-1, 1].forEach((ss) => {
-        const tip = addCone(head, 0.035, 0.12, hairMat, 0.155 * ss, -0.26, 0.04);
-        tip.rotation.x = Math.PI;
-      });
     } else if (style === 'sweep') {
       const sweep = addSphere(head, 0.16, hairMat, 0.055, 0.295, 0.08, 16);
       sweep.scale.set(1.15, 0.42, 0.8);
@@ -848,11 +697,11 @@ export function createCharacter(config) {
     if (acc === 'glasses') {
       const gg = new THREE.Group(); head.add(gg);
       [-1, 1].forEach((s) => {
-        const lens = addMesh(gg, new THREE.TorusGeometry(0.052, 0.006, 6, 18), accentMat, 0.068 * s, 0.2, 0.17);
+        const lens = addMesh(gg, new THREE.TorusGeometry(0.058, 0.007, 6, 18), accentMat, 0.077 * s, 0.215, 0.185);
         lens.rotation.x = 0.02;
-        addMesh(gg, new THREE.CircleGeometry(0.046, 16), new THREE.MeshBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0.22 }), 0.068 * s, 0.2, 0.169);
+        addMesh(gg, new THREE.CircleGeometry(0.052, 16), new THREE.MeshBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0.22 }), 0.077 * s, 0.215, 0.184);
       });
-      addBox(gg, 0.045, 0.01, 0.01, accentMat, 0, 0.205, 0.175);
+      addBox(gg, 0.05, 0.012, 0.012, accentMat, 0, 0.22, 0.19);
     }
     if (acc === 'headphones') {
       const hp = new THREE.Group(); head.add(hp);
@@ -992,7 +841,6 @@ export function createCharacter(config) {
     if (blinkTimer < 0) { blinkTimer = 2.5 + Math.random() * 4; }
     const blink = blinkTimer < 0.12 ? 0.15 : 1;
     const laughSquint = anim === 'idle' && cfg.expression === 'laugh' ? 0.72 : 1;
-    /* blink on the flat Sakura face: quick squash of the whole painted face */
     const blinkSquash = blink < 1 ? 0.86 : cfg.expression === 'laugh' && anim === 'idle' ? 0.93 : 1;
     facePlane.scale.y = lerp(facePlane.scale.y, blinkSquash, 0.45);
     if (hairParts.length) hairParts.forEach((p) => { p.rotation.z = (p.userData.baseRotZ || 0) + Math.sin(t * 2) * 0.04; });
