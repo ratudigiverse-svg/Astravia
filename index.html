@@ -6,7 +6,7 @@
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=52" />
+<link rel="stylesheet" href="css/style.css?v=53" />
 <script type="importmap">
 {
   "imports": {
@@ -263,10 +263,47 @@
   </div>
 </div>
 
+
+<!-- ============ ACCOUNT GATE: Sign In / Sign Up sebelum masuk game ============ -->
+<div id="authGate" class="fixed inset-0 z-[95] hidden items-center justify-center p-3 md:p-6">
+  <div class="auth-bg absolute inset-0"></div>
+  <div class="glass-strong auth-card relative w-full max-w-md rounded-3xl p-5 md:p-7">
+    <p class="text-center text-[10px] tracking-[0.35em] uppercase text-[#cbb98a]">A Universe of Endless Wonders</p>
+    <h1 class="title-font text-center text-3xl md:text-4xl mt-2">ASTRAVIA</h1>
+    <p class="text-center text-sm text-[#d8dcf2] mt-2">Buat akun dulu untuk masuk ke dunia Astravia. Pengunjung bermain sebagai <b>Explorer</b>.</p>
+    <div class="flex gap-2 mt-5">
+      <button id="authTabIn" type="button" class="btn-gold flex-1">Sign In</button>
+      <button id="authTabUp" type="button" class="btn-soft flex-1">Buat Akun</button>
+    </div>
+    <div id="authSignIn" class="mt-4 space-y-3">
+      <label class="yt-label" for="authInEmail">Email</label>
+      <input id="authInEmail" type="email" autocomplete="email" class="yt-input auth-input" placeholder="email@kamu.com" />
+      <label class="yt-label" for="authInPass">Kata sandi</label>
+      <input id="authInPass" type="password" autocomplete="current-password" class="yt-input auth-input" placeholder="Kata sandi akunmu" />
+      <button id="authInBtn" type="button" class="btn-gold w-full auth-big">Sign In — Masuk Astravia</button>
+    </div>
+    <div id="authSignUp" class="mt-4 space-y-3 hidden">
+      <label class="yt-label" for="authUpName">Nama pemain (Explorer)</label>
+      <input id="authUpName" type="text" maxlength="16" autocomplete="nickname" class="yt-input auth-input" placeholder="Contoh: Bintang" />
+      <label class="yt-label" for="authUpEmail">Email</label>
+      <input id="authUpEmail" type="email" autocomplete="email" class="yt-input auth-input" placeholder="email@kamu.com" />
+      <label class="yt-label" for="authUpPass">Buat kata sandi (min. 4 karakter)</label>
+      <input id="authUpPass" type="password" autocomplete="new-password" class="yt-input auth-input" placeholder="Kata sandi baru" />
+      <label class="yt-label" for="authUpConfirm">Ulangi kata sandi</label>
+      <input id="authUpConfirm" type="password" autocomplete="new-password" class="yt-input auth-input" placeholder="Ulangi kata sandi yang sama" />
+      <button id="authUpBtn" type="button" class="btn-gold w-full auth-big">Buat Akun Explorer</button>
+    </div>
+    <p id="authMsg" class="auth-msg" role="alert"></p>
+    <div class="auth-divider"><span>atau</span></div>
+    <button id="authDevBtn" type="button" class="btn-soft w-full auth-big">Saya pemilik — masuk sebagai Astra Develop</button>
+    <p class="text-center text-[11px] text-[#9aa0b8] mt-3 leading-relaxed">Akun tersimpan di perangkat ini. Hanya Astra Develop yang bisa membuka panel video layar kota (ganti link, jeda, kecilkan). Pemain lain hanya menonton dari layar besar di atas kota.</p>
+  </div>
+</div>
+
 <!-- toast -->
 <div id="toastWrap" class="fixed top-20 md:top-24 left-1/2 -translate-x-1/2 z-[75] flex flex-col gap-2 items-center pointer-events-none"></div>
 <div id="emoteLayer" class="fixed inset-0 z-[45] pointer-events-none"></div>
 
-<script type="module" src="js/main.js?v=51"></script>
+<script type="module" src="js/main.js?v=52"></script>
 </body>
 </html>

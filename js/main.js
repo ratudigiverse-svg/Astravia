@@ -1,22 +1,33 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=51';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=51';
-import { Player } from './player.js?v=51';
-import { ui } from './ui.js?v=51';
-import { CharacterStudio } from './characterUI.js?v=51';
-import { createActivities, CAFE_MENU } from './activities.js?v=51';
-import { createLibrary } from './library.js?v=51';
-import * as store from './store.js?v=51';
-import { net } from './multiplayer.js?v=51';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=51';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=52';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=52';
+import { Player } from './player.js?v=52';
+import { ui } from './ui.js?v=52';
+import { CharacterStudio } from './characterUI.js?v=52';
+import { createActivities, CAFE_MENU } from './activities.js?v=52';
+import { createLibrary } from './library.js?v=52';
+import * as store from './store.js?v=52';
+import { net } from './multiplayer.js?v=52';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=52';
 
 /* ============================================================
    ASTRAVIA — main
    ============================================================ */
 const $ = (s) => document.querySelector(s);
 const state = store.load();
+
+function isDeveloper() { return state.role === 'developer'; }
+function displayName() { return isDeveloper() ? 'Astra Develop' : (state.name || 'Explorer'); }
+function setPlayerName(name, role) {
+  if (role) state.role = role;
+  state.name = isDeveloper() ? 'Astra Develop' : String(name || 'Explorer').trim().slice(0, 16) || 'Explorer';
+  if (state.character) state.character.name = state.name;
+}
+function refreshPlayerLabel() {
+  if (player) attachNameLabel(player.character, displayName());
+}
 
 let renderer, scene, camera, controls, world, player, activities, library, studio;
 let previewScene, previewCamera, previewControls, previewChar;
@@ -165,7 +176,8 @@ function makeBlobShadow(radius = 0.85) {
 function attachNameLabel(char, name, role = '') {
   if (!char) return null;
   if (nameLabel && nameLabel.parent) nameLabel.parent.remove(nameLabel);
-  nameLabel = makeLabel(name || 'Explorer', role);
+  const lblName = (name === 'Astra Develop' || state.role === 'developer') ? 'Astra Develop' : (name || state.name || 'Explorer');
+  nameLabel = makeLabel(lblName, role || (state.role === 'developer' ? 'Developer' : ''));
   nameLabel.position.set(0, 2.02, 0);
   nameLabel.scale.set(1.3, 0.4, 1);
   char.group.add(nameLabel);
@@ -188,7 +200,7 @@ function buildPlayer(cfg) {
   } else {
     player.setCharacter(char);
   }
-  attachNameLabel(char, cfg.name || state.name);
+  attachNameLabel(char, displayName());
   return char;
 }
 
@@ -388,7 +400,7 @@ function handleAction(action) {
     else if (a === 'astrowalk') activities.openAstroWalk();
     else if (a === 'stories') activities.openStories();
     else if (a === 'bookshelf') library?.openPicker();
-    else if (a === 'youtube') openYouTube(YOUTUBE_VIDEO);
+    else if (a === 'youtube') openCityScreen();
     else if (a === 'learn') activities.openLearning();
     else if (a === 'cafemenu') activities.openCafeMenu();
     else if (a === 'shop') activities.openShop();
@@ -482,8 +494,8 @@ function avatarPanel() {
     <div class="text-4xl">${isSpirit ? '✦' : isHybrid ? '❦' : '◍'}</div>
     <div class="flex-1">
       <p class="text-[10px] tracking-[0.25em] uppercase text-[#cbb98a]">Avatar Card · ASTRAVIA</p>
-      <p class="title-font text-xl">${escapeHtml(state.name || 'Explorer')}</p>
-      <p class="text-xs text-[#9aa0b8]">${isSpirit ? 'Roh Bulan Astral' : isHybrid ? 'Hybrid Astral · ' + (SPECIES[c.species]?.name || '') : 'Human'} · ${c.outfit || 'casual'}</p>
+      <p class="title-font text-xl">${escapeHtml(displayName())}</p>
+      <p class="text-xs text-[#9aa0b8]">${isSpirit ? 'Roh Bulan Astral' : isHybrid ? 'Hybrid Astral · ' + (SPECIES[c.species]?.name || '') : 'Human'} · ${c.outfit || 'casual'}${isDeveloper() ? ' · Developer' : ''}</p>
     </div>
     <div class="text-right"><p class="text-[10px] text-[#cbb98a] uppercase tracking-[0.2em]">Koin</p><p class="gold text-lg">${state.coins}</p></div>`;
   box.appendChild(card);
@@ -630,7 +642,7 @@ function multiplayerPanel() {
     if (!url || !key) { ui.toast('Isi URL dan anon key Supabase. Tanpa itu, mode lokal tetap aktif.'); return; }
     net.saveConfig(url, key);
     connect.textContent = 'Menghubungkan…';
-    const res = await net.connect(state.name);
+    const res = await net.connect(displayName());
     if (res.ok) { ui.toast('Terhubung ke ruang ASTRAVIA.'); multiplayerPanel(); }
     else { ui.toast('Koneksi gagal. Periksa URL/Key. Mode lokal tetap aktif.'); connect.textContent = 'Hubungkan'; }
   });
@@ -829,7 +841,17 @@ async function ytCreatePlayer(vid, title) {
     setTimeout(() => resolve(api), 4000);
   });
 }
+function openCityScreen() {
+  /* Visitors only watch from the big floating screen above the city.
+     Only the developer (owner) gets the floating control panel. */
+  if (!isDeveloper()) {
+    ui.toast('✦ Video ditampilkan di layar besar kota. Panel hanya untuk Astra Develop.');
+    return;
+  }
+  openYouTube();
+}
 async function openYouTube(arg) {
+  if (!isDeveloper()) return;
   const cur = ytGetCurrent();
   const want = arg && youtubeIdFrom(arg.id) ? arg : cur;
   const vid = youtubeIdFrom(want.id);
@@ -876,6 +898,7 @@ function closeYouTube() {
   ytUpdatePlayButton();
 }
 function ytTogglePlayPause() {
+  if (!isDeveloper()) return;
   if (ytPlayerApi) {
     if (ytPlaying) { ytPlayerApi.pauseVideo?.(); }
     else { ytPlayerApi.playVideo?.(); }
@@ -976,6 +999,7 @@ function ytBindControls() {
   const miniBtn = $('#ytMiniBtn');
   const toggleMini = (e) => {
     e?.preventDefault?.(); e?.stopPropagation?.();
+    if (!isDeveloper()) return;
     const box = $('#ytPlayer');
     if (!box) return;
     const mini = box.classList.toggle('mini');
@@ -984,8 +1008,13 @@ function ytBindControls() {
   miniBtn?.addEventListener('pointerdown', toggleMini);
   miniBtn?.addEventListener('click', toggleMini);
   const ownerBtn = $('#ytOwnerBtn');
+  let ytOwnerToggleAt = 0;
   const toggleOwner = (e) => {
     e?.preventDefault?.(); e?.stopPropagation?.();
+    if (!isDeveloper()) return;
+    const pressAt = performance.now();
+    if (pressAt - ytOwnerToggleAt < 600) return;
+    ytOwnerToggleAt = pressAt;
     const panel = $('#ytOwnerPanel');
     if (!panel) return;
     const show = panel.classList.toggle('hidden') === false;
@@ -1173,7 +1202,7 @@ function pickObject(e) {
   let o = hits[0].object;
   while (o && !o.userData.wishId && !o.userData.story && !o.userData.bot && !o.userData.youtubeScreen && o.parent) o = o.parent;
   if (o?.userData?.wishId) { activities.readWish(o.userData.wishId); return; }
-  if (o?.userData?.youtubeScreen) { openYouTube(YOUTUBE_VIDEO); return; }
+  if (o?.userData?.youtubeScreen) { openCityScreen(); return; }
   if (o?.userData?.story) {
     const loc = o.userData.story;
     ui.dialog({
@@ -1188,7 +1217,7 @@ function pickObject(e) {
   }
   if (o?.userData?.bot) {
     const b = o.userData.bot;
-    ui.dialog({ who: b.name, sub: b.role, icon: '✦', body: `Halo, ${state.name}. Selamat menikmati ${locationName}. Gunakan tombol emote untuk menyapa.`, actions: [{ label: 'Tutup', primary: true, onClick: () => ui.closeDialog() }] });
+    ui.dialog({ who: b.name, sub: b.role, icon: '✦', body: `Halo, ${escapeHtml(displayName())}. Selamat menikmati ${locationName}. Gunakan tombol emote untuk menyapa.`, actions: [{ label: 'Tutup', primary: true, onClick: () => ui.closeDialog() }] });
     showBubble(b.char, '✦ Halo!', 2.2);
   }
 }
@@ -1196,6 +1225,130 @@ function pickObject(e) {
 /* ---------------- emote sprite cleanup ---------------- */
 function addAchievement(id, label) {
   if (store.addAchievement(id, label)) ui.toast('✦ Pencapaian: ' + label);
+}
+
+
+/* ---------------- account gate: Sign In / Sign Up before the game ---------------- */
+let authBound = false;
+let authPendingResolve = null;
+function authHash(text) { return ytHashPin('astravia-account:' + String(text || '')); }
+function authMsg(t) { const el = $('#authMsg'); if (el) el.textContent = t || ''; }
+function authEnterGame(account) {
+  const role = account?.role === 'developer' ? 'developer' : 'explorer';
+  setPlayerName(role === 'developer' ? 'Astra Develop' : (account?.name || state.name || 'Explorer'), role);
+  store.commit();
+  const gate = $('#authGate');
+  if (gate) { gate.classList.add('hidden'); gate.classList.remove('flex'); }
+  try { ui.hideLoading?.(); } catch { /* ignore */ }
+  const lo = document.getElementById('loading');
+  if (lo) { lo.style.display = 'none'; lo.style.opacity = '0'; lo.style.pointerEvents = 'none'; }
+  /* apply the name to an existing character (signing back in skips creation) */
+  if (player?.character) attachNameLabel(player.character, displayName());
+  const resolve = authPendingResolve; authPendingResolve = null;
+  if (resolve) resolve(true);
+  return true;
+}
+function authEnsure() {
+  const account = store.getActiveAccount?.() || null;
+  if (account) {
+    const role = account.role === 'developer' ? 'developer' : 'explorer';
+    /* the owner who created a PIN before accounts existed is promoted */
+    if (!isDeveloper() && ytStoredOwner()?.hash) {
+      const dev = store.activateDeveloperAccount();
+      setPlayerName('Astra Develop', 'developer');
+      store.commit();
+      return true;
+    }
+    setPlayerName(role === 'developer' ? 'Astra Develop' : (account.name || state.name), role);
+    return true;
+  }
+  /* returning owner: PIN already created on this device -> straight in as developer */
+  if (ytStoredOwner()?.hash) {
+    store.activateDeveloperAccount();
+    setPlayerName('Astra Develop', 'developer');
+    store.commit();
+    return true;
+  }
+  /* no account yet: show the gate and defer boot until sign-in/up */
+  const gate = $('#authGate');
+  if (!gate) return true; /* no UI: never soft-lock the game */
+  gate.classList.remove('hidden'); gate.classList.add('flex');
+  if (!authBound) {
+    authBound = true;
+    const tabIn = $('#authTabIn'), tabUp = $('#authTabUp');
+    const inBox = $('#authSignIn'), upBox = $('#authSignUp');
+    const showIn = () => { inBox?.classList.remove('hidden'); upBox?.classList.add('hidden'); tabIn?.classList.replace('btn-soft','btn-gold'); tabUp?.classList.replace('btn-gold','btn-soft'); };
+    const showUp = () => { upBox?.classList.remove('hidden'); inBox?.classList.add('hidden'); tabUp?.classList.replace('btn-soft','btn-gold'); tabIn?.classList.replace('btn-gold','btn-soft'); };
+    let lastTap = 0;
+    const onceTap = (fn) => (e) => { e?.preventDefault?.(); e?.stopPropagation?.(); const n = performance.now(); if (n - lastTap < 600) return; lastTap = n; fn(); };
+    tabIn?.addEventListener('pointerdown', onceTap(showIn));
+    tabIn?.addEventListener('click', showIn);
+    tabUp?.addEventListener('pointerdown', onceTap(showUp));
+    tabUp?.addEventListener('click', showUp);
+    const val = (id) => $(id)?.value?.trim() || '';
+    $('#authInBtn')?.addEventListener('click', onceTap(async () => {
+      const email = val('#authInEmail'), pass = val('#authInPass');
+      if (!email || !pass) { authMsg('Isi email dan kata sandi dulu.'); return; }
+      const res = store.signInAccount(email, await authHash(pass));
+      if (!res.ok) { authMsg(res.error); return; }
+      authEnterGame(res.account);
+    }));
+    $('#authUpBtn')?.addEventListener('click', onceTap(async () => {
+      const name = val('#authUpName') || 'Explorer';
+      const email = val('#authUpEmail'), pass = val('#authUpPass'), conf = val('#authUpConfirm');
+      if (!email || !email.includes('@')) { authMsg('Email harus ada @ supaya akun bisa ditemukan saat Sign In.'); return; }
+      if (pass.length < 4) { authMsg('Kata sandi minimal 4 karakter.'); return; }
+      if (pass !== conf) { authMsg('Kata sandi dan ulangi kata sandi harus sama.'); return; }
+      const res = store.signUpAccount({ name, email, passHash: await authHash(pass) });
+      if (!res.ok) { authMsg(res.error); showIn(); return; }
+      authEnterGame(res.account);
+      ui.toast('Akun ' + escapeHtml(res.account.name) + ' dibuat. Selamat datang, Explorer ✦');
+    }));
+    $('#authDevBtn')?.addEventListener('click', onceTap(() => {
+      const dev = store.activateDeveloperAccount();
+      authEnterGame(dev);
+      ui.toast('Selamat datang, Astra Develop ✦ Panel video layar kota hanya untukmu.');
+    }));
+    ['authInEmail','authInPass','authUpName','authUpEmail','authUpPass','authUpConfirm'].forEach((id) => {
+      const el = document.getElementById(id);
+      el?.addEventListener('keydown', (e) => e.stopPropagation());
+      el?.addEventListener('keyup', (e) => e.stopPropagation());
+      el?.addEventListener('pointerdown', (e) => e.stopPropagation());
+    });
+  }
+  return false;
+}
+function authFinishAfterSignIn() {
+  /* called from boot's auth branch once the account gate resolves */
+  if (state.character) {
+    buildPlayer(state.character);
+    currentLoc = LOC_META[state.lastLoc] ? state.lastLoc : 'city';
+    world.locations.city.visible = currentLoc === 'city';
+    Object.entries(world.locations).forEach(([k, g]) => { g.visible = k === currentLoc; });
+    const meta = LOC_META[currentLoc];
+    player.setBounds(meta.bounds, currentLoc === 'moon');
+    player.teleport(meta.spawn);
+    resetCamera(meta.spawn);
+    ui.setLocation(meta.name);
+    updateBotVisibility();
+    mode = 'game';
+    ui.showHUD(true);
+    ui.setLoading(1, 'Siap menjelajah!');
+    setTimeout(() => { ui.hideLoading(); ui.fade(false); }, 380);
+    ui.toast('Selamat datang kembali, ' + displayName() + ' ✦');
+  } else {
+    mode = 'preview';
+    const cfg = randomConfig(defaultConfig('human'));
+    cfg.name = displayName();
+    buildPreview(cfg);
+    ui.setLoading(1, 'Buat karaktermu');
+    setTimeout(() => {
+      ui.hideLoading();
+      studio.open(cfg, 'create', []);
+      framePreview();
+      if (window.matchMedia('(min-width: 768px)').matches) document.getElementById('ccNameInput')?.focus();
+    }, 420);
+  }
 }
 
 /* ---------------- boot ---------------- */
@@ -1226,7 +1379,7 @@ async function boot() {
       store.commit();
       const char = createCharacter(cfg);
       player.setCharacter(char);
-      attachNameLabel(char, state.name);
+      attachNameLabel(char, displayName());
     },
     openStudio,
     showMap,
@@ -1285,6 +1438,12 @@ async function boot() {
   });
 
   /* character flow */
+  if (!authEnsure()) {
+    mode = 'auth';
+    requestAnimationFrame(loop);
+    authPendingResolve = () => authFinishAfterSignIn();
+    return;
+  }
   if (state.character) {
     buildPlayer(state.character);
     currentLoc = LOC_META[state.lastLoc] ? state.lastLoc : 'city';
@@ -1300,11 +1459,11 @@ async function boot() {
     ui.showHUD(true);
     ui.setLoading(1, 'Siap menjelajah!');
     setTimeout(() => { ui.hideLoading(); ui.fade(false); }, 380);
-    ui.toast('Selamat datang kembali, ' + state.name + ' ✦');
+    ui.toast('Selamat datang kembali, ' + displayName() + ' ✦');
   } else {
     mode = 'preview';
     const cfg = randomConfig(defaultConfig('human'));
-    cfg.name = 'Explorer';
+    cfg.name = displayName();
     buildPreview(cfg);
     ui.setLoading(1, 'Buat karaktermu');
     setTimeout(() => {
@@ -1319,9 +1478,10 @@ async function boot() {
 }
 
 function finishCharacter(cfg, m) {
-  cfg.name = (cfg.name || 'Explorer').slice(0, 16);
+  cfg.name = isDeveloper() ? 'Astra Develop' : (cfg.name || 'Explorer').slice(0, 16);
   state.character = cfg;
   state.name = cfg.name;
+  if (isDeveloper()) state.role = 'developer';
   state.lastLoc = state.lastLoc || 'city';
   store.commit();
   studio.close();
@@ -1493,7 +1653,11 @@ window.__ASTRAVIA = {
   get youtube() { return ytGetCurrent(); },
   get youtubePlaying() { return ytPlaying; },
   get youtubeOwner() { return { hasPin: !!ytStoredOwner()?.hash, unlocked: ytOwnerUnlocked }; },
+  get role() { return state.role; },
+  get account() { return store.getActiveAccount?.() || null; },
+  authGate: () => authEnsure(),
   setYoutubeVideo: (link, title) => {
+    if (!isDeveloper()) return { ok: false, error: 'Hanya Astra Develop yang bisa mengganti video.' };
     if (!ytOwnerUnlocked) return { ok: false, error: 'PIN pemilik belum dibuka.' };
     const vid = youtubeIdFrom(link);
     if (!vid) return { ok: false, error: 'Link YouTube tidak valid.' };

@@ -29,6 +29,7 @@ function freshState() {
   return {
     version: 1,
     name: 'Explorer',
+    role: 'explorer',
     coins: 500,
     character: DEFAULT_CHARACTER,
     inventory: [],
@@ -95,10 +96,80 @@ export function addAchievement(id, label) {
   state.achievements.push({ id, label, at: Date.now() });
   commit(); return true;
 }
+/* ---------------- local accounts (Sign Up / Sign In on this device) ----------------
+   Visitors create an Explorer account. The device owner account has the
+   'developer' role and is displayed as "Astra Develop". One game save is
+   shared on the device; the active account decides the role + video panel. */
+const ACCOUNTS_KEY = 'astravia.accounts.v1';
+
+export function loadAccounts() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || 'null');
+    if (raw && Array.isArray(raw.accounts)) return raw;
+  } catch { /* ignore */ }
+  return { accounts: [], activeId: null };
+}
+export function saveAccounts(data) {
+  try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(data)); } catch { /* private mode */ }
+}
+export function getActiveAccount() {
+  const data = loadAccounts();
+  return data.accounts.find((a) => a.id === data.activeId) || null;
+}
+export function signUpAccount({ name, email, passHash }) {
+  const data = loadAccounts();
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (data.accounts.some((a) => a.email && a.email.toLowerCase() === cleanEmail)) {
+    return { ok: false, error: 'Email ini sudah punya akun. Tekan Sign In.' };
+  }
+  const account = {
+    id: 'acc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    name: String(name || '').trim().slice(0, 16) || 'Explorer',
+    email: cleanEmail,
+    passHash: passHash || '',
+    role: 'explorer',
+    createdAt: Date.now()
+  };
+  data.accounts.push(account);
+  data.activeId = account.id;
+  saveAccounts(data);
+  return { ok: true, account };
+}
+export function signInAccount(email, passHash) {
+  const data = loadAccounts();
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const account = data.accounts.find((a) => a.email && a.email.toLowerCase() === cleanEmail && a.passHash && a.passHash === passHash);
+  if (!account) return { ok: false, error: 'Email atau kata sandi salah. Belum punya akun? Tekan Buat Akun.' };
+  data.activeId = account.id;
+  saveAccounts(data);
+  return { ok: true, account };
+}
+export function activateDeveloperAccount() {
+  const data = loadAccounts();
+  let account = data.accounts.find((a) => a.role === 'developer');
+  if (!account) {
+    account = {
+      id: 'developer', name: 'Astra Develop', email: '', passHash: '',
+      role: 'developer', createdAt: Date.now()
+    };
+    data.accounts.push(account);
+  }
+  account.name = 'Astra Develop';
+  data.activeId = account.id;
+  saveAccounts(data);
+  return account;
+}
+export function signOutAccount() {
+  const data = loadAccounts();
+  data.activeId = null;
+  saveAccounts(data);
+}
 export function resetProgress() {
   const name = state.name;
+  const role = state.role;
   state = freshState();
   state.name = name;
+  if (role) state.role = role;
   commit();
 }
 export function exportSave() { return JSON.stringify(state); }
