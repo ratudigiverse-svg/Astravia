@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=62';
-import { STORIES } from './activities.js?v=62';
+import { ui } from './ui.js?v=63';
+import { STORIES } from './activities.js?v=63';
 
 /* ============================================================
    ASTRAVIA library reading flow:
@@ -18,7 +18,7 @@ const SEATS = [
   { x: 6, z: 4.4 }
 ];
 const AUTO_MS = 4200;
-const FLIP_MS = 820;
+const FLIP_MS = 980;
 
 const $ = (s) => document.querySelector(s);
 const titleCase = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -60,6 +60,8 @@ export function createLibrary(ctx) {
   let pages = [];
   let pageIndex = 0; /* left page of the spread */
   let flipping = false;
+  let introTimer = null;
+  let introDone = false;
   let auto = true;
   let autoTimer = null;
   let welcomed = false;
@@ -181,7 +183,8 @@ export function createLibrary(ctx) {
   function armAuto() {
     stopAuto();
     if (!auto || !isOpen() || flipping || pageIndex >= maxLeft()) return;
-    autoTimer = setTimeout(() => { flipNext(); }, AUTO_MS);
+    const delay = !introDone ? Math.max(0, AUTO_MS - 1250) : AUTO_MS;
+    autoTimer = setTimeout(() => { flipNext(); }, delay);
   }
   function restartAuto() {
     restartProgress();
@@ -194,9 +197,54 @@ export function createLibrary(ctx) {
     if (auto) restartAuto(); else stopAuto();
   }
 
+  /* ---------- cover opening: a leaf turns over from the closed cover --- */
+  function pageScale() {
+    const w = els.leaf?.getBoundingClientRect?.().width || 0;
+    return w > 0 ? Math.max(0.55, Math.min(1, w / 340)) : 1;
+  }
+  function playBookIntro() {
+    const leaf = els.leaf;
+    if (!leaf) return;
+    introDone = false;
+    if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    stopAuto();
+    leaf.classList.remove('prev-mode');
+    setFace(els.leafFront, pages[1]);
+    setFace(els.leafBack, pages[2]);
+    leaf.style.transition = 'none';
+    leaf.classList.add('cover-start');
+    leaf.style.transform = `rotateY(0deg) scale(${pageScale()})`;
+    void leaf.offsetWidth;
+    leaf.classList.remove('cover-start');
+    leaf.classList.add('intro-flip');
+    const bk = $('#book');
+    if (bk) { bk.classList.remove('cover-open'); void bk.offsetWidth; bk.classList.add('cover-open'); }
+    leaf.style.transform = 'rotateY(-180deg) scale(1)';
+    introTimer = setTimeout(() => {
+      introTimer = null;
+      introDone = true;
+      leaf.classList.remove('intro-flip', 'cover-start');
+      leaf.style.transform = 'rotateY(0deg) scale(1)';
+      const bk2 = $('#book');
+      if (bk2) bk2.classList.remove('cover-open');
+      flipping = false;
+      renderSpread();
+      armAuto();
+    }, 1250);
+  }
+
   /* ---------- flipping ---------- */
   function flipNext() {
     if (flipping || pageIndex >= maxLeft()) return false;
+    if (!introDone) {
+      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+      introDone = true;
+      els.leaf.classList.remove('intro-flip', 'cover-start');
+      els.leaf.style.transition = 'none';
+      els.leaf.style.transform = 'rotateY(0deg) scale(1)';
+      flipping = false;
+      renderSpread();
+    }
     flipping = true;
     stopAuto();
     const leaf = els.leaf;
@@ -219,6 +267,15 @@ export function createLibrary(ctx) {
 
   function flipPrev() {
     if (flipping || pageIndex <= 0) return false;
+    if (!introDone) {
+      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+      introDone = true;
+      els.leaf.classList.remove('intro-flip', 'cover-start');
+      els.leaf.style.transition = 'none';
+      els.leaf.style.transform = 'rotateY(0deg) scale(1)';
+      flipping = false;
+      renderSpread();
+    }
     flipping = true;
     stopAuto();
     const leaf = els.leaf;
@@ -261,11 +318,17 @@ export function createLibrary(ctx) {
     void $('#readerCard')?.offsetWidth;
     $('#readerCard')?.classList.add('fade-in');
     renderSpread();
-    armAuto();
+    flipping = true;
+    playBookIntro();
   }
 
   function closeReader() {
     if (!isOpen()) return;
+    if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    introDone = true;
+    els.leaf?.classList.remove('intro-flip', 'cover-start');
+    const bk3 = $('#book'); if (bk3) bk3.classList.remove('cover-open');
+    els.leaf && (els.leaf.style.transform = 'rotateY(0deg) scale(1)');
     stopAuto();
     flipping = false;
     els.root.classList.add('hidden');
@@ -388,6 +451,16 @@ export function createLibrary(ctx) {
     if (e.code === 'ArrowRight' || e.code === 'Space') { e.preventDefault(); flipNext(); }
     if (e.code === 'ArrowLeft') { e.preventDefault(); flipPrev(); }
   });
+  /* tap on the book: right half = next page, left half = previous */
+  els.root?.addEventListener('pointerup', (e) => {
+    if (e.target?.closest?.('#readerCard .reader-arrow, #readerCard button')) return;
+    const bookEl = $('#book');
+    if (!bookEl || !isOpen()) return;
+    const r = bookEl.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    if (e.clientX >= r.left + r.width / 2) flipNext(); else flipPrev();
+  });
+
   /* swipe on the book */
   let touchX = null;
   els.root?.addEventListener('touchstart', (e) => { touchX = e.changedTouches?.[0]?.clientX ?? null; }, { passive: true });
