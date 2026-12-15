@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=92';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=92';
-import { Player } from './player.js?v=92';
-import { ui } from './ui.js?v=92';
-import { CharacterStudio } from './characterUI.js?v=92';
-import { createActivities, CAFE_MENU } from './activities.js?v=92';
-import { createLibrary } from './library.js?v=92';
-import * as store from './store.js?v=92';
-import { net } from './multiplayer.js?v=92';
-import { createVoice } from './voice.js?v=92';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=92';
-import { createVR, vrDeviceLabel } from './vr.js?v=92';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=93';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=93';
+import { Player } from './player.js?v=93';
+import { ui } from './ui.js?v=93';
+import { CharacterStudio } from './characterUI.js?v=93';
+import { createActivities, CAFE_MENU } from './activities.js?v=93';
+import { createLibrary } from './library.js?v=93';
+import * as store from './store.js?v=93';
+import { net } from './multiplayer.js?v=93';
+import { createVoice } from './voice.js?v=93';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=93';
+import { createVR, vrDeviceLabel } from './vr.js?v=93';
 
 /* ============================================================
    ASTRAVIA — main
@@ -89,7 +89,7 @@ function initThree() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.16;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -102,7 +102,7 @@ function initThree() {
   camera.position.set(0, 3.6, 24);
 
   scene.environment = envTex;
-  const hemi = new THREE.HemisphereLight(0xd9d4ff, 0x1a2038, 0.9);
+  const hemi = new THREE.HemisphereLight(0xe2dcff, 0x232a48, 0.95);
   scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff0d0, 2.4);
   key.position.set(26, 40, 18);
@@ -112,9 +112,10 @@ function initThree() {
   key.shadow.camera.top = 45; key.shadow.camera.bottom = -45;
   key.shadow.camera.near = 5; key.shadow.camera.far = 140;
   key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.04;
+  key.shadow.normalBias = 0.05;
+  key.shadow.radius = 3;
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9d86dd, 1.1);
+  const rim = new THREE.DirectionalLight(0xa894e8, 1.2);
   rim.position.set(-22, 16, -20);
   scene.add(rim);
   const amb = new THREE.AmbientLight(0xffffff, 0.16);
@@ -122,7 +123,7 @@ function initThree() {
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.075;
+  controls.dampingFactor = 0.09;
   controls.enablePan = false;
   controls.minDistance = 3.4;
   controls.maxDistance = 11;
@@ -139,7 +140,7 @@ function initThree() {
   previewCamera.position.set(0, 1.55, 4.1);
   previewControls = new OrbitControls(previewCamera, renderer.domElement);
   previewControls.enableDamping = true;
-  previewControls.dampingFactor = 0.08;
+  previewControls.dampingFactor = 0.09;
   previewControls.enablePan = false;
   previewControls.minDistance = 2.0;
   previewControls.maxDistance = 12;
@@ -2253,7 +2254,7 @@ function loop(now) {
   } else {
     /* camera follow */
     const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.15, player.pos.z);
-    controls.target.lerp(tgt, Math.min(1, dt * 7));
+    controls.target.lerp(tgt, Math.min(1, dt * 6));
     controls.update();
     if (INTERIORS.includes(currentLoc)) {
       const b = LOC_META[currentLoc].bounds;
@@ -2323,14 +2324,15 @@ function loop(now) {
       const fps = fpsFrames / fpsTime;
       fpsFrames = 0; fpsTime = 0;
       const pr = renderer.getPixelRatio();
-      if (fps < 26 && pr > 0.75) renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
-      else if (fps > 55 && pr < maxPixelRatio) renderer.setPixelRatio(Math.min(maxPixelRatio, pr + 0.25));
+      if (fps < 26 && pr > 0.75) renderer.setPixelRatio(Math.max(0.75, pr - 0.12));
+      else if (fps > 55 && pr < maxPixelRatio) renderer.setPixelRatio(Math.min(maxPixelRatio, pr + 0.12));
     }
   }
   if (scene) {
     for (const L of scene.children) {
       if (L.isDirectionalLight && L.castShadow) {
-        L.target.position.copy(player?.group?.position || L.target.position);
+        const tp = player?.group?.position;
+        if (tp) L.target.position.lerp(tp, Math.min(1, dt * 5));
         L.target.updateMatrixWorld();
       }
     }

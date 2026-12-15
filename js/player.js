@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { floorHeightAt, stairHeightAt, STAIR } from './world.js?v=92';
+import { floorHeightAt, stairHeightAt, STAIR } from './world.js?v=93';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -131,7 +131,7 @@ export class Player {
     let diff = angle - this.facing;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
-    this.facing += diff * Math.min(1, dt * rate);
+    this.facing += diff * Math.min(1, 1 - Math.exp(-rate * Math.max(0, dt)));
   }
   _stepWalk(dt) {
     const dx = this.walkTarget.x - this.pos.x;
@@ -222,9 +222,11 @@ export class Player {
     this.running = wantsRun && !this.exhausted && this.stamina > 0;
 
     const speedMax = (this.running ? 6.6 : 3.4) * (this.lowGravity ? 0.85 : 1);
-    const accel = this.grounded ? 14 : 5;
-    this.vel.x += (move.x * speedMax - this.vel.x) * Math.min(1, accel * dt);
-    this.vel.z += (move.z * speedMax - this.vel.z) * Math.min(1, accel * dt);
+    /* frame-rate independent smoothing: start and stop ease in and out */
+    const smooth = (k) => 1 - Math.exp(-k * Math.max(0, dt));
+    const accel = this.grounded ? (moving ? 11 : 15) : 4;
+    this.vel.x += (move.x * speedMax - this.vel.x) * smooth(accel);
+    this.vel.z += (move.z * speedMax - this.vel.z) * smooth(accel);
 
     if (input.jump && this.grounded) {
       this.vel.y = this.lowGravity ? 5.6 : 6.4;
@@ -276,7 +278,7 @@ export class Player {
       let diff = target - this.facing;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      this.facing += diff * Math.min(1, dt * 12);
+      this.facing += diff * Math.min(1, (1 - Math.exp(-12 * Math.max(0, dt))));
     }
 
     if (this.group.parent !== undefined) {

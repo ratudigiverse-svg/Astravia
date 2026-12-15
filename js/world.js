@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=92';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=93';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -519,17 +519,35 @@ const cityFabricMat = new THREE.MeshStandardMaterial({ map: cityFabricTex, color
 const cityFabricCreamTex = fabricTexture('#f1e3c8'); cityFabricCreamTex.repeat.set(3, 1);
 const cityFabricCreamMat = new THREE.MeshStandardMaterial({ map: cityFabricCreamTex, color: 0xffffff, roughness: 0.95, metalness: 0.0 });
 const cityGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x9db4d8, transparent: true, opacity: 0.34, roughness: 0.06, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5, side: THREE.DoubleSide });
+/* bahan luar ruangan: tanah, daun, dan air yang lebih nyata, tangkai halus */
+const leafTexA = fabricTexture('#87ab8b'); leafTexA.repeat.set(3, 2);
+const leafMatA = new THREE.MeshStandardMaterial({ map: leafTexA, color: 0xd7e8d2, roughness: 0.95, metalness: 0 });
+const leafTexB = fabricTexture('#a4c099'); leafTexB.repeat.set(3, 2);
+const leafMatB = new THREE.MeshStandardMaterial({ map: leafTexB, color: 0xe2efdc, roughness: 0.95, metalness: 0 });
+const leafTexC = fabricTexture('#8fa8c8'); leafTexC.repeat.set(3, 2);
+const leafMatC = new THREE.MeshStandardMaterial({ map: leafTexC, color: 0xdde8f5, roughness: 0.95, metalness: 0 });
+const leafMats = [leafMatA, leafMatB, leafMatC];
+const grassTex = stoneTexture('#2e463d', 'rgba(230,255,230,0.10)', 512, 10); grassTex.repeat.set(14, 14);
+const grassMat = new THREE.MeshStandardMaterial({ map: grassTex, color: 0xb9d2c2, roughness: 0.96, metalness: 0.01 });
+const sandTex = stoneTexture('#cdb083', 'rgba(255,250,230,0.20)', 512, 8); sandTex.repeat.set(12, 12);
+const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, color: 0xf0dfba, roughness: 0.9, metalness: 0.02 });
+const nusaGroundTex = stoneTexture('#466b4e', 'rgba(240,255,230,0.12)', 512, 10); nusaGroundTex.repeat.set(12, 12);
+const nusaGroundMat = new THREE.MeshStandardMaterial({ map: nusaGroundTex, color: 0xc4dcbc, roughness: 0.95, metalness: 0.01 });
+const waterTex = marbleTexture(256); waterTex.repeat.set(2, 2);
+const waterMat = new THREE.MeshPhysicalMaterial({ map: waterTex, color: 0x8ec7e8, transparent: true, opacity: 0.88, roughness: 0.1, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.4, emissive: 0x1c4a66, emissiveIntensity: 0.3 });
+const waterMatSoft = new THREE.MeshPhysicalMaterial({ color: 0x9fd4ec, transparent: true, opacity: 0.8, roughness: 0.12, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.3, emissive: 0x1f546e, emissiveIntensity: 0.28 });
+const smoothSeg = (geo) => { geo.computeVertexNormals(); return geo; };
 function buildCity(nebulaTex) {
   const g = new THREE.Group();
   /* ground */
-  const groundTex = stoneTexture('#1a2340', 'rgba(247,241,228,0.07)', 512, 10);
-  groundTex.repeat.set(16, 16);
+  const groundTex = stoneTexture('#232f52', 'rgba(247,241,228,0.10)', 512, 10);
+  groundTex.repeat.set(20, 20);
   const ground = plane(g, 200, 200, new THREE.MeshStandardMaterial({ map: groundTex, color: 0xffffff, roughness: 0.95, metalness: 0.02 }), 0, -0.02, 0);
   ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
   /* plaza stone */
-  const plazaTex = stoneTexture('#2a3557', 'rgba(247,241,228,0.14)', 512, 8);
-  plazaTex.repeat.set(12, 12);
-  const plaza = plane(g, 94, 94, new THREE.MeshStandardMaterial({ map: plazaTex, color: 0xffffff, roughness: 0.42, metalness: 0.08, envMapIntensity: 1.05 }), 0, 0.0, 0);
+  const plazaTex = stoneTexture('#35436b', 'rgba(247,241,228,0.18)', 1024, 8);
+  plazaTex.repeat.set(16, 16);
+  const plaza = plane(g, 94, 94, new THREE.MeshPhysicalMaterial({ map: plazaTex, color: 0xffffff, roughness: 0.34, metalness: 0.08, clearcoat: 0.35, clearcoatRoughness: 0.2, envMapIntensity: 1.15 }), 0, 0.0, 0);
   plaza.rotation.x = -Math.PI / 2;
   plaza.castShadow = false;
   /* paths */
@@ -568,7 +586,7 @@ function buildCity(nebulaTex) {
   /* steps */
   for (let i = 0; i < 4; i++) rawBox(lib, 15 - i * 1.2, 0.35, 1.6 + i * 1.1, cityMarbleMat, 0, 0.18 + i * 0.34, 10.2 + i * 0.9);
   /* dome */
-  const dome = mesh(lib, new THREE.SphereGeometry(8, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), M(0x2b3558, { roughness: 0.4, metalness: 0.35 }), 0, 20, -2);
+  const dome = mesh(lib, smoothSeg(new THREE.SphereGeometry(8, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2)), M(0x33406b, { roughness: 0.34, metalness: 0.42, envMapIntensity: 1.2 }), 0, 20, -2);
   dome.scale.set(1, 0.65, 1);
   mesh(lib, new THREE.TorusGeometry(8, 0.22, 8, 40), M(P.gold, { metalness: 0.8, roughness: 0.2 }), 0, 20, -2).rotation.x = Math.PI / 2;
   /* spire */
@@ -639,24 +657,24 @@ function buildCity(nebulaTex) {
 
   /* outdoor learning gazebo */
   const out = new THREE.Group(); out.position.set(0, 0, 29); g.add(out);
-  cyl(out, 7, 7, 0.4, 0xe7e0cf, 0, 0.2, 0, 32);
+  rawCyl(out, 7, 7, 0.4, cityMarbleMat, 0, 0.2, 0, 48);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     cyl(out, 0.14, 0.14, 4.6, P.gold, Math.cos(a) * 6, 2.5, Math.sin(a) * 6, 8, { metalness: 0.6 });
   }
-  const gdome = mesh(out, new THREE.SphereGeometry(6.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({
+  const gdome = mesh(out, smoothSeg(new THREE.SphereGeometry(6.4, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2)), new THREE.MeshPhysicalMaterial({
     color: 0xcfe0ff, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide
   }), 0, 0.35, 0);
   gdome.scale.y = 0.62;
   mesh(out, new THREE.TorusGeometry(6.4, 0.16, 6, 40), M(P.gold, { metalness: 0.7 }), 0, 0.5, 0).rotation.x = Math.PI / 2;
-  box(out, 7, 2.6, 0.3, 0x1c2748, 0, 2.4, -4.6);
+  rawBox(out, 7, 2.6, 0.3, new THREE.MeshStandardMaterial({ color: 0x22305c, roughness: 0.35, metalness: 0.25, envMapIntensity: 1.1 }), 0, 2.4, -4.6);
   sign(out, 'OUTDOOR LEARNING', 'Belajar di bawah bintang', 6.4, 1.6, 0, 4.3, -4.4);
   /* benches around */
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + 0.4;
     const b = new THREE.Group(); b.position.set(Math.cos(a) * 9.5, 0, Math.sin(a) * 9.5); b.rotation.y = -a; out.add(b);
-    box(b, 3, 0.14, 0.8, P.cream, 0, 0.5, 0);
-    box(b, 3, 0.6, 0.12, P.cream, 0, 0.85, -0.36);
+    rawBox(b, 3, 0.14, 0.8, cityFabricCreamMat, 0, 0.5, 0);
+    rawBox(b, 3, 0.6, 0.12, cityWoodLightMat, 0, 0.85, -0.36);
     box(b, 0.12, 0.5, 0.7, P.gold, -1.3, 0.25, 0);
     box(b, 0.12, 0.5, 0.7, P.gold, 1.3, 0.25, 0);
   }
@@ -664,12 +682,13 @@ function buildCity(nebulaTex) {
   /* fountain */
   const f = new THREE.Group(); f.position.set(0, 0, 0); g.add(f);
   rawCyl(f, 4, 4.2, 0.6, cityMarbleMat, 0, 0.3, 0, 32);
-  cyl(f, 3.6, 3.6, 0.15, 0x6ea8c8, 0, 0.62, 0, 32, { roughness: 0.12, metalness: 0.5, emissive: 0x2a5a7a, emissiveIntensity: 0.35 });
+  const fw1 = cyl(f, 3.6, 3.6, 0.15, 0x6ea8c8, 0, 0.62, 0, 48); fw1.material = waterMat; fw1.castShadow = false;
   rawCyl(f, 0.5, 0.9, 1.6, cityMarbleMat, 0, 1.2, 0, 16);
   rawCyl(f, 2.2, 2.2, 0.16, cityMarbleMat, 0, 2, 0, 24);
-  cyl(f, 1.9, 1.9, 0.1, 0x7fb9d8, 0, 2.1, 0, 24, { roughness: 0.1, metalness: 0.5, emissive: 0x2a6a8a, emissiveIntensity: 0.35 });
+  const fw2 = cyl(f, 1.9, 1.9, 0.1, 0x7fb9d8, 0, 2.1, 0, 40); fw2.material = waterMatSoft; fw2.castShadow = false;
   sph(f, 0.4, P.gold, 0, 2.6, 0, 14, { metalness: 0.9, roughness: 0.2 });
-  const fountainLight = new THREE.PointLight(0xa9d8ff, 12, 18); fountainLight.position.set(0, 2.4, 0); f.add(fountainLight);
+  const fountainLight = new THREE.PointLight(0xa9d8ff, 16, 20); fountainLight.position.set(0, 2.4, 0); f.add(fountainLight);
+  const fountainWarm = new THREE.PointLight(0xffe6b8, 6, 12, 1.8); fountainWarm.position.set(0, 3.4, 0); f.add(fountainWarm);
   halo(f, 0xa9d8ff, 6.2, 0, 1.4, 0, 0.22);
   halo(f, 0xffe9b8, 2.4, 0, 2.6, 0, 0.45);
   [[6.2, 0.6], [8.6, 0.4]].forEach(([r, op]) => {
@@ -685,9 +704,12 @@ function buildCity(nebulaTex) {
     if (Math.abs(x) < 9 || Math.abs(z) < 10) continue;
     if (inDistrict(x, z)) continue;
     const tr = new THREE.Group(); tr.position.set(x, 0, z); g.add(tr);
-    rawCyl(tr, 0.22, 0.32, 2.4, cityWoodDarkMat, 0, 1.2, 0, 8);
-    sph(tr, rand(1.2, 1.8), i % 3 === 0 ? 0x8fb9a8 : i % 3 === 1 ? 0xa8c6a0 : 0xb7c9d9, 0, 3.2, 0, 12, { roughness: 0.85 });
-    sph(tr, 0.7, P.cream, 0.6, 2.6, 0.3, 10, { emissive: 0x6a7fb0, emissiveIntensity: 0.2 });
+    rawCyl(tr, 0.22, 0.32, 2.4, cityWoodDarkMat, 0, 1.2, 0, 20);
+    const cr = rand(1.2, 1.8), lm = leafMats[i % 3];
+    mesh(tr, smoothSeg(new THREE.SphereGeometry(cr, 28, 20)), lm, 0, 3.35, 0);
+    mesh(tr, smoothSeg(new THREE.SphereGeometry(cr * 0.62, 22, 16)), lm, 0.72, 2.75, 0.28);
+    mesh(tr, smoothSeg(new THREE.SphereGeometry(cr * 0.55, 22, 16)), lm, -0.66, 2.85, -0.24);
+    sph(tr, 0.7, P.cream, 0.6, 2.6, 0.3, 18, { emissive: 0x6a7fb0, emissiveIntensity: 0.2 });
   }
   const poolMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false });
   for (let i = 0; i < 12; i++) {
@@ -701,6 +723,14 @@ function buildCity(nebulaTex) {
     const pool = mesh(lamp, new THREE.CircleGeometry(2, 20), poolMat, 0, 0.045, 0);
     pool.rotation.x = -Math.PI / 2;
     halo(lamp, 0xffd98a, 3.4, 0, 4.4, 0, 0.5);
+  }
+  /* lampu hangat kecil di tiang yang sudah ada (di atas kepala pemain) */
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const x = Math.cos(a) * 26, z = Math.sin(a) * 22;
+    if (Math.abs(x) < 8 && z > -20) continue;
+    if (inDistrict(x, z)) continue;
+    const pl2 = new THREE.PointLight(0xffd98a, 7, 11, 1.8); pl2.position.set(x, 4.1, z); g.add(pl2);
   }
   /* floating crystals */
   const crystalGeo = new THREE.OctahedronGeometry(0.4);
@@ -727,7 +757,7 @@ function buildCity(nebulaTex) {
   [[-6.5, 7], [6.5, 7], [-6.5, 15], [6.5, 15]].forEach(([x, z], i) => {
     const pl = new THREE.Group(); pl.position.set(x, 0, z); g.add(pl);
     rawCyl(pl, 0.75, 0.6, 0.9, cityMarbleMat, 0, 0.45, 0, 12);
-    sph(pl, 0.9, i % 2 ? 0x9dbb9a : 0x8fb9a8, 0, 1.55, 0, 12, { roughness: 0.9 });
+    mesh(pl, smoothSeg(new THREE.SphereGeometry(0.9, 26, 18)), leafMats[i % 3], 0, 1.55, 0);
     sph(pl, 0.42, 0xe8c46a, 0.32, 1.9, 0.28, 10, { emissive: 0xc99a3a, emissiveIntensity: 0.35 });
     sph(pl, 0.3, 0xd9a7c7, -0.35, 1.75, 0.3, 10, { emissive: 0x9a5a78, emissiveIntensity: 0.3 });
   });
@@ -773,17 +803,17 @@ function addMosque(g) {
   path.rotation.x = -Math.PI / 2;
 
   /* prayer hall */
-  box(mq, 11, 9, 14, wall, 1.2, 4.5, 0);
-  box(mq, 11.8, 0.6, 14.8, P.cream, 1.2, 9.3, 0);
+  rawBox(mq, 11, 9, 14, cityWallMat, 1.2, 4.5, 0);
+  rawBox(mq, 11.8, 0.6, 14.8, cityMarbleMat, 1.2, 9.3, 0);
   goldTrim(mq, 0.3, 0.24, 14.2, -4.32, 8.4, 0);
   goldTrim(mq, 0.3, 0.24, 14.2, 6.72, 8.4, 0);
   goldTrim(mq, 11.2, 0.24, 0.3, 1.2, 8.4, 7.32);
   goldTrim(mq, 11.2, 0.24, 0.3, 1.2, 8.4, -7.32);
 
   /* dome drum and dome */
-  cyl(mq, 4.3, 4.5, 1.8, wall, 1.2, 10.5, 0, 28);
+  rawCyl(mq, 4.3, 4.5, 1.8, cityWallMat, 1.2, 10.5, 0, 48);
   mesh(mq, new THREE.TorusGeometry(4.45, 0.2, 8, 40), M(P.gold, { metalness: 0.8, roughness: 0.22 }), 1.2, 11.4, 0).rotation.x = Math.PI / 2;
-  const dome = mesh(mq, new THREE.SphereGeometry(4.8, 30, 16, 0, Math.PI * 2, 0, Math.PI / 2), M(domeColor, { roughness: 0.18, metalness: 0.45, envMapIntensity: 1.3 }), 1.2, 11.4, 0);
+  const dome = mesh(mq, smoothSeg(new THREE.SphereGeometry(4.8, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2)), M(domeColor, { roughness: 0.16, metalness: 0.5, envMapIntensity: 1.4 }), 1.2, 11.4, 0);
   dome.scale.y = 1.02;
   /* gold ribs over the dome */
   for (let i = 0; i < 4; i++) {
@@ -800,13 +830,13 @@ function addMosque(g) {
 
   /* four minarets */
   [[-4.6, -7.6], [-4.6, 7.6], [6.6, -7.6], [6.6, 7.6]].forEach(([mx, mz]) => {
-    box(mq, 2, 3.2, 2, wall, mx, 1.6, mz);
+    rawBox(mq, 2, 3.2, 2, cityWallMat, mx, 1.6, mz);
     goldTrim(mq, 1.9, 0.2, 1.9, mx, 3.3, mz);
-    cyl(mq, 0.72, 0.92, 10.5, wall, mx, 8.5, mz, 16);
+    rawCyl(mq, 0.72, 0.92, 10.5, cityWallMat, mx, 8.5, mz, 32);
     cyl(mq, 1.25, 1.0, 0.4, P.cream, mx, 13.9, mz, 16);
     mesh(mq, new THREE.TorusGeometry(1.3, 0.1, 6, 24), M(P.gold, { metalness: 0.8 }), mx, 14.1, mz).rotation.x = Math.PI / 2;
     cyl(mq, 0.55, 0.65, 2.4, wall, mx, 15.3, mz, 12);
-    const cap = mesh(mq, new THREE.SphereGeometry(1.0, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(domeColor, { roughness: 0.3, metalness: 0.35 }), mx, 16.4, mz);
+    const cap = mesh(mq, smoothSeg(new THREE.SphereGeometry(1.0, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), M(domeColor, { roughness: 0.28, metalness: 0.4, envMapIntensity: 1.3 }), mx, 16.4, mz);
     cap.scale.y = 1.1;
     cyl(mq, 0.07, 0.14, 1.2, P.gold, mx, 18.4, mz, 6, { metalness: 0.85 });
     sph(mq, 0.16, P.gold, mx, 19.1, mz, 10, { emissive: 0x8a6a2f, emissiveIntensity: 0.5 });
@@ -874,15 +904,15 @@ function addCityDistricts(g) {
   mesh(gal, new THREE.CircleGeometry(0.55, 18), G(0xe8c46a, 0.9), 6.05, 6.1, 1.2).rotation.y = Math.PI / 2;
   [-5.2, 5.2].forEach((px) => {
     box(gal, 2.2, 0.9, 1.4, P.cream, px, 0.45, -4.1);
-    sph(gal, 0.62, 0x8fb9a8, px, 1.25, -4.1, 12, { roughness: 0.85 });
+    mesh(gal, smoothSeg(new THREE.SphereGeometry(0.62, 24, 16)), leafMatA, px, 1.25, -4.1);
     sph(gal, 0.3, 0xd9a7c7, px + 0.4, 1.5, -4.2, 10, { emissive: 0x9a5a78, emissiveIntensity: 0.25 });
   });
 
   /* --- Astra Observatory --- */
   const obs = new THREE.Group(); obs.position.set(25, 0, 18); g.add(obs);
-  cyl(obs, 5.3, 5.8, 4.7, 0xe5dfd2, 0, 2.35, 0, 28);
+  rawCyl(obs, 5.3, 5.8, 4.7, cityWallMat2, 0, 2.35, 0, 48);
   cyl(obs, 5.55, 5.55, 0.32, P.gold, 0, 4.78, 0, 28, { metalness: 0.75 });
-  const dome = mesh(obs, new THREE.SphereGeometry(4.75, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), M(0x2b3558, { roughness: 0.35, metalness: 0.4 }), 0, 4.9, 0);
+  const dome = mesh(obs, smoothSeg(new THREE.SphereGeometry(4.75, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2)), M(0x33406b, { roughness: 0.32, metalness: 0.45, envMapIntensity: 1.25 }), 0, 4.9, 0);
   dome.scale.y = 0.85;
   mesh(obs, new THREE.TorusGeometry(4.78, 0.16, 8, 40), M(P.gold, { metalness: 0.8 }), 0, 4.92, 0).rotation.x = Math.PI / 2;
   mesh(obs, new THREE.BoxGeometry(0.7, 0.08, 6.2), G(0x9d86dd, 0.7), 0, 8.3, 0);
@@ -931,7 +961,7 @@ function addCityDistricts(g) {
     rawCyl(mk, 0.16, 0.2, 4.4, cityWoodDarkMat, px, 2.2, pz, 8);
   });
   for (let i = 0; i < 5; i++) {
-    const strip = box(mk, 2.7, 0.14, 9.6, i % 2 ? P.cream : 0xd9a7c7, -5.1 + i * 2.55, 4.55, 0);
+    const strip = rawBox(mk, 2.7, 0.14, 9.6, i % 2 ? cityFabricCreamMat : cityFabricMat, -5.1 + i * 2.55, 4.55, 0);
     strip.rotation.z = 0.1;
   }
   mesh(mk, new THREE.BoxGeometry(12.2, 0.1, 0.1), G(0xffe2a8, 1.2), 0, 4.2, 4.86);
@@ -946,8 +976,8 @@ function addCityDistricts(g) {
     sph(mk, 0.22, 0xffe9b8, px, 3.35, pz, 10, { emissive: 0xffd98a, emissiveIntensity: 1.4 });
     halo(mk, 0xffd98a, 1.9, px, 3.35, pz, 0.5);
   });
-  box(mk, 2.6, 1.6, 0.7, P.cream, -4.4, 0.8, 3.4);
-  box(mk, 2.4, 1.4, 0.6, P.cream, 4.4, 0.7, 3.4);
+  rawBox(mk, 2.6, 1.6, 0.7, cityWoodLightMat, -4.4, 0.8, 3.4);
+  rawBox(mk, 2.4, 1.4, 0.6, cityWoodLightMat, 4.4, 0.7, 3.4);
 
   /* --- Astra Transit --- */
   const tr = new THREE.Group(); tr.position.set(-35, 0, 27); g.add(tr);
@@ -1827,9 +1857,9 @@ function buildMall() {
 /* ================= OUTDOOR ================= */
 function buildOutdoor(nebulaTex) {
   const g = new THREE.Group();
-  const grass = plane(g, 70, 70, 0x33463f, 0, -0.02, 0); grass.rotation.x = -Math.PI / 2; grass.material.roughness = 0.95;
+  const grass = plane(g, 70, 70, grassMat, 0, -0.02, 0); grass.rotation.x = -Math.PI / 2; grass.castShadow = false;
   /* glass gazebo dome */
-  const dome = mesh(g, new THREE.SphereGeometry(7.4, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({
+  const dome = mesh(g, smoothSeg(new THREE.SphereGeometry(7.4, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2)), new THREE.MeshPhysicalMaterial({
     color: 0xcfe0ff, transparent: true, opacity: 0.26, roughness: 0.04, metalness: 0.15, side: THREE.DoubleSide
   }), 0, 0.2, 0);
   dome.scale.y = 0.6;
@@ -1837,9 +1867,9 @@ function buildOutdoor(nebulaTex) {
     const a = (i / 8) * Math.PI * 2;
     cyl(g, 0.12, 0.14, 4.4, P.gold, Math.cos(a) * 7, 2.2, Math.sin(a) * 7, 8, { metalness: 0.7 });
   }
-  cyl(g, 6.4, 6.4, 0.25, 0xe7e0cf, 0, 0.1, 0, 32);
+  rawCyl(g, 6.4, 6.4, 0.25, cityMarbleMat, 0, 0.1, 0, 48);
   /* info screen */
-  box(g, 9, 4, 0.4, 0x1b2444, 0, 2.6, -5);
+  rawBox(g, 9, 4, 0.4, new THREE.MeshStandardMaterial({ color: 0x1f2a52, roughness: 0.32, metalness: 0.3, envMapIntensity: 1.1 }), 0, 2.6, -5);
   const infoTex = (() => {
     const c = document.createElement('canvas'); c.width = 900; c.height = 400;
     const ctx = c.getContext('2d');
@@ -1857,18 +1887,18 @@ function buildOutdoor(nebulaTex) {
   })();
   mesh(g, new THREE.PlaneGeometry(8.4, 3.6), new THREE.MeshBasicMaterial({ map: infoTex }), 0, 2.6, -4.78);
   /* floor and seating under dome */
-  const circle = mesh(g, new THREE.CircleGeometry(6.2, 40), M(0xd9d2bf, { roughness: 0.9 }), 0, 0.14, 0);
+  const circle = mesh(g, smoothSeg(new THREE.CircleGeometry(6.2, 64)), cityFabricCreamMat, 0, 0.14, 0);
   circle.rotation.x = -Math.PI / 2;
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.2;
     const b = new THREE.Group(); b.position.set(Math.cos(a) * 4.6, 0, Math.sin(a) * 4.6); b.rotation.y = -a; g.add(b);
-    box(b, 2.2, 0.14, 0.7, 0xe6d7ba, 0, 0.5, 0);
-    box(b, 2.2, 0.5, 0.1, 0xe6d7ba, 0, 0.75, -0.3);
+    rawBox(b, 2.2, 0.14, 0.7, cityFabricCreamMat, 0, 0.5, 0);
+    rawBox(b, 2.2, 0.5, 0.1, cityWoodLightMat, 0, 0.75, -0.3);
     box(b, 0.1, 0.45, 0.6, P.gold, -1, 0.24, 0);
     box(b, 0.1, 0.45, 0.6, P.gold, 1, 0.24, 0);
   }
   /* central table + hologram */
-  cyl(g, 1.8, 1.8, 0.14, P.marble, 0, 0.95, 0, 24, { roughness: 0.25 });
+  rawCyl(g, 1.8, 1.8, 0.14, cityMarbleMat, 0, 0.95, 0, 40);
   cyl(g, 0.3, 0.5, 0.9, P.gold, 0, 0.45, 0, 10);
   const holo = mesh(g, new THREE.IcosahedronGeometry(0.85, 1), new THREE.MeshBasicMaterial({ color: 0x9d86dd, wireframe: true, transparent: true, opacity: 0.6 }), 0, 1.9, 0);
   holo.userData.noMerge = true;
@@ -1877,8 +1907,10 @@ function buildOutdoor(nebulaTex) {
   /* plants, stones, lanterns */
   OUTDOOR_TREES.forEach(([x, z], i) => {
     const tr = new THREE.Group(); tr.position.set(x, 0, z); g.add(tr);
-    cyl(tr, 0.16, 0.26, 2.8, 0x6a513d, 0, 1.4, 0, 7);
-    sph(tr, 0.9 + ((i * 1.3) % 0.7), [0x8fb9a8, 0xa8c6a0, 0x7ba38f][i % 3], 0, 3.1, 0, 12, { roughness: 0.9 });
+    rawCyl(tr, 0.16, 0.26, 2.8, cityWoodDarkMat, 0, 1.4, 0, 18);
+    const or2 = 0.9 + ((i * 1.3) % 0.7), olm = leafMats[i % 3];
+    mesh(tr, smoothSeg(new THREE.SphereGeometry(or2, 26, 18)), olm, 0, 3.15, 0);
+    mesh(tr, smoothSeg(new THREE.SphereGeometry(or2 * 0.6, 20, 14)), olm, or2 * 0.55, 2.65, 0.18);
   });
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
@@ -1949,7 +1981,7 @@ function buildMoon() {
 /* ================= STORY WORLDS ================= */
 function buildStoryHist() {
   const g = new THREE.Group();
-  const sand = plane(g, 90, 90, 0xd9c08a, 0, 0, 0); sand.rotation.x = -Math.PI / 2; sand.material.roughness = 1;
+  const sand = plane(g, 90, 90, sandMat, 0, 0, 0); sand.rotation.x = -Math.PI / 2; sand.castShadow = false;
   /* pyramids */
   const pyr = (x, z, h, color) => {
     const p = mesh(g, new THREE.ConeGeometry(h * 0.95, h, 4), M(color, { roughness: 0.95 }), x, h / 2, z);
@@ -2041,10 +2073,10 @@ function buildStoryAtom() {
 
 function buildStoryNusa() {
   const g = new THREE.Group();
-  const ground = plane(g, 90, 90, 0x4f7155, 0, 0, 0); ground.rotation.x = -Math.PI / 2; ground.material.roughness = 1;
+  const ground = plane(g, 90, 90, nusaGroundMat, 0, 0, 0); ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
   /* rice terraces */
   for (let i = 0; i < 5; i++) {
-    cyl(g, 9 - i * 0.7, 9.3 - i * 0.7, 0.45, i % 2 ? 0x6f9466 : 0x87a878, -12, 0.22 + i * 0.4, -8, 24);
+    rawCyl(g, 9 - i * 0.7, 9.3 - i * 0.7, 0.45, i % 2 ? leafMatB : leafMatA, -12, 0.22 + i * 0.4, -8, 40);
   }
   /* volcano */
   const vol = mesh(g, new THREE.ConeGeometry(10, 15, 24), M(0x5d6b5a, { roughness: 1 }), 11, 7.5, -12);
