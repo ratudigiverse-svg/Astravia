@@ -97,6 +97,59 @@ export function meshSphere(r, color, seg = 16, opts = {}) {
 }
 export function at(obj, x = 0, y = 0, z = 0) { obj.position.set(x, y, z); return obj; }
 
+export function stoneTexture(base = '#2a3557', mortar = 'rgba(247,241,228,0.10)', size = 512, cells = 8) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = base; ctx.fillRect(0, 0, size, size);
+  const cell = size / cells;
+  for (let y = 0; y < cells; y++) {
+    for (let x = 0; x < cells; x++) {
+      const v = (Math.random() - 0.5) * 22;
+      ctx.fillStyle = `rgba(${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${v > 0 ? 240 : 20},${Math.abs(v) / 255})`;
+      ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+  }
+  ctx.strokeStyle = mortar; ctx.lineWidth = 3;
+  for (let i = 0; i <= cells; i++) {
+    ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(size, i * cell); ctx.stroke();
+  }
+  for (let i = 0; i < 2600; i++) {
+    const a = Math.random() * 0.16;
+    ctx.fillStyle = Math.random() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`;
+    ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+export function marbleTexture(size = 512) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ece7dc'; ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 26; i++) {
+    const y = Math.random() * size;
+    ctx.strokeStyle = `rgba(160,150,130,${0.10 + Math.random() * 0.18})`;
+    ctx.lineWidth = 0.8 + Math.random() * 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    for (let x = 0; x <= size; x += 32) ctx.lineTo(x, y + Math.sin(x * 0.02 + i) * 9 + (Math.random() - 0.5) * 6);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = `rgba(201,190,170,${Math.random() * 0.12})`;
+    ctx.fillRect(Math.random() * size, Math.random() * size, 3, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
 /* ---------- canvas textures ---------- */
 export function makeNebulaTexture(w = 1024, h = 512) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;

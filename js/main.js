@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=80';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=80';
-import { Player } from './player.js?v=80';
-import { ui } from './ui.js?v=80';
-import { CharacterStudio } from './characterUI.js?v=80';
-import { createActivities, CAFE_MENU } from './activities.js?v=80';
-import { createLibrary } from './library.js?v=80';
-import * as store from './store.js?v=80';
-import { net } from './multiplayer.js?v=80';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=80';
-import { createVR, vrDeviceLabel } from './vr.js?v=80';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=81';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=81';
+import { Player } from './player.js?v=81';
+import { ui } from './ui.js?v=81';
+import { CharacterStudio } from './characterUI.js?v=81';
+import { createActivities, CAFE_MENU } from './activities.js?v=81';
+import { createLibrary } from './library.js?v=81';
+import * as store from './store.js?v=81';
+import { net } from './multiplayer.js?v=81';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=81';
+import { createVR, vrDeviceLabel } from './vr.js?v=81';
 
 /* ============================================================
    ASTRAVIA — main
@@ -48,7 +48,7 @@ let locationName = 'Kota Astravia';
 let nearestSpot = null;
 let saveTimer = 0;
 let fpsTime = 0, fpsFrames = 0;
-const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
 const input = { x: 0, z: 0, jump: false, run: false };
 let touchRun = false;
@@ -63,24 +63,34 @@ let previewAnimTime = 0;
 function initThree() {
   const canvas = $('#game');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a1020);
+  scene.fog = new THREE.Fog(0x141b36, 55, 165);
   camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.08, 700);
   camera.position.set(0, 3.6, 24);
 
   scene.environment = envTex;
   const hemi = new THREE.HemisphereLight(0xd9d4ff, 0x1a2038, 0.9);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xfff0d0, 1.5);
+  const key = new THREE.DirectionalLight(0xfff0d0, 2.4);
   key.position.set(26, 40, 18);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -45; key.shadow.camera.right = 45;
+  key.shadow.camera.top = 45; key.shadow.camera.bottom = -45;
+  key.shadow.camera.near = 5; key.shadow.camera.far = 140;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.04;
   scene.add(key);
   const rim = new THREE.DirectionalLight(0x9d86dd, 1.1);
   rim.position.set(-22, 16, -20);
@@ -2100,6 +2110,14 @@ function loop(now) {
       else if (fps > 55 && pr < maxPixelRatio) renderer.setPixelRatio(Math.min(maxPixelRatio, pr + 0.25));
     }
   }
+  if (scene) {
+    for (const L of scene.children) {
+      if (L.isDirectionalLight && L.castShadow) {
+        L.target.position.copy(player?.group?.position || L.target.position);
+        L.target.updateMatrixWorld();
+      }
+    }
+  }
 }
 
 let resizeWidth = window.innerWidth;
@@ -2118,7 +2136,7 @@ function onResize() {
   previewCamera.aspect = camera.aspect;
   previewCamera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.innerWidth < 768 ? 1.2 : maxPixelRatio, maxPixelRatio));
+  renderer.setPixelRatio(Math.min(window.innerWidth < 768 ? 1.5 : maxPixelRatio, maxPixelRatio));
   /* reframe only on real layout changes, not when a phone keyboard opens */
   if (window.innerWidth !== resizeWidth) {
     resizeWidth = window.innerWidth;

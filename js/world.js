@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=80';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=81';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -284,7 +284,7 @@ function G(color, intensity = 1.3) {
 function mesh(parent, geo, material, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, material);
   m.position.set(x, y, z);
-  m.castShadow = false; m.receiveShadow = false;
+  m.castShadow = true; m.receiveShadow = true;
   parent.add(m); return m;
 }
 const box = (p, w, h, d, color, x, y, z, opts) => mesh(p, new THREE.BoxGeometry(w, h, d), M(color, opts), x, y, z);
@@ -380,14 +380,21 @@ function halo(parent, color, size, x, y, z, opacity = 0.5) {
   return sp;
 }
 
+const marbleTex = marbleTexture(); marbleTex.repeat.set(8, 8);
+const marbleMat = new THREE.MeshStandardMaterial({ map: marbleTex, color: 0xffffff, roughness: 0.28, metalness: 0.12, envMapIntensity: 1.1 });
 function buildCity(nebulaTex) {
   const g = new THREE.Group();
   /* ground */
-  const ground = plane(g, 200, 200, 0x1a2340, 0, -0.02, 0);
-  ground.rotation.x = -Math.PI / 2; ground.material.roughness = 0.9;
+  const groundTex = stoneTexture('#1a2340', 'rgba(247,241,228,0.07)', 512, 10);
+  groundTex.repeat.set(16, 16);
+  const ground = plane(g, 200, 200, new THREE.MeshStandardMaterial({ map: groundTex, color: 0xffffff, roughness: 0.95, metalness: 0.02 }), 0, -0.02, 0);
+  ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
   /* plaza stone */
-  const plaza = plane(g, 94, 94, 0x2a3557, 0, 0.0, 0);
+  const plazaTex = stoneTexture('#2a3557', 'rgba(247,241,228,0.14)', 512, 8);
+  plazaTex.repeat.set(12, 12);
+  const plaza = plane(g, 94, 94, new THREE.MeshStandardMaterial({ map: plazaTex, color: 0xffffff, roughness: 0.55, metalness: 0.08 }), 0, 0.0, 0);
   plaza.rotation.x = -Math.PI / 2;
+  plaza.castShadow = false;
   /* paths */
   const pathMat = M(P.cream, { roughness: 0.5 });
   [[0, 0.02, 0, 10, 80], [0, 0.02, 0, 70, 8]].forEach(([x, y, z, w, d]) => {
@@ -413,9 +420,8 @@ function buildCity(nebulaTex) {
   }
   /* glass front */
   const glass = plane(lib, 30, 11, new THREE.MeshPhysicalMaterial({
-    color: 0x7f8fc4, transparent: true, opacity: 0.35, roughness: 0.08, metalness: 0.2, transmission: 0.4
+    color: 0x8fb4d8, transparent: true, opacity: 0.32, roughness: 0.05, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.6, side: THREE.DoubleSide
   }), 0, 8.3, 9.4);
-  glass.material.side = THREE.DoubleSide;
   /* mullions */
   for (let i = -5; i <= 5; i++) goldTrim(lib, 0.14, 11, 0.22, i * 3, 8.3, 9.45);
   goldTrim(lib, 30, 0.14, 0.22, 0, 8.3, 9.45);
@@ -619,7 +625,8 @@ function addMosque(g) {
   const wall = 0xf4eddd, domeColor = 0x2e8b83;
 
   /* marble courtyard */
-  box(mq, 16, 0.35, 16, P.marble, 0, 0.17, 0, { roughness: 0.3 });
+  const court = mesh(mq, new THREE.BoxGeometry(16, 0.35, 16), marbleMat, 0, 0.17, 0);
+  court.castShadow = false;
   /* path from the plaza to the gate */
   const path = plane(mq, 14, 3, P.cream, -15, 0.36, 0, { roughness: 0.5 });
   path.rotation.x = -Math.PI / 2;
@@ -635,7 +642,7 @@ function addMosque(g) {
   /* dome drum and dome */
   cyl(mq, 4.3, 4.5, 1.8, wall, 1.2, 10.5, 0, 28);
   mesh(mq, new THREE.TorusGeometry(4.45, 0.2, 8, 40), M(P.gold, { metalness: 0.8, roughness: 0.22 }), 1.2, 11.4, 0).rotation.x = Math.PI / 2;
-  const dome = mesh(mq, new THREE.SphereGeometry(4.8, 30, 16, 0, Math.PI * 2, 0, Math.PI / 2), M(domeColor, { roughness: 0.3, metalness: 0.35 }), 1.2, 11.4, 0);
+  const dome = mesh(mq, new THREE.SphereGeometry(4.8, 30, 16, 0, Math.PI * 2, 0, Math.PI / 2), M(domeColor, { roughness: 0.18, metalness: 0.45, envMapIntensity: 1.3 }), 1.2, 11.4, 0);
   dome.scale.y = 1.02;
   /* gold ribs over the dome */
   for (let i = 0; i < 4; i++) {
@@ -1720,7 +1727,9 @@ function buildObservatory(nebulaTex) {
 
 function buildMosqueInterior(nebulaTex) {
   const g = new THREE.Group();
-  box(g, 26, 0.3, 26, 0xe6e0d3, 0, -0.15, 0, { roughness: 0.4, metalness: 0.1 });
+  const mf = mesh(g, new THREE.BoxGeometry(26, 0.3, 26), marbleMat, 0, -0.15, 0);
+  mf.castShadow = false;
+  mf.receiveShadow = true;
   // prayer carpet rows
   const carpet = box(g, 20, 0.05, 14, 0x9c3f46, 0, 0.03, -2, { roughness: 0.95 });
   carpet.material.side = THREE.DoubleSide;
