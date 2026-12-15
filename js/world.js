@@ -124,7 +124,8 @@ export const SPOTS = {
     { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 20], radius: 5.5, icon: '🌿', action: 'goto:outdoor' },
     { id: 'city_video', label: '▶ Tonton Video di Layar Kota', pos: [0, 0, 0], radius: 5, icon: '▶', action: 'panel:youtube' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
-    { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '⏱', action: 'goto:cafe' }
+    { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '⏱', action: 'goto:cafe' },
+    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [26.5, 0, 33], radius: 3.4, icon: '🕌', action: 'dialog:mosque' }
   ],
   library: [
     { id: 'starwish', label: 'StarWish Corner', pos: [-7, 0, -4], radius: 3.2, icon: '✦', action: 'panel:starwish' },
@@ -268,7 +269,7 @@ function makePlanet(r, color, ringColor) {
 /* footprints of the extra buildings; trees and lamps stay out of them */
 const DISTRICT_ZONES = [
   [-25, 18, 14, 11], [25, 18, 13, 11], [25, -25, 13, 13],
-  [-25, -25, 14, 11], [-35, 27, 12, 9]
+  [-25, -25, 14, 11], [-35, 27, 12, 9], [34, 33, 18, 18]
 ];
 const inDistrict = (x, z) => DISTRICT_ZONES.some(([bx, bz, bw, bd]) =>
   Math.abs(x - bx) < bw / 2 + 2.2 && Math.abs(z - bz) < bd / 2 + 2.2);
@@ -514,6 +515,9 @@ function buildCity(nebulaTex) {
   /* extra districts, market, hotel and observatory */
   addCityDistricts(g);
 
+  /* mosque on the east side of the plaza */
+  addMosque(g);
+
   /* floating YouTube screen above the plaza */
   addYoutubeScreen(g);
 
@@ -524,6 +528,99 @@ function buildCity(nebulaTex) {
   addDoorMarker(g, 'outdoor', 0, 20.5);
 
   return g;
+}
+
+/* Masjid Al-Astra: dome, four minarets, arched entrance and a courtyard.
+   Front faces -x, toward the plaza. */
+function addMosque(g) {
+  const mq = new THREE.Group(); mq.position.set(34, 0, 33); g.add(mq);
+  const wall = 0xf4eddd, domeColor = 0x2e8b83;
+
+  /* marble courtyard */
+  box(mq, 16, 0.35, 16, P.marble, 0, 0.17, 0, { roughness: 0.3 });
+  /* path from the plaza to the gate */
+  const path = plane(mq, 14, 3, P.cream, -15, 0.36, 0, { roughness: 0.5 });
+  path.rotation.x = -Math.PI / 2;
+
+  /* prayer hall */
+  box(mq, 11, 9, 14, wall, 1.2, 4.5, 0);
+  box(mq, 11.8, 0.6, 14.8, P.cream, 1.2, 9.3, 0);
+  goldTrim(mq, 0.3, 0.24, 14.2, -4.32, 8.4, 0);
+  goldTrim(mq, 0.3, 0.24, 14.2, 6.72, 8.4, 0);
+  goldTrim(mq, 11.2, 0.24, 0.3, 1.2, 8.4, 7.32);
+  goldTrim(mq, 11.2, 0.24, 0.3, 1.2, 8.4, -7.32);
+
+  /* dome drum and dome */
+  cyl(mq, 4.3, 4.5, 1.8, wall, 1.2, 10.5, 0, 28);
+  mesh(mq, new THREE.TorusGeometry(4.45, 0.2, 8, 40), M(P.gold, { metalness: 0.8, roughness: 0.22 }), 1.2, 11.4, 0).rotation.x = Math.PI / 2;
+  const dome = mesh(mq, new THREE.SphereGeometry(4.8, 30, 16, 0, Math.PI * 2, 0, Math.PI / 2), M(domeColor, { roughness: 0.3, metalness: 0.35 }), 1.2, 11.4, 0);
+  dome.scale.y = 1.02;
+  /* gold ribs over the dome */
+  for (let i = 0; i < 4; i++) {
+    const rib = mesh(mq, new THREE.TorusGeometry(4.82, 0.07, 6, 28, Math.PI), M(P.gold, { metalness: 0.75, roughness: 0.25 }), 1.2, 11.42, 0);
+    rib.rotation.z = Math.PI / 2;
+    rib.rotation.y = (i / 4) * Math.PI;
+  }
+
+  /* finial and crescent */
+  cyl(mq, 0.1, 0.22, 2.2, P.gold, 1.2, 16.6, 0, 8, { metalness: 0.85 });
+  const crescent = mesh(mq, new THREE.TorusGeometry(0.85, 0.2, 8, 24, Math.PI * 1.35), M(P.gold, { metalness: 0.9, roughness: 0.2, emissive: 0x8a6a2f, emissiveIntensity: 0.35 }), 1.2, 18.3, 0);
+  crescent.rotation.set(0, -Math.PI / 2, Math.PI * 0.35);
+  halo(mq, 0x7fe0d0, 24, 1.2, 12, 0, 0.14);
+
+  /* four minarets */
+  [[-4.6, -7.6], [-4.6, 7.6], [6.6, -7.6], [6.6, 7.6]].forEach(([mx, mz]) => {
+    box(mq, 2, 3.2, 2, wall, mx, 1.6, mz);
+    goldTrim(mq, 1.9, 0.2, 1.9, mx, 3.3, mz);
+    cyl(mq, 0.72, 0.92, 10.5, wall, mx, 8.5, mz, 16);
+    cyl(mq, 1.25, 1.0, 0.4, P.cream, mx, 13.9, mz, 16);
+    mesh(mq, new THREE.TorusGeometry(1.3, 0.1, 6, 24), M(P.gold, { metalness: 0.8 }), mx, 14.1, mz).rotation.x = Math.PI / 2;
+    cyl(mq, 0.55, 0.65, 2.4, wall, mx, 15.3, mz, 12);
+    const cap = mesh(mq, new THREE.SphereGeometry(1.0, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(domeColor, { roughness: 0.3, metalness: 0.35 }), mx, 16.4, mz);
+    cap.scale.y = 1.1;
+    cyl(mq, 0.07, 0.14, 1.2, P.gold, mx, 18.4, mz, 6, { metalness: 0.85 });
+    sph(mq, 0.16, P.gold, mx, 19.1, mz, 10, { emissive: 0x8a6a2f, emissiveIntensity: 0.5 });
+  });
+
+  /* arched entrance on the plaza side */
+  box(mq, 0.24, 6.8, 5.2, P.gold, -4.42, 3.4, 0, { metalness: 0.6, roughness: 0.3 });
+  const doorGlow = plane(mq, 4.4, 6.2, G(0xffe8bd, 0.5), -4.57, 3.3, 0);
+  doorGlow.rotation.y = -Math.PI / 2;
+  const arch = mesh(mq, new THREE.TorusGeometry(2.1, 0.24, 8, 28, Math.PI), M(P.gold, { metalness: 0.7, roughness: 0.25 }), -4.42, 5.7, 0);
+  arch.rotation.set(0, -Math.PI / 2, 0);
+  /* entry steps */
+  for (let i = 0; i < 3; i++) box(mq, 0.9, 0.28, 7.6 - i * 0.6, P.cream, -5.0 - i * 0.85, 0.14 + i * 0.26, 0);
+  /* sign over the door */
+  sign(mq, 'MASJID AL-ASTRA', 'Rumah ibadah & ketenangan', 8.4, 1.5, -4.6, 8.35, 0, -Math.PI / 2);
+
+  /* arched windows on the front */
+  [-4.4, 4.4].forEach((wz) => {
+    box(mq, 0.22, 2.9, 2.0, P.gold, -4.42, 3.6, wz, { metalness: 0.6 });
+    const win = plane(mq, 1.6, 2.4, G(0xffe2b0, 0.6), -4.56, 3.6, wz);
+    win.rotation.y = -Math.PI / 2;
+  });
+  /* side windows */
+  [-2, 1.4, 4.8].forEach((wx) => {
+    box(mq, 1.9, 2.9, 0.22, P.gold, wx, 4.2, 7.02, { metalness: 0.6 });
+    plane(mq, 1.6, 2.4, G(0xffdda8, 0.55), wx, 4.2, 7.15);
+    box(mq, 1.9, 2.9, 0.22, P.gold, wx, 4.2, -7.02, { metalness: 0.6 });
+    plane(mq, 1.6, 2.4, G(0xffdda8, 0.55), wx, 4.2, -7.15).rotation.y = Math.PI;
+  });
+
+  /* wudu fountain in the courtyard */
+  cyl(mq, 1.2, 1.4, 0.6, P.marble, -6.4, 0.5, 5.4, 20);
+  cyl(mq, 1.0, 1.0, 0.12, 0x6ea8c8, -6.4, 0.72, 5.4, 20, { roughness: 0.1, metalness: 0.5 });
+  cyl(mq, 0.22, 0.36, 0.9, P.marble, -6.4, 1.1, 5.4, 12);
+  sph(mq, 0.28, P.gold, -6.4, 1.7, 5.4, 12, { metalness: 0.85 });
+
+  /* courtyard lanterns */
+  [[-7, -7], [-7, 7]].forEach(([lx, lz]) => {
+    cyl(mq, 0.09, 0.13, 4.4, P.gold, lx, 2.2, lz, 8, { metalness: 0.7 });
+    sph(mq, 0.36, 0xffe9b8, lx, 4.6, lz, 12, { emissive: 0xffd98a, emissiveIntensity: 1.6 });
+    halo(mq, 0xffd98a, 3, lx, 4.6, lz, 0.45);
+  });
+
+  return mq;
 }
 
 /* extra city districts: gallery, observatory, hotel, market, transit stop, skyline */

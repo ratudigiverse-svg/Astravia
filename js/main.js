@@ -1644,7 +1644,8 @@ async function boot() {
     { id: 'astrowalk', name: 'AstroWalk', icon: '🪐' },
     { id: 'stories', name: 'Portal Buku', icon: '📖' },
     { id: 'cafe', name: 'Kafe', icon: '☕' },
-    { id: 'mall', name: 'Mall', icon: '🛍' }
+    { id: 'mall', name: 'Mall', icon: '🛍' },
+    { id: 'mosque', name: 'Masjid', icon: '🕌' }
   ], quickTravel);
 
   try { startSharedRoom(); } catch { /* ignore */ }
@@ -1758,6 +1759,12 @@ function finishCharacter(cfg, m) {
 
 function quickTravel(id) {
   if (transitioning) return;
+  if (id === 'mosque') {
+    const gate = [26.5, 0, 33];
+    if (currentLoc === 'city') { player.teleport(gate); resetCamera(gate); }
+    else goto('city', gate);
+    return;
+  }
   if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library') { goto(id); return; }
   const spawns = {
     starwish: [-7, 0, -0.6],
