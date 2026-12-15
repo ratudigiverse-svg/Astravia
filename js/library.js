@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=81';
-import { STORIES } from './activities.js?v=81';
+import { ui } from './ui.js?v=82';
+import { STORIES } from './activities.js?v=82';
 
 /* ============================================================
    ASTRAVIA library flipbook reader
@@ -28,7 +28,8 @@ import { STORIES } from './activities.js?v=81';
 const BOOK_STYLE = {
   story_hist: { color: '#a97e50', dark: '#7a5a36', accent: '#e8c46a' },
   story_atom: { color: '#8f7bd6', dark: '#5f4da8', accent: '#d9c8ff' },
-  story_nusa: { color: '#6fae94', dark: '#47755f', accent: '#ffe9b8' }
+  story_nusa: { color: '#6fae94', dark: '#47755f', accent: '#ffe9b8' },
+  quran: { color: '#1e6b63', dark: '#0f3f3a', accent: '#e8c46a' }
 };
 const SEATS = [
   { x: -4.6, z: 4.7 },
@@ -172,6 +173,17 @@ export function createLibrary(ctx) {
       const brand = document.createElement('p'); brand.className = 'page-brand';
       brand.textContent = page.kind === 'cover' ? 'ASTRAVIA LIBRARY' : '✦ ASTRAVIA ✦';
       wrap.append(icon, t, tx, brand);
+      return wrap;
+    }
+    if (page.kind === 'quran') {
+      const ar = document.createElement('p');
+      ar.className = 'page-quran-ar';
+      ar.dir = 'rtl';
+      ar.textContent = page.ar;
+      const id = document.createElement('p');
+      id.className = 'page-quran-id';
+      id.textContent = page.text;
+      wrap.append(kick, t, ar, id);
       return wrap;
     }
     const kick = document.createElement('p');
@@ -571,17 +583,16 @@ export function createLibrary(ctx) {
   }
 
   /* ---------- buka / tutup ---------- */
-  function openReader(loc) {
-    const story = STORIES[loc];
-    if (!story || !els.root) return;
+  function openBook({loc, pages:bookPages, title, sub, icon}) {
+    if (!els.root) return;
     currentLoc = loc;
-    pages = linearPages(loc);
+    pages = bookPages && bookPages.length ? bookPages : linearPages(loc);
     pageIndex = 0;
     flipping = false;
     drag = null;
-    if (els.title) els.title.textContent = story.title;
-    if (els.sub) els.sub.textContent = story.book || 'ASTRAVIA Library';
-    if (els.icon) els.icon.textContent = story.icon;
+    if (els.title) els.title.textContent = title || STORIES[loc]?.title || 'Buku';
+    if (els.sub) els.sub.textContent = sub || STORIES[loc]?.book || 'ASTRAVIA Library';
+    if (els.icon) els.icon.textContent = icon || STORIES[loc]?.icon || '📖';
     zoomIdx = 2;
     applySingleMode(false);
     applyZoom();
@@ -599,6 +610,8 @@ export function createLibrary(ctx) {
     flipping = true;
     playBookIntro();
   }
+
+  function openReader(loc) { openBook({ loc }); }
 
   function closeReader() {
     if (!isOpen()) return;
@@ -784,7 +797,7 @@ export function createLibrary(ctx) {
   });
 
   return {
-    openPicker, openReader, closeReader, startReading, isOpen, showWelcomeHint,
+    openPicker, openReader, openBook, closeReader, startReading, isOpen, showWelcomeHint,
     flipNext, flipPrev, goToPage, toggleToc,
     get currentLoc() { return currentLoc; },
     get pageIndex() { return pageIndex; },

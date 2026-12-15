@@ -32,7 +32,7 @@ function payloadOf(buf) {
 export const net = {
   client: null, channel: null, connected: false, mode: 'local',
   name: 'Explorer', role: 'explorer', error: '', peers: new Map(), lastPos: new Map(),
-  handlers: { move: null, emote: null, join: null, leave: null, chat: null, video: null, presence: null },
+  handlers: { move: null, emote: null, join: null, leave: null, chat: null, video: null, presence: null, voice: null },
   on(event, fn) { this.handlers[event] = fn; },
   clientId() {
     if (_cid) return _cid;
@@ -122,6 +122,8 @@ export const net = {
       this.handlers.chat && this.handlers.chat(p);
     } else if (ev === 'video') {
       this.handlers.video && this.handlers.video(p);
+    } else if (ev === 'voice') {
+      this.handlers.voice && this.handlers.voice(p);
     }
   },
   disconnect() {
@@ -144,6 +146,7 @@ export const net = {
     return p;
   },
   sendVideo(state) { if (this.connected) this.broadcast('video', { ...state, id: state.id, from: this.clientId(), ev: 'video', t: Date.now() }); },
+  sendVoice(to, data, kind) { if (this.connected) this.broadcast('voice', { id: this.clientId(), from: this.clientId(), to: to || null, kind: kind || 'signal', data, ev: 'voice', t: Date.now() }); },
   broadcast(event, payload) {
     try {
       const ws = this._ws;

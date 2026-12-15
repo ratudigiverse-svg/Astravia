@@ -6,7 +6,7 @@
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=81" />
+<link rel="stylesheet" href="css/style.css?v=82" />
 <script type="importmap">
 {
   "imports": {
@@ -107,6 +107,7 @@
       <button class="hud-btn" data-panel="help" title="Bantuan" aria-label="Bantuan"><span>?</span><em>Bantuan</em></button>
       <button id="vrBtn" class="hud-btn vr-btn" data-panel="vr" title="Mode VR Meta Quest 2" aria-label="Mode VR"><span>🥽</span><em>VR</em></button>
       <button id="ytDevBtn" type="button" class="hud-btn yt-dev-btn hidden" title="Panel YouTube (Developer)" aria-label="Buka panel YouTube"><span>▶</span><em>YouTube</em></button>
+      <button id="musicBtn" type="button" class="hud-btn" title="Musik latar Astravia" aria-label="Musik latar"><span id="musicIcon">🔇</span><em>Musik</em></button>
       <button id="logoutBtn" type="button" class="hud-btn logout-btn" data-panel="logout" title="Log out" aria-label="Log out"><span>⏻</span><em>Log out</em></button>
     </div>
   </div>
@@ -123,6 +124,7 @@
     <div id="chatRow">
       <input id="chatInput" type="text" maxlength="140" autocomplete="off" placeholder="💬 Tulis pesan… (Enter untuk kirim)" />
       <button id="chatSend" type="button">Kirim</button>
+      <button id="micBtn" type="button" title="Suara bicara (voice chat)" aria-label="Suara bicara">🎤</button>
     </div>
     <p id="chatStatus">Menghubungkan ke satu dunia…</p>
   </div>
@@ -300,7 +302,7 @@
   <div class="glass-strong auth-card relative w-full max-w-md rounded-3xl p-5 md:p-7">
     <p class="text-center text-[10px] tracking-[0.35em] uppercase text-[#cbb98a]">A Universe of Endless Wonders</p>
     <h1 class="title-font text-center text-3xl md:text-4xl mt-2">ASTRAVIA</h1>
-    <p class="text-center text-sm text-[#d8dcf2] mt-2">Buat akun dulu untuk masuk ke dunia Astravia. Pengunjung bermain sebagai <b>Explorer</b>.</p>
+    <p class="text-center text-sm text-[#d8dcf2] mt-2">Buat akun, atau langsung main sebagai Tamu. Semua pemain bertemu di <b>satu dunia</b> dan bisa chat bersama.</p>
     <div class="flex gap-2 mt-5">
       <button id="authTabIn" type="button" class="btn-gold flex-1">Sign In</button>
       <button id="authTabUp" type="button" class="btn-soft flex-1">Buat Akun</button>
@@ -315,6 +317,11 @@
     <div id="authSignUp" class="mt-4 space-y-3 hidden">
       <label class="yt-label" for="authUpName">Nama pemain (Explorer)</label>
       <input id="authUpName" type="text" maxlength="16" autocomplete="nickname" class="yt-input auth-input" placeholder="Contoh: Bintang" />
+      <p class="yt-label">Kamu perempuan atau laki-laki?</p>
+      <div class="flex gap-2" id="authGenderRow">
+        <button type="button" id="authGenderF" class="btn-gold flex-1 auth-big">👩 Perempuan</button>
+        <button type="button" id="authGenderM" class="btn-soft flex-1 auth-big">👨 Laki-laki</button>
+      </div>
       <label class="yt-label" for="authUpEmail">Email</label>
       <input id="authUpEmail" type="email" autocomplete="email" class="yt-input auth-input" placeholder="email@kamu.com" />
       <label class="yt-label" for="authUpPass">Buat kata sandi (min. 4 karakter)</label>
@@ -348,6 +355,6 @@
 
 <!-- satu dunia: semua pemain memakai ruang kota yang sama -->
 
-<script type="module" src="js/main.js?v=81"></script>
+<script type="module" src="js/main.js?v=82"></script>
 </body>
 </html>

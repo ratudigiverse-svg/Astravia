@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=81';
+import { ui } from './ui.js?v=82';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=81';
+} from './store.js?v=82';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1164,6 +1164,7 @@ export function createActivities(ctx) {
           info.appendChild(el('p', 'text-[11px] text-[#9aa0b8]', `${s.arti} · ${s.ayat.length} ayat${read ? ' · Sudah dibaca ✓' : ''}`));
           card.appendChild(info);
           card.appendChild(btn(read ? 'Baca Lagi' : 'Baca', 'btn-gold text-[11px] py-2 px-4', () => { current = i; draw(); }));
+          card.appendChild(btn('Flipbook', 'btn-soft text-[11px] py-2 px-3', () => openQuranFlipbook(s)));
           grid.appendChild(card);
         });
         box.appendChild(grid);
@@ -1173,6 +1174,8 @@ export function createActivities(ctx) {
         box.appendChild(el('p', 'title-font text-lg gold text-center', `Surat ${s.no}. ${s.name}`));
         box.appendChild(el('p', 'text-xs text-[#9aa0b8] text-center', s.arti + ' · ' + s.ayat.length + ' ayat'));
         const audioRow = el('div', 'flex items-center justify-center gap-2 flex-wrap');
+        const flipBtn = btn('📖 Buka Flipbook', 'btn-soft', () => openQuranFlipbook(s));
+        audioRow.appendChild(flipBtn);
         const audioStatus = el('span', 'text-xs text-[#9aa0b8]', 'Suara: Misyari Rasyid Al-Afasy');
         const playBtn = btn('▶ Putar Suara', 'btn-gold', () => {
           stopQuranAudio();
@@ -1240,6 +1243,28 @@ export function createActivities(ctx) {
     };
     draw();
     ui.modal({ title: 'AL-QUR\u2019AN — RAK MASJID', content: box, wide: true });
+  }
+  let _library = ctx.library || null;
+  function setLibrary(l) { _library = l; }
+  function openQuranFlipbook(s) {
+    stopQuranAudio();
+    const lib = _library || ctx.library || window.__ASTRAVIA?.library;
+    if (!lib) { ui.toast('Flipbook belum siap. Coba lagi sebentar.'); return; }
+    ui.closeModal();
+    const pages = [{ kind: 'cover', icon: '☪', title: 'Al-Qur\u2019an', text: `Surat ${s.no}. ${s.name} — ${s.arti}` }];
+    s.ayat.forEach(([ar, id], i) => {
+      pages.push({ kind: 'quran', title: `Ayat ${i + 1}`, ar, text: id });
+    });
+    pages.push({ kind: 'backcover', icon: '☪', title: 'Selesai Membaca', text: `Kamu sudah membaca Surat ${s.name}.` });
+    const st = getState();
+    st.quranRead = st.quranRead || [];
+    if (!st.quranRead.includes(s.no)) {
+      st.quranRead.push(s.no); addCoins(10); commit();
+      addAchievement('quran_read', 'Membaca Al-Qur\u2019an di Masjid Al-Astra');
+    }
+    lib.openBook({ loc: 'quran', pages, title: `Al-Qur\u2019an — ${s.name}`, sub: 'Masjid Al-Astra', icon: '☪' });
+    const p = ctx.getPlayer?.() || window.__ASTRAVIA?.player;
+    if (p) { p.locked = true; p.play('sit', 3600); }
   }
 
   /* ---------- moon ---------- */
@@ -1461,7 +1486,7 @@ export function createActivities(ctx) {
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
     openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES,
-    openMosquePray, openMosqueWudu, openMosqueBooks,
+    openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
     startCafeShift, startFashionShift, closeMini,
     update, rebuildWishStars
   };

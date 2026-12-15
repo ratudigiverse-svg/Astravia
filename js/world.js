@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=81';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=82';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -28,17 +28,17 @@ export function stairHeightAt(z) {
 export function floorHeightAt(loc, x, z, curY = 0) {
   if (loc !== 'library') return 0;
   const inStair = x >= STAIR.x0 && x <= STAIR.x1 && z <= STAIR.zBot && z >= STAIR.zTop;
-  const inBalc = x >= -13.65 && x <= -9.5 && z >= -11 && z <= 9;
   /* balcony floor is walkable only in the strip near the rail and at the
      top landing; the rear strip next to the stairs is open below. */
   const balcStrip = x >= -12.1 && x <= -9.15 && z >= -11 && z <= 9;
   const balcRear = x >= -13.65 && x <= -9.5 && z >= -11 && z <= -6;
   const balcFront = x >= -13.65 && x <= -9.5 && z >= 6 && z <= 9;
-  if ((balcStrip || balcRear || balcFront) && curY > 2.5) return STAIR.topY;
   if (inStair) {
     const sy = stairHeightAt(z);
     if (curY > 2.5 || sy - curY <= 0.6) return sy;
   }
+  if ((balcStrip || balcRear || balcFront) && curY > 2.5) return STAIR.topY;
+  if (inStair) return stairHeightAt(z);
   return 0;
 }
 
@@ -118,6 +118,8 @@ export const COLLIDERS = {
     C(0, -9.6, 3.55, 1.1),
     B(-13.1, -3.7, 6.6, 7.4, 3.8),
     B(-11.3, -5.5, 9.3, 11.1, 1.3),
+    B(7.8, 13.0, 9.7, 11.0, 2.0), B(2.2, 7.4, 9.7, 11.0, 2.0), B(-7.4, -2.2, 9.7, 11.0, 2.0),
+    B(-5.6, 5.6, -11.7, -9.1, 1.2),
     C(-12.5, 11, 1.1, 2.2), C(12.5, 11, 1.1, 2.2), C(-12.8, -10.8, 1.1, 2.2), C(12.8, -10.8, 1.1, 2.2)
   ],
   cafe: [
@@ -1191,6 +1193,58 @@ function buildLibrary(nebulaTex) {
   /* warm ambient lights */
   const l1 = new THREE.PointLight(0xffe0b0, 30, 26); l1.position.set(-5, 5.5, 2); g.add(l1);
   const l3 = new THREE.PointLight(0xc4b5e8, 22, 24); l3.position.set(6, 5, 1); g.add(l3);
+
+  /* === grand expansion: more shelves, a reading lounge, gold lamps === */
+  const extraCols = [0x8f7bd6, 0xc9d4e6, 0xe8c46a, 0xd9a7c7, 0xd9c4a3, 0x7fb9ae, 0x5c4d8f, 0xa8c3d9, 0xe8a06a, 0x9dbb9a];
+  [[10.4, 10.3], [4.8, 10.3], [-4.8, 10.3]].forEach(([sx, sz]) => {
+    const sh = new THREE.Group(); sh.position.set(sx, 0, sz); sh.rotation.y = Math.PI; g.add(sh);
+    box(sh, 5.2, 8.4, 0.9, P.wood, 0, 4.2, 0, { roughness: 0.65 });
+    for (let lvl = 0; lvl < 7; lvl++) {
+      box(sh, 5.2, 0.12, 1.05, P.woodLight, 0, 0.7 + lvl * 1.1, 0.08);
+      const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.62, 0.22), M(0xffffff, { roughness: 0.6 }), 18);
+      const d = new THREE.Object3D();
+      for (let b = 0; b < 18; b++) {
+        d.position.set(-2.35 + b * 0.27, 1.12 + lvl * 1.1, 0.34);
+        d.rotation.set(0, rand(-0.08, 0.08), rand(-0.05, 0.04));
+        d.scale.set(1, rand(0.8, 1.25), 1);
+        d.updateMatrix();
+        inst.setMatrixAt(b, d.matrix);
+        inst.setColorAt(b, new THREE.Color(pick(extraCols)));
+      }
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      sh.add(inst);
+    }
+    box(sh, 5.6, 0.3, 1.1, P.gold, 0, 8.55, 0, { metalness: 0.7 });
+    sign(sh, 'KOLEKSI BESAR', 'Ribuan buku untukmu', 3.4, 0.85, 0, 9.0, 0.6);
+  });
+  /* reading lounge: long table, chairs, open book stacks */
+  const lounge = new THREE.Group(); lounge.position.set(0, 0, -10.4); g.add(lounge);
+  box(lounge, 11, 0.18, 2.2, P.marble, 0, 0.9, 0, { roughness: 0.25 });
+  goldTrim(lounge, 11.1, 0.08, 2.3, 0, 0.8, 0);
+  [[-5, -0.9], [5, -0.9], [-5, 0.9], [5, 0.9]].forEach(([lx, lz]) => box(lounge, 0.16, 0.85, 0.16, P.gold, lx, 0.42, lz, { metalness: 0.7 }));
+  for (let i = 0; i < 6; i++) {
+    const cx = -4.2 + i * 1.7;
+    [-1.55, 1.55].forEach((cz) => {
+      box(lounge, 0.62, 0.08, 0.58, 0xe6d7ba, cx, 0.5, cz);
+      box(lounge, 0.62, 0.7, 0.08, 0xe6d7ba, cx, 0.88, cz + Math.sign(cz) * 0.3);
+    });
+    box(lounge, 0.55, 0.1, 0.72, pick(extraCols), cx, 1.04, (i % 2 ? 0.35 : -0.35), { roughness: 0.7 });
+    const ol = sph(lounge, 0.16, 0xffeec2, cx, 1.45, 0, 10, { emissive: 0xffd98a, emissiveIntensity: 1.4 });
+    ol.userData.noMerge = true;
+    cyl(lounge, 0.03, 0.03, 0.35, P.gold, cx, 1.2, 0, 6);
+  }
+  const loungeLight = new THREE.PointLight(0xffe6b8, 26, 24); loungeLight.position.set(0, 3, 0); lounge.add(loungeLight);
+  /* extra potted plants + gold floor lamps */
+  [[-10.8, -7.5], [10.8, -7.5], [-10.8, 6.5], [10.8, 6.5]].forEach(([x, z]) => {
+    const pl = new THREE.Group(); pl.position.set(x, 0, z); g.add(pl);
+    cyl(pl, 0.5, 0.62, 0.8, 0xd9c4a3, 0, 0.4, 0, 14);
+    sph(pl, 0.85, 0x8fb9a8, 0, 1.35, 0, 14, { roughness: 0.9 });
+    sph(pl, 0.55, 0xa8c6a0, 0.35, 1.9, -0.2, 12);
+  });
+  [[-11.5, 0], [11.5, 0], [-11.5, -7], [11.5, -7]].forEach(([x, z]) => {
+    cyl(g, 0.07, 0.12, 2.6, P.gold, x, 1.3, z, 8, { metalness: 0.75 });
+    sph(g, 0.3, 0xffe9b8, x, 2.75, z, 12, { emissive: 0xffd98a, emissiveIntensity: 1.5 });
+  });
 
   return g;
 }

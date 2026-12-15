@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=81';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=81';
-import { Player } from './player.js?v=81';
-import { ui } from './ui.js?v=81';
-import { CharacterStudio } from './characterUI.js?v=81';
-import { createActivities, CAFE_MENU } from './activities.js?v=81';
-import { createLibrary } from './library.js?v=81';
-import * as store from './store.js?v=81';
-import { net } from './multiplayer.js?v=81';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=81';
-import { createVR, vrDeviceLabel } from './vr.js?v=81';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=82';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=82';
+import { Player } from './player.js?v=82';
+import { ui } from './ui.js?v=82';
+import { CharacterStudio } from './characterUI.js?v=82';
+import { createActivities, CAFE_MENU } from './activities.js?v=82';
+import { createLibrary } from './library.js?v=82';
+import * as store from './store.js?v=82';
+import { net } from './multiplayer.js?v=82';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=82';
+import { createVR, vrDeviceLabel } from './vr.js?v=82';
 
 /* ============================================================
    ASTRAVIA — main
@@ -808,6 +808,142 @@ function showMap() {
 /* ---------------- satu dunia: ruang bersama + obrolan + video bersama ---------------- */
 let roomStarted = false;
 function chatStatus(t) { const el = $('#chatStatus'); if (el) el.textContent = t; }
+
+/* ---------------- musik latar Astravia (dibuat dari kode, tanpa file mp3) ---------------- */
+let musicCtx = null, musicGain = null, musicTimer = null, musicOn = false, musicStep = 0;
+function musicEnsure() {
+  if (musicCtx) return true;
+  try {
+    musicCtx = new (window.AudioContext || window.webkitAudioContext)();
+    musicGain = musicCtx.createGain();
+    musicGain.gain.value = 0.5;
+    musicGain.connect(musicCtx.destination);
+    return true;
+  } catch { return false; }
+}
+function musicNote(freq, t0, dur, vol, type) {
+  const o = musicCtx.createOscillator(), g = musicCtx.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.08);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(musicGain);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+const MUSIC_SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+const MUSIC_MELODY = [0, 2, 4, 2, 5, 4, 2, 1, 0, 2, 4, 7, 5, 4, 2, -1];
+function musicTick() {
+  if (!musicOn || !musicCtx) return;
+  const t0 = musicCtx.currentTime + 0.05;
+  const i = musicStep % MUSIC_MELODY.length;
+  const n = MUSIC_MELODY[i];
+  if (n >= 0) musicNote(MUSIC_SCALE[n], t0, 1.8, 0.16, 'sine');
+  if (i % 4 === 0) musicNote(MUSIC_SCALE[0] / 2, t0, 3.2, 0.09, 'triangle');
+  if (i % 8 === 4) musicNote(MUSIC_SCALE[3] / 2, t0, 3.2, 0.07, 'triangle');
+  musicStep++;
+}
+function setMusic(on, silent) {
+  const btn = $('#musicBtn'), icon = $('#musicIcon');
+  if (on) {
+    if (!musicEnsure()) { if (!silent) ui.toast('Musik tidak bisa diputar di perangkat ini.'); return; }
+    musicCtx.resume().catch(() => {});
+    musicOn = true;
+    if (!musicTimer) musicTimer = setInterval(musicTick, 900);
+    musicTick();
+  } else {
+    musicOn = false;
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  }
+  if (icon) icon.textContent = on ? '🔊' : '🔇';
+  if (btn) btn.classList.toggle('on', on);
+  try { localStorage.setItem('astravia.music', on ? '1' : '0'); } catch {}
+}
+function bindMusicBtn() {
+  const btn = $('#musicBtn');
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  btn.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    setMusic(!musicOn);
+    if (!musicOn) ui.toast('Musik mati.');
+  });
+}
+function maybeAutoMusic() {
+  bindMusicBtn();
+  try {
+    const pref = localStorage.getItem('astravia.music');
+    if (pref === '1') setMusic(true, true);
+  } catch {}
+}
+
+/* ---------------- voice chat (suara bicara, WebRTC lewat MQTT) ---------------- */
+let voicePc = null, voiceStream = null, voiceOn = false;
+async function voiceStart() {
+  const btn = $('#micBtn');
+  if (voiceOn) { voiceStop(); return; }
+  if (!net.connected) { ui.toast('Suara bicara butuh ruang online. Tunggu sebentar, lalu coba lagi.'); return; }
+  try {
+    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    ui.toast('Mikrofon tidak diizinkan. Izinkan mic di browser, lalu coba lagi.');
+    return;
+  }
+  voiceOn = true;
+  if (btn) { btn.classList.add('on'); btn.textContent = '🔴'; }
+  chatStatus('🎤 Suara bicara menyala. Pemain lain di ruang yang sama bisa mendengarmu.');
+  net.sendVoice(null, null, 'hello');
+}
+function voiceStop() {
+  voiceOn = false;
+  try { voiceStream?.getTracks().forEach((t) => t.stop()); } catch {}
+  voiceStream = null;
+  if (voicePc) { try { voicePc.close(); } catch {} voicePc = null; }
+  const btn = $('#micBtn');
+  if (btn) { btn.classList.remove('on'); btn.textContent = '🎤'; }
+  try { chatStatus('🎤 Suara bicara mati. Pakai tombol 🎤 di baris chat untuk menyalakan lagi.'); } catch {}
+}
+function bindMicBtn() {
+  const btn = $('#micBtn');
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); voiceStart(); });
+}
+async function voiceHandle(p) {
+  if (!p || !voiceOn) return;
+  const makePc = async (initiator) => {
+    if (voicePc) { try { voicePc.close(); } catch {} voicePc = null; }
+    voicePc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    voicePc.ontrack = (ev) => {
+      const a = document.createElement('audio');
+      a.srcObject = ev.streams[0]; a.autoplay = true;
+      document.body.appendChild(a);
+    };
+    voicePc.onicecandidate = (ev) => {
+      if (ev.candidate) net.sendVoice(p.from || p.id, { type: 'candidate', candidate: ev.candidate }, 'signal');
+    };
+    try { voiceStream?.getTracks().forEach((t) => voicePc.addTrack(t, voiceStream)); } catch {}
+    if (initiator) {
+      const offer = await voicePc.createOffer();
+      await voicePc.setLocalDescription(offer);
+      net.sendVoice(p.from || p.id, { type: 'offer', sdp: offer.sdp }, 'signal');
+    }
+  };
+  try {
+    if (p.kind === 'hello') { await makePc(true); return; }
+    if (!voicePc) { await makePc(false); }
+    const d = p.data || {};
+    if (d.type === 'offer') {
+      await voicePc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
+      const ans = await voicePc.createAnswer();
+      await voicePc.setLocalDescription(ans);
+      net.sendVoice(p.from || p.id, { type: 'answer', sdp: ans.sdp }, 'signal');
+    } else if (d.type === 'answer') {
+      await voicePc.setRemoteDescription({ type: 'answer', sdp: d.sdp });
+    } else if (d.type === 'candidate' && d.candidate) {
+      await voicePc.addIceCandidate(d.candidate).catch(() => {});
+    }
+  } catch { /* sinyal suara gagal diam-diam */ }
+}
 function chatEscape(t) { return String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function chatAdd(p, mine) {
   const log = $('#chatLog'); if (!log || !p) return;
@@ -863,6 +999,9 @@ function startSharedRoom() {
     });
   });
   net.on('video', (p) => applySharedVideo(p, false));
+  net.on('voice', (p) => { voiceHandle(p); });
+  bindMicBtn();
+  maybeAutoMusic();
   net.connect(displayName(), state.role || 'explorer').then((res) => {
     if (res?.ok) {
       chatStatus('✦ Menghubungkan ke satu dunia ASTRAVIA… semua pemain dari link ini berkumpul di kota yang sama.');
@@ -1613,6 +1752,9 @@ function authEnterGame(account) {
   const role = account?.role === 'developer' ? 'developer' : 'explorer';
   setPlayerName(role === 'developer' ? 'Astra Develop' : (account?.name || state.name || 'Explorer'), role);
   if (role === 'developer') state.name = devDisplayName();
+  if (account && account.gender && state.character && state.character.type === 'human') {
+    state.character.gender = account.gender;
+  }
   store.commit();
   const gate = $('#authGate');
   if (gate) { gate.classList.add('hidden'); gate.classList.remove('flex'); }
@@ -1667,13 +1809,23 @@ function authEnsure() {
       if (!res.ok) { authMsg(res.error); return; }
       authEnterGame(res.account);
     }));
+    let authGender = 'perempuan';
+    const setGenderBtn = (g) => {
+      authGender = g;
+      const f = $('#authGenderF'), m = $('#authGenderM');
+      if (f) { f.classList.toggle('btn-gold', g === 'perempuan'); f.classList.toggle('btn-soft', g !== 'perempuan'); }
+      if (m) { m.classList.toggle('btn-gold', g === 'laki-laki'); m.classList.toggle('btn-soft', g !== 'laki-laki'); }
+    };
+    $('#authGenderF')?.addEventListener('click', onceTap(() => setGenderBtn('perempuan')));
+    $('#authGenderM')?.addEventListener('click', onceTap(() => setGenderBtn('laki-laki')));
+    setGenderBtn('perempuan');
     $('#authUpBtn')?.addEventListener('click', onceTap(async () => {
       const name = val('#authUpName') || 'Explorer';
       const email = val('#authUpEmail'), pass = val('#authUpPass'), conf = val('#authUpConfirm');
       if (!email || !email.includes('@')) { authMsg('Email harus ada @ supaya akun bisa ditemukan saat Sign In.'); return; }
       if (pass.length < 4) { authMsg('Kata sandi minimal 4 karakter.'); return; }
       if (pass !== conf) { authMsg('Kata sandi dan ulangi kata sandi harus sama.'); return; }
-      const res = store.signUpAccount({ name, email, passHash: await authHash(pass) });
+      const res = store.signUpAccount({ name, email, passHash: await authHash(pass), gender: authGender });
       if (!res.ok) { authMsg(res.error); showIn(); return; }
       authEnterGame(res.account);
       ui.toast('Akun ' + escapeHtml(res.account.name) + ' dibuat. Selamat datang, Explorer ✦');
@@ -1836,6 +1988,8 @@ async function boot() {
   activities = createActivities({
     world,
     goto,
+    library: null,
+    getPlayer: () => player,
     getCharacterConfig: () => state.character || defaultConfig('human'),
     setCharacter: (cfg) => {
       state.character = cfg;
@@ -1858,6 +2012,10 @@ async function boot() {
       setTimeout(() => activities.showStoryNode(loc, 'start'), 720);
     }
   });
+  if (activities) {
+    try { activities.setLibrary(library); } catch (e) {}
+  }
+  try { window.__ASTRAVIA = window.__ASTRAVIA || {}; if (!('library' in window.__ASTRAVIA)) window.__ASTRAVIA.library = library; } catch (e) {}
 
   /* HUD */
   ui.setCoins(state.coins);

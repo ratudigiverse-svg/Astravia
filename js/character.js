@@ -324,14 +324,21 @@ export function createCharacter(config) {
     }
     legs[side] = hip;
   });
-  if (cfg.outfit === 'elegant' && female) {
-    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.55, 18, 1, true), new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.5, side: THREE.DoubleSide }));
+  const isDress = (cfg.outfit === 'elegant' || cfg.outfit === 'dress' || cfg.outfit === 'gown') && female;
+  if (isDress) {
+    const wide = cfg.outfit === 'gown' ? 0.5 : cfg.outfit === 'dress' ? 0.42 : 0.33;
+    const lng = cfg.outfit === 'gown' ? 0.78 : cfg.outfit === 'dress' ? 0.62 : 0.55;
+    const skirt = new THREE.Mesh(new THREE.ConeGeometry(wide, lng, 18, 1, true), new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.45, side: THREE.DoubleSide }));
     skirt.position.set(0, 0.72, 0); rig.add(skirt);
-    addCyl(rig, 0.14, 0.3, 0.06, accentMat, 0, 0.46, 0);
+    addCyl(rig, 0.14, wide * 0.85, 0.06, accentMat, 0, 0.46, 0);
+    if (cfg.outfit === 'gown') {
+      const train = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.5, 14, 1, true), new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.5, side: THREE.DoubleSide }));
+      train.position.set(0, 0.5, -0.28); train.rotation.x = 0.35; rig.add(train);
+    }
   }
   /* hips */
   addSphere(rig, 0.15, pantsMat, 0, 0.84, 0).scale.set(1, 0.55, 0.78);
-  if (cfg.outfit !== 'elegant') addCyl(rig, 0.172, 0.158, 0.1, pantsMat, 0, 0.85, 0, 14).scale.z = 0.8;
+  if (!isDress) addCyl(rig, 0.172, 0.158, 0.1, pantsMat, 0, 0.85, 0, 14).scale.z = 0.8;
 
   /* ---------- torso ---------- */
   const torso = new THREE.Group();
@@ -371,7 +378,7 @@ export function createCharacter(config) {
     cape.rotation.x = 0.06;
     addBox(torso, 0.14, 0.1, 0.04, accentMat, 0, 1.31, 0.14);
     addSphere(torso, 0.035, glowMat, 0, 1.34, 0.16);
-  } else if (cfg.outfit === 'elegant') {
+  } else if (cfg.outfit === 'elegant' || cfg.outfit === 'dress' || cfg.outfit === 'gown') {
     addBox(torso, 0.03, 0.3, 0.02, accentMat, 0, 1.1, 0.15);
     addCyl(torso, 0.19, 0.19, 0.07, accentMat, 0, 0.87, 0).scale.z = 0.75;
     addSphere(torso, 0.04, glowMat, 0, 1.31, 0.15);
@@ -385,7 +392,7 @@ export function createCharacter(config) {
 
   /* ---------- arms ---------- */
   const arms = {};
-  const sleeveMat = cfg.outfit === 'elegant' ? skinMat : clothMat;
+  const sleeveMat = isDress ? skinMat : clothMat;
   ['L', 'R'].forEach((side) => {
     const s = side === 'L' ? 1 : -1;
     const shoulder = new THREE.Group();
@@ -894,7 +901,8 @@ function makeCrescentGeometry(r = 0.1, inner = 0.62, start = 0.22, sweep = 1.55)
 function createSpirit(cfg) {
   const root = new THREE.Group();
   const rig = new THREE.Group();
-  rig.position.y = 0.18;
+  rig.position.y = 0.3;
+  rig.scale.setScalar(0.78);
   root.add(rig);
 
   const bodyBase = col(COSMIC_COLORS, cfg.furColor, 0xa8c3d9);
@@ -1040,6 +1048,18 @@ function createSpirit(cfg) {
   aura.scale.set(2.2, 2.5, 1);
   rig.add(aura);
 
+  /* sparkle trail shed while walking/running (world space, fades out) */
+  const trail = [];
+  const trailGeo = new THREE.OctahedronGeometry(0.05, 0);
+  for (let i = 0; i < 26; i++) {
+    const m = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffe9b8 : 0xbfe6ff, transparent: true, opacity: 0 }));
+    m.visible = false;
+    m.userData.life = 0;
+    root.add(m);
+    trail.push(m);
+  }
+  let trailIdx = 0, trailAcc = 0;
+
   const stars = [];
   const starGeo = new THREE.OctahedronGeometry(0.026, 0);
   for (let i = 0; i < 7; i++) {
@@ -1056,7 +1076,32 @@ function createSpirit(cfg) {
   function setPose(dt, st) {
     const anim = st.anim || 'idle';
     const ease = (cur, tg, k) => lerp(cur, tg, clamp(dt * k, 0, 1));
-    let bob = 0.16 + Math.sin(t * 1.5) * 0.06;
+    let bob = 0.3 + Math.sin(t * 1.5) * 0.07;
+    trailAcc += dt;
+    const moving = anim === 'walk' || anim === 'run';
+    if (moving && trailAcc > 0.07) {
+      trailAcc = 0;
+      const m = trail[trailIdx++ % trail.length];
+      const wp = new THREE.Vector3();
+      aura.getWorldPosition(wp);
+      m.position.copy(wp);
+      m.position.y -= 0.55;
+      m.position.x += (Math.random() - 0.5) * 0.4;
+      m.position.z += (Math.random() - 0.5) * 0.4;
+      m.userData.life = 1;
+      m.visible = true;
+      m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+    }
+    trail.forEach((m) => {
+      if (!m.visible) return;
+      m.userData.life -= dt * 1.1;
+      if (m.userData.life <= 0) { m.visible = false; m.material.opacity = 0; return; }
+      m.material.opacity = m.userData.life * 0.95;
+      m.position.y -= dt * 0.25;
+      m.rotation.y += dt * 2;
+      const sc = 0.6 + (1 - m.userData.life) * 0.8;
+      m.scale.setScalar(sc);
+    });
     let lean = 0, roll = 0, turnY = Math.sin(t * 0.6) * 0.14;
     if (anim === 'walk') { bob += Math.abs(Math.sin(t * 5)) * 0.05; lean = 0.05; }
     else if (anim === 'run') { bob += Math.abs(Math.sin(t * 8)) * 0.08; lean = 0.2; }
@@ -1097,7 +1142,7 @@ function createSpirit(cfg) {
   }
 
   root.userData.type = 'spirit';
-  root.userData.height = 2.0;
+  root.userData.height = 1.55;
 
   return {
     group: root,
