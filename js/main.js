@@ -11,6 +11,7 @@ import { createLibrary } from './library.js?v=66';
 import * as store from './store.js?v=66';
 import { net } from './multiplayer.js?v=66';
 import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=66';
+import { createVR, vrDeviceLabel } from './vr.js?v=66';
 
 /* ============================================================
    ASTRAVIA — main
@@ -36,7 +37,7 @@ function refreshPlayerLabel() {
   if (player) attachNameLabel(player.character, displayName());
 }
 
-let renderer, scene, camera, controls, world, player, activities, library, studio;
+let renderer, scene, camera, controls, world, player, activities, library, studio, vr;
 let previewScene, previewCamera, previewControls, previewChar;
 let mode = 'game';
 let currentLoc = 'city';
@@ -323,6 +324,7 @@ const CAM = {
 };
 const INTERIORS = ['library', 'cafe', 'mall'];
 function resetCamera(spawn) {
+  if (vr?.active) return; /* the XR rig owns the camera while in VR */
   const cam = CAM[currentLoc] || CAM.city;
   controls.target.set(spawn[0], spawn[1] + 1.45, spawn[2]);
   camera.position.set(spawn[0], spawn[1] + cam.height, spawn[2] + cam.dist);
@@ -673,6 +675,47 @@ function multiplayerPanel() {
   ui.modal({ title: 'MABAR', content: box });
 }
 
+function vrStart() {
+  if (!vr) return;
+  if (vr.active) { vr.end(); return; }
+  if (mode !== 'game' || !player) { ui.toast('Masuk ke dunia dulu sebelum mengaktifkan VR.'); return; }
+  if (vr.supported) { vr.start(); return; }
+  vrPanel();
+}
+
+function vrPanel() {
+  const box = document.createElement('div');
+  box.className = 'space-y-3 text-sm leading-relaxed';
+  const dev = vr?.device || vrDeviceLabel();
+  const supported = !!vr?.supported;
+  box.innerHTML = `
+    <div class="card-item"><p class="gold text-sm mb-1">Status perangkat</p>
+      <p class="text-xs text-[#cbb98a]">Perangkat terdeteksi: <b>${escapeHtml(dev)}</b></p>
+      <p class="text-xs text-[#cbb98a] mt-1">WebXR (mode VR): <b>${supported ? 'didukung di browser ini' : 'belum didukung di browser ini'}</b></p>
+    </div>
+    <div class="card-item"><p class="gold text-sm mb-1">Cara sinkron dengan Meta Quest 2</p>
+      <ol class="text-xs text-[#cbb98a] list-decimal pl-4 space-y-1">
+        <li>Hubungkan Quest 2 ke Wi-Fi yang sama dengan HP/PC.</li>
+        <li>Buka situs ini di <b>Meta Quest Browser</b>: <span class="text-[#e8c46a]">https://ratudigiverse-svg.github.io/Astravia/</span></li>
+        <li>Masuk dengan akun yang sama. Progres, karakter, posisi, chat, video, dan aktivitas langsung tersinkron di satu ruang kota.</li>
+        <li>Tekan tombol <b>🥽 VR</b> di pojok kanan atas, lalu pilih <b>Masuk Mode VR</b>.</li>
+        <li>Di dalam headset, pakai controller Quest 2 untuk berjalan dan berinteraksi. Layar HP/PC tetap menjadi tampilan cermin.</li>
+      </ol>
+    </div>
+    <div class="card-item"><p class="gold text-sm mb-1">Kontrol controller Quest 2</p>
+      <p class="text-xs text-[#cbb98a]">Stick kiri: jalan · Stick kanan: putar 30° · Trigger: aksi · A/X: lompat · B/Y: lari atau tutup panel · Tekan stick: lari · Grip kiri: pindah lokasi · Grip kanan: reset arah.</p>
+    </div>
+    <div class="card-item"><p class="gold text-sm mb-1">Sinkronisasi real-time</p>
+      <p class="text-xs text-[#cbb98a]">Saat VR aktif, posisi pemain, avatar, nama, emote, dan aktivitas tetap dikirim ke ruang multiplayer yang sama. Pemain lain di HP/PC melihat avatarmu bergerak seperti biasa, dan kamu melihat mereka di dalam VR.</p>
+    </div>
+    ${supported ? '<button id="vrGoBtn" class="btn-gold w-full">🥽 Masuk Mode VR Sekarang</button>' : '<p class="text-xs text-[#9aa0b8]">Tombol ini akan langsung mengaktifkan VR bila dibuka di Meta Quest Browser (Quest 2/3/Pro) atau browser yang mendukung WebXR.</p>'}`;
+  ui.modal({ title: 'MODE VR — META QUEST 2', content: box, wide: false });
+  document.getElementById('vrGoBtn')?.addEventListener('click', () => {
+    ui.closeModal();
+    setTimeout(() => vr?.start(), 120);
+  });
+}
+
 function helpPanel() {
   const box = document.createElement('div');
   box.className = 'space-y-3 text-sm leading-relaxed';
@@ -680,7 +723,8 @@ function helpPanel() {
     <div class="card-item"><p class="gold text-sm mb-1">Kontrol</p>
       <p class="text-xs text-[#cbb98a]">WASD / panah: bergerak · Shift: berlari · Space: lompat · E: interaksi · Mouse: putar kamera · Scroll: zoom.</p>
       <p class="text-xs text-[#cbb98a] mt-1">Lari memakai stamina. Bar ⚡ di kiri atas menunjukkan sisa stamina.</p>
-      <p class="text-xs text-[#cbb98a] mt-1">Di layar sentuh: joystick kiri, tombol Aksi, Lari & Lompat di kanan.</p></div>
+      <p class="text-xs text-[#cbb98a] mt-1">Di layar sentuh: joystick kiri, tombol Aksi, Lari & Lompat di kanan.</p>
+      <p class="text-xs text-[#cbb98a] mt-1">Meta Quest 2 / VR: tombol 🥽 VR di kanan atas. Stick kiri jalan, stick kanan putar, Trigger aksi, A/X lompat, B/Y lari, Grip kiri pindah lokasi, Grip kanan reset arah.</p></div>
     <div class="card-item"><p class="gold text-sm mb-1">Quick Travel</p><p class="text-xs text-[#cbb98a]">Gunakan bar di bawah untuk berpindah lokasi dengan cepat.</p></div>
     <div class="card-item"><p class="gold text-sm mb-1">Aktivitas</p><p class="text-xs text-[#cbb98a]">Tulis harapan di StarWish, jelajahi AstroWalk, masuk ke tiga buku cerita, ikuti kuis Digital Learning, bekerja shift di café atau mall, dan kunjungi Character Studio.</p></div>
     <div class="card-item"><p class="gold text-sm mb-1">Menyimpan</p><p class="text-xs text-[#cbb98a]">Semua progres, koin, inventaris, karakter, harapan, dan pencapaian tersimpan otomatis di browser (localStorage).</p></div>
@@ -1225,10 +1269,16 @@ function bindInput() {
     /* the touch joystick owns the move axes while it is held,
        but the run toggle and a queued jump must always survive */
     if (!ui.joyActive) {
-      input.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-      input.z = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+      let kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+      let kz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+      if (vr?.active) {
+        kx += vr.move.x; kz += vr.move.z;
+        const len = Math.hypot(kx, kz);
+        if (len > 1) { kx /= len; kz /= len; }
+      }
+      input.x = kx; input.z = kz;
     }
-    input.run = !!(keys.ShiftLeft || keys.ShiftRight) || touchRun;
+    input.run = !!(keys.ShiftLeft || keys.ShiftRight) || touchRun || !!(vr?.active && vr.running);
   };
   let jumpBufferedUntil = 0;
   const tick = () => {
@@ -1323,6 +1373,7 @@ function bindInput() {
       else if (p === 'emote') emotePanel();
       else if (p === 'mabar') multiplayerPanel();
       else if (p === 'help') helpPanel();
+      else if (p === 'vr') vrStart();
     };
     b.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; e.preventDefault(); fire(); });
     b.addEventListener('click', fire);
@@ -1593,6 +1644,21 @@ async function boot() {
   ui.init();
   ui.setLoading(0.08, 'Menyiapkan galaksi…');
   initThree();
+  /* VR mode (WebXR) for Meta Quest 2 and other headsets */
+  vr = createVR({
+    renderer, scene, camera, controls,
+    getPlayer: () => player,
+    getMode: () => mode,
+    getLocation: () => ({ id: currentLoc, name: locationName }),
+    getNearestSpot: () => nearestSpot,
+    getStamina: () => player ? { ratio: player.stamina / player.staminaMax, exhausted: player.exhausted } : null,
+    isDirtyUI: () => ui.isModalOpen() || ui.isDialogOpen(),
+    onInteract: () => interact(),
+    onJump: () => { input.jump = true; },
+    onToast: (msg) => ui.toast(msg),
+    onTravel: (id) => quickTravel(id),
+    onRestore: () => { if (player) resetCamera([player.pos.x, player.pos.y, player.pos.z]); }
+  });
   await new Promise((r) => setTimeout(r, 60));
   ui.setLoading(0.3, 'Membangun kota futuristik…');
   world = createWorld(scene);
@@ -1684,7 +1750,7 @@ async function boot() {
   /* character flow */
   if (!authEnsure()) {
     mode = 'auth';
-    requestAnimationFrame(loop);
+    renderer.setAnimationLoop(loop);
     authPendingResolve = () => authFinishAfterSignIn();
     return;
   }
@@ -1720,7 +1786,7 @@ async function boot() {
       if (window.matchMedia('(min-width: 768px)').matches) document.getElementById('ccNameInput')?.focus();
     }, 420);
   }
-  requestAnimationFrame(loop);
+  renderer.setAnimationLoop(loop);
 }
 
 function finishCharacter(cfg, m) {
@@ -1795,7 +1861,7 @@ function escapeHtml(s) {
 
 /* ---------------- loop ---------------- */
 function loop(now) {
-  requestAnimationFrame(loop);
+  /* driven by renderer.setAnimationLoop so WebXR frames also run */
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
   elapsed += dt;
@@ -1825,15 +1891,20 @@ function loop(now) {
     $('#touchRun')?.classList.remove('on');
   }
 
-  /* camera follow */
-  const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.15, player.pos.z);
-  controls.target.lerp(tgt, Math.min(1, dt * 7));
-  controls.update();
-  if (INTERIORS.includes(currentLoc)) {
-    const b = LOC_META[currentLoc].bounds;
-    camera.position.x = Math.max(b.minX + 0.7, Math.min(b.maxX - 0.7, camera.position.x));
-    camera.position.z = Math.max(b.minZ + 0.7, Math.min(b.maxZ - 0.7, camera.position.z));
-    camera.position.y = Math.min(camera.position.y, 8.6);
+  if (vr?.active) {
+    /* XR headset drives the camera; the rig follows the player */
+    vr.update(dt, elapsed);
+  } else {
+    /* camera follow */
+    const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.15, player.pos.z);
+    controls.target.lerp(tgt, Math.min(1, dt * 7));
+    controls.update();
+    if (INTERIORS.includes(currentLoc)) {
+      const b = LOC_META[currentLoc].bounds;
+      camera.position.x = Math.max(b.minX + 0.7, Math.min(b.maxX - 0.7, camera.position.x));
+      camera.position.z = Math.max(b.minZ + 0.7, Math.min(b.maxZ - 0.7, camera.position.z));
+      camera.position.y = Math.min(camera.position.y, 8.6);
+    }
   }
 
   updateProximity();
@@ -1864,13 +1935,15 @@ function loop(now) {
   renderer.render(scene, camera);
 
   /* adaptive quality: keep movement smooth on low-power devices */
-  fpsFrames++; fpsTime += dt;
-  if (fpsTime > 2.5) {
-    const fps = fpsFrames / fpsTime;
-    fpsFrames = 0; fpsTime = 0;
-    const pr = renderer.getPixelRatio();
-    if (fps < 26 && pr > 0.75) renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
-    else if (fps > 55 && pr < maxPixelRatio) renderer.setPixelRatio(Math.min(maxPixelRatio, pr + 0.25));
+  if (!vr?.active) {
+    fpsFrames++; fpsTime += dt;
+    if (fpsTime > 2.5) {
+      const fps = fpsFrames / fpsTime;
+      fpsFrames = 0; fpsTime = 0;
+      const pr = renderer.getPixelRatio();
+      if (fps < 26 && pr > 0.75) renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
+      else if (fps > 55 && pr < maxPixelRatio) renderer.setPixelRatio(Math.min(maxPixelRatio, pr + 0.25));
+    }
   }
 }
 
@@ -1908,6 +1981,7 @@ window.__ASTRAVIA = {
   get library() { return library; },
   get camera() { return camera; },
   get controls() { return controls; },
+  get vr() { return vr; },
   get world() { return world; },
     openYouTube,
   closeYouTube,
