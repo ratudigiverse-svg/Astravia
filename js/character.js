@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
-} from './theme.js?v=107';
+} from './theme.js?v=108';
 
 /* ============================================================
    ASTRAVIA modular character system

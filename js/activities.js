@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=107';
-import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=107';
+import { ui } from './ui.js?v=108';
+import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=108';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
-} from './store.js?v=107';
+} from './store.js?v=108';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -1538,6 +1538,43 @@ export function createActivities(ctx) {
     box.appendChild(row);
     ui.modal({ title: 'LIFT KOTA AURORA', content: box, wide: false });
   }
+  /* Teras Langit (L2): Kafe Langit + Taman Bermain Salju */
+  function openSkyCafe() {
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Kafe Langit</b> di Lantai 2 Kota Aurora. Duduk di meja bundar di depan kafe, hangat dan jauh dari angin dingin plaza.'));
+    const card = el('div', 'card-item');
+    card.appendChild(el('p', 'gold text-sm mb-1', 'Menu hangat hari ini'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Cokelat panas, teh rempah hangat, dan Galaxy Cake. Makanan tersimpan di inventaris setelah dibeli.'));
+    box.appendChild(card);
+    const row = el('div', 'flex gap-2 flex-wrap');
+    row.appendChild(btn('☕ Lihat Menu Kafe', 'btn-gold', () => openCafeMenu()));
+    row.appendChild(btn('⛄ Main di Taman Salju', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(12, 8.5); }));
+    box.appendChild(row);
+    ui.modal({ title: 'KAFE LANGIT', content: box, wide: false });
+  }
+  function openSnowPlay() {
+    const st = getState();
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Taman Bermain Salju</b> di Teras Langit. Ada manusia salju bersyal ungu, iglo kecil, dan toboggan biru es.'));
+    const card = el('div', 'card-item');
+    card.appendChild(el('p', 'gold text-sm mb-1', 'Pilih permainanmu'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Lempar bola salju dengan manusia salju, main toboggan, atau masuk iglo kecil untuk berteduh dari angin.'));
+    box.appendChild(card);
+    const row = el('div', 'flex gap-2 flex-wrap');
+    const todayKey = new Date().toDateString();
+    const claimed = st.snowPlayDay === todayKey;
+    row.appendChild(btn(claimed ? '⛄ Sudah bermain hari ini' : '🏂 Main Toboggan (+15 koin)', 'btn-gold', () => {
+      if (st.snowPlayDay === todayKey) { ui.toast('Kamu sudah bermain hari ini. Besok lagi, ya.'); return; }
+      st.snowPlayDay = todayKey; st.snowPlays = (st.snowPlays || 0) + 1; commit();
+      addCoins(15); addAchievement('snow_play', 'Bermain di Taman Bermain Salju Teras Langit');
+      ui.toast('Kamu meluncur di toboggan · +15 koin');
+      ui.closeModal();
+    }));
+    row.appendChild(btn('☕ Ke Kafe Langit', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(-9, 13.2); }));
+    box.appendChild(row);
+    ui.modal({ title: 'TAMAN BERMAIN SALJU', content: box, wide: false });
+  }
+
   function openAuroraAcademy() {
     const st = getState(); st.auroraAcademySeen = true; commit();
     addAchievement('aurora_academy', 'Mengunjungi Akademi Aurora di lantai 3');
@@ -2239,7 +2276,7 @@ export function createActivities(ctx) {
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
-    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openLiftPanel, openAuroraAcademy, openAuroraAcademyPolar, openAuroraAcademyWeather, startTrainTrip, updateTrainTrip,
+    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openSkyCafe, openSnowPlay, openLiftPanel, openAuroraAcademy, openAuroraAcademyPolar, openAuroraAcademyWeather, startTrainTrip, updateTrainTrip,
     openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
     openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=107';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=108';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -349,7 +349,14 @@ export const COLLIDERS = {
     B(-5.6, -2.4, 8.9, 9.9, 1.2), B(2.4, 5.6, 8.9, 9.9, 1.2),
     B(-12.4, -7.6, 8.9, 9.9, 1.2), B(7.6, 12.4, 8.9, 9.9, 1.2),
     B(19.55, 20.45, -6.45, -5.55, 1.0),
-    /* lantai lantai 2 (y=5.2): pagar tepi = dinding tipis setinggi dada */
+    /* lantai lantai 2 (y=5.2): kafe langit + taman salju */
+    B(-17.6, -8.1, 1.6, 10.6, 8.6, 5.2),
+    B(-19.2, -13.6, 6.2, 12.4, 6.4, 5.2),
+    B(7.6, 12.4, 2.6, 3.4, 6.4, 5.2),
+    C(11, 8.5, 0.75, 6.4),
+    B(16.0, 18.2, 2.2, 3.0, 6.4, 5.2),
+    C(21, 8.5, 0.9, 6.4), C(-6, 15.5, 0.7, 6.4),
+    /* pagar tepi lantai 2 (y=5.2) */
     B(-30.5, -29.5, 0, 21.5, 6.4, 5.2), B(29.5, 30.5, 0, 21.5, 6.4, 5.2),
     B(-30.5, -1.7, 21.6, 22.5, 6.4, 5.2), B(1.7, 30.5, 21.6, 22.5, 6.4, 5.2),
     /* lantai 3 (y=10.4): pagar tepi */
@@ -480,6 +487,8 @@ export const SPOTS = {
     { id: 'aurora_dome', label: 'Kubah Polaris — Pusat Cahaya Kutub', pos: [0, 0, -1.2], radius: 3.4, icon: '🌈', action: 'panel:auroraPolar' },
     { id: 'aurora_cafe', label: 'Mampir Kafe Aurora', pos: [14, 0, 9.5], radius: 3.2, icon: '☕', action: 'panel:auroraInfo' },
     { id: 'aurora_balloon', label: 'Baca Cuaca di Balon Cuaca', pos: [20, 0, -3.6], radius: 3.4, icon: '🎈', action: 'panel:auroraBalloon' },
+    { id: 'skycafe', label: 'Mampir ke Kafe Langit', pos: [0, 5.2, 13.2], radius: 4.0, icon: '☕', action: 'panel:skyCafe' },
+    { id: 'snowplay', label: 'Main di Taman Bermain Salju', pos: [0, 5.2, 8.5], radius: 4.0, icon: '⛄', action: 'panel:snowPlay' },
     { id: 'lift_foot', label: 'Naik Lift ke Teras Langit (Lantai 2)', pos: [0, 5.2, 1.6], radius: 2.8, icon: '🛗', action: 'panel:liftUp' },
     { id: 'lift_mid', label: 'Naik Lift ke Akademi (Lantai 3)', pos: [0, 10.4, -5.6], radius: 2.8, icon: '🛗', action: 'panel:liftUpTop' },
     { id: 'lift_down', label: 'Turun Lift ke Plaza (Lantai 1)', pos: [0, 5.2, 1.6], radius: 2.8, icon: '🛗', action: 'panel:liftDown' },
@@ -3050,7 +3059,62 @@ function buildAurora() {
     mesh(tg, smoothSeg(new THREE.ConeGeometry(1.25, 2.6, 12)), M(0x3f7355, { roughness: 0.9 }), 0, 2.8, 0);
     mesh(tg, smoothSeg(new THREE.ConeGeometry(0.85, 1.9, 12)), snowMat, 0, 4.2, 0);
   });
-  sign(l2, 'TERAS LANGIT', 'Taman gantung Kota Aurora', 7, 1.6, 0, 2.2, 0.4);
+  /* --- KAFE LANGIT di barat laut teras --- */
+  const sk = new THREE.Group(); sk.position.set(-12.8, 0, 6); l2.add(sk);
+  rawBox(sk, 9, 3.1, 8.4, cityWallMat, 0, 1.55, 0);
+  rawBox(sk, 9.8, 0.4, 9.2, M(0x5f7f9e, { roughness: 0.5 }), 0, 3.3, 0);
+  rawBox(sk, 10.2, 0.2, 9.6, snowMat, 0, 3.55, 0);
+  const skRoof = rawBox(sk, 5.2, 0.2, 9.6, M(0x5f7f9e, { roughness: 0.5 }), 0, 4.5, 0); skRoof.rotation.z = 0.28;
+  /* jendela kaca hangat menghadap tengah */
+  plane(sk, 6.5, 2.2, G(0xffe2a8, 0.8), 4.55, 1.7, -1.2).rotation.y = Math.PI / 2;
+  plane(sk, 6.5, 2.2, G(0xffe2a8, 0.8), 4.55, 1.7, 1.8).rotation.y = Math.PI / 2;
+  /* pintu di sisi selatan */
+  plane(sk, 1.8, 2.6, G(0xffcf8f, 0.9), 2.5, 1.3, 4.25);
+  goldTrim(sk, 0.14, 2.7, 0.14, 1.55, 1.35, 4.28);
+  goldTrim(sk, 0.14, 2.7, 0.14, 3.45, 1.35, 4.28);
+  /* kanopi + papan nama */
+  rawBox(sk, 5, 0.16, 2, M(0x8f7bd6, { roughness: 0.7 }), 2.5, 2.95, 5.2);
+  sign(sk, 'KAFE LANGIT', 'Hangat di atas awan', 5.5, 1.3, 1.2, 3.6, 4.6);
+  /* meja bundar di depan kafe */
+  [[-4.5, 6.5], [-1, 7.5], [2, 6.2]].forEach(([mx, mz]) => {
+    rawCyl(sk, 0.85, 0.85, 0.12, cityMarbleMat, mx, 0.72, mz, 16);
+    cyl(sk, 0.09, 0.14, 0.66, P.gold, mx, 0.36, mz, 8, { metalness: 0.6 });
+    sph(sk, 0.16, 0xfff3d6, mx, 0.95, mz, 10, { emissive: 0xffc98a, emissiveIntensity: 1 });
+  });
+  const skLight = new THREE.PointLight(0xffe6c0, 20, 18, 1.8); skLight.position.set(3, 2.5, 3); sk.add(skLight);
+
+  /* --- TAMAN BERMAIN SALJU di timur laut teras --- */
+  const sp2 = new THREE.Group(); sp2.position.set(12, 0, 10); l2.add(sp2);
+  /* gerbang salju */
+  const snowM = M(0xf4fafd, { roughness: 0.95 });
+  rawBox(sp2, 4.6, 0.6, 0.7, snowM, -2.2, 0.3, -6.2);
+  rawBox(sp2, 4.6, 0.6, 0.7, snowM, 2.2, 0.3, -6.2);
+  rawBox(sp2, 5.1, 0.8, 0.8, snowM, 0, 3.3, -6.2);
+  sph(sp2, 0.5, 0x9ff0c8, 0, 4.05, -6.2, 12, { emissive: 0x4fc98a, emissiveIntensity: 1.1 });
+  sign(sp2, 'TAMAN SALJU', 'Main di Teras Langit', 4.6, 1.1, 0, 3.3, -5.75);
+  /* manusia salju */
+  const sm = new THREE.Group(); sm.position.set(-3.4, 0, -2.5); sp2.add(sm);
+  mesh(sm, smoothSeg(new THREE.SphereGeometry(1.05, 20, 14)), snowM, 0, 0.95, 0);
+  mesh(sm, smoothSeg(new THREE.SphereGeometry(0.62, 20, 14)), snowM, 0, 2.45, 0);
+  cyl(sm, 0.05, 0.05, 1.3, cityWoodDarkMat, -0.9, 1.5, 0, 6).rotation.z = 0.9;
+  cyl(sm, 0.05, 0.05, 1.3, cityWoodDarkMat, 0.9, 1.5, 0, 6).rotation.z = -0.9;
+  rawBox(sm, 0.55, 1.4, 0.8, M(0x8f7bd6, { roughness: 0.8 }), 0, 1.6, 0);
+  sph(sm, 0.12, 0x232a48, -0.22, 2.6, 0.55, 8);
+  sph(sm, 0.12, 0x232a48, 0.22, 2.6, 0.55, 8);
+  /* iglo kecil */
+  const ig = mesh(sp2, smoothSeg(new THREE.SphereGeometry(1.7, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2)), snowM, 5, 0, 2);
+  ig.castShadow = false;
+  rawBox(sp2, 0.9, 1.2, 1.2, snowM, 5, 0.5, 3.8);
+  /* toboggan biru es */
+  const tob = new THREE.Group(); tob.position.set(-4.5, 0, 5); tob.rotation.y = -0.5; sp2.add(tob);
+  mesh(tob, smoothSeg(new THREE.SphereGeometry(1.9, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2)), snowM, 0, 0, 2.6).scale.set(1, 0.45, 1);
+  const ramp = plane(tob, 1.1, 5.2, M(0x7db8d9, { roughness: 0.35 }), 0, 0.65, 0.4); ramp.rotation.x = -Math.PI / 2 + 0.32;
+  const tobWall = rawBox(tob, 1.3, 0.25, 0.14, M(0x7db8d9, { roughness: 0.35 }), 0, 0.3, -2.4); tobWall.rotation.x = 0.32;
+  /* bola salju besar */
+  mesh(sp2, smoothSeg(new THREE.SphereGeometry(0.9, 20, 14)), snowM, 1.5, 0.85, 4.5);
+  const spLight = new THREE.PointLight(0xd9ffe8, 16, 18, 1.8); spLight.position.set(0, 3, -1); sp2.add(spLight);
+
+  sign(l2, 'TERAS LANGIT', 'Taman gantung Kota Aurora', 7, 1.6, 0, 2.2, 0.4);  sign(l2, 'TERAS LANGIT', 'Taman gantung Kota Aurora', 7, 1.6, 0, 2.2, 0.4);
   const l2l = new THREE.PointLight(0xd9ffe8, 16, 20, 1.8); l2l.position.set(0, 3, 12); l2.add(l2l);
 
   /* --- LANTAI 3 (y=10.4): plaza akademi di utara --- */
