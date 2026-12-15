@@ -1,0 +1,235 @@
+/* telescope.css - modular telescope feature styles */
+#telOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  background: #000;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #e8f1ff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#telOverlay.active { display: block; }
+
+#telCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#telCanvas.dragging { cursor: grabbing; }
+
+/* Lens frame (HTML ring overlay) */
+.tel-lens-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 0%, transparent 46%, rgba(0,0,0,0.55) 52%, rgba(0,0,0,0.92) 62%, #000 70%);
+  mix-blend-mode: multiply;
+}
+.tel-lens-border {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(92vmin, 92vh);
+  height: min(92vmin, 92vh);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid rgba(120, 180, 255, 0.55);
+  box-shadow:
+    0 0 0 2px rgba(0,0,0,0.6),
+    0 0 30px rgba(80, 160, 255, 0.35),
+    inset 0 0 40px rgba(80, 160, 255, 0.15);
+  pointer-events: none;
+}
+.tel-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 3px);
+  mix-blend-mode: overlay;
+  opacity: 0.4;
+}
+
+/* HUD */
+.tel-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  padding: 14px;
+}
+.tel-hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tel-panel {
+  background: rgba(8, 16, 36, 0.62);
+  border: 1px solid rgba(120, 180, 255, 0.35);
+  border-radius: 10px;
+  padding: 8px 12px;
+  backdrop-filter: blur(6px);
+  font-size: 12px;
+  line-height: 1.4;
+  min-width: 150px;
+}
+.tel-panel .label {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8ab4ff;
+  opacity: 0.85;
+}
+.tel-panel .value {
+  font-weight: 600;
+  color: #e8f1ff;
+  font-variant-numeric: tabular-nums;
+}
+.tel-status {
+  text-align: right;
+}
+.tel-lock-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  background: rgba(80, 220, 140, 0.18);
+  border: 1px solid rgba(80, 220, 140, 0.6);
+  color: #7ff0b4;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.tel-lock-badge.on { opacity: 1; }
+
+.tel-hud-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  pointer-events: auto;
+}
+.tel-zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(8, 16, 36, 0.62);
+  border: 1px solid rgba(120, 180, 255, 0.35);
+  border-radius: 999px;
+  padding: 8px 16px;
+  backdrop-filter: blur(6px);
+}
+.tel-zoom-row label {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8ab4ff;
+}
+.tel-zoom-row input[type="range"] {
+  width: min(50vw, 320px);
+  accent-color: #6ab0ff;
+}
+.tel-zoom-val {
+  min-width: 52px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.tel-hint {
+  font-size: 11px;
+  color: #9bb0d8;
+  text-align: center;
+  max-width: 90vw;
+}
+
+.tel-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  pointer-events: auto;
+  background: rgba(8, 16, 36, 0.7);
+  border: 1px solid rgba(255, 120, 120, 0.45);
+  color: #ff9a9a;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  z-index: 2;
+}
+.tel-close:hover { background: rgba(60, 20, 30, 0.8); }
+
+/* Info card */
+.tel-infocard {
+  position: absolute;
+  pointer-events: auto;
+  width: 260px;
+  max-width: 70vw;
+  background: rgba(8, 16, 36, 0.85);
+  border: 1px solid rgba(120, 180, 255, 0.5);
+  border-radius: 12px;
+  padding: 12px 14px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5), 0 0 20px rgba(80,160,255,0.2);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 3;
+}
+.tel-infocard.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.tel-infocard .ic-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.05em;
+}
+.tel-infocard .ic-type {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8ab4ff;
+  margin-top: 2px;
+}
+.tel-infocard .ic-dist {
+  font-size: 11px;
+  color: #cfe0ff;
+  margin-top: 6px;
+}
+.tel-infocard .ic-desc {
+  font-size: 12px;
+  color: #d8e4ff;
+  margin-top: 8px;
+  line-height: 1.45;
+}
+.tel-infocard .ic-pin {
+  position: absolute;
+  left: -6px;
+  top: 14px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #7ff0b4;
+  box-shadow: 0 0 10px #7ff0b4;
+}
+
+@media (max-width: 600px) {
+  .tel-panel { min-width: 120px; font-size: 11px; padding: 6px 8px; }
+  .tel-infocard { width: 220px; }
+}
+"
