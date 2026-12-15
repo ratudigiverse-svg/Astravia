@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=84';
+import { ui } from './ui.js?v=86';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=84';
+} from './store.js?v=86';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -172,6 +172,138 @@ export const STORIES = {
         ending: true,
         choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }]
       }
+    }
+  },
+  tb_akidah: {
+    title: 'Akidah Akhlak', icon: '📿', book: 'Kurikulum Merdeka', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Pengantar Akidah Akhlak', text: 'Akidah adalah keyakinan dalam hati terhadap Allah, rasul, dan rukun iman. Akhlak adalah perilaku lahir yang mencerminkan keyakinan tersebut. Buku ini mengajak siswa mengenal Allah, mencintai Rasulullah, dan berperilaku jujur, amanah, dan santun.', choices: [{ label: 'Lanjut', next: 'c2' }] },
+      c2: { title: 'Rukun Iman', text: 'Rukun iman ada enam: iman kepada Allah, malaikat, kitab, rasul, hari akhir, dan qadar. Memahami rukun iman membantu siswa membangun pondasi spiritual yang kuat.', choices: [{ label: 'Lanjut', next: 'c3' }] },
+      c3: { title: 'Akhlak Terpuji', text: 'Akhlak terpuji meliputi jujur, amanah, sabar, rendah hati, dan tolong-menolong. Siswa diajak mempraktikkan nilai-nilai ini di sekolah, keluarga, dan masyarakat.', choices: [{ label: 'Lanjut', next: 'c4' }] },
+      c4: { title: 'Akhlak Tercela', text: 'Akhlak tercela seperti bohong, iri, dan sombong harus dihindari. Siswa belajar mengenali dan mengendalikan emosi negatif.', choices: [{ label: 'Lanjut', next: 'end' }] },
+      end: { title: 'Penutup', text: 'Akidah Akhlak bukan hanya pengetahuan, tetapi amalan. Teruslah berusaha menjadi pribadi yang beriman dan berakhlak mulia.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_fikih: {
+    title: 'Fikih', icon: '⚖️', book: 'Kurikulum Merdeka', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Pengantar Fikih', text: 'Fikih adalah pengetahuan tentang hukum-hukum syariat yang berkaitan dengan amal perbuatan manusia. Buku ini membahas ibadah, muamalah, dan adab sehari-hari sesuai tuntunan Islam.', choices: [{ label: 'Lanjut', next: 'c2' }] },
+      c2: { title: 'Thaharah (Bersuci)', text: 'Thaharah adalah bersuci dari hadas dan najis. Wudu, mandi wajib, dan tayammum dibahas beserta syarat, rukun, dan sunnahnya.', choices: [{ label: 'Lanjut', next: 'c3' }] },
+      c3: { title: 'Shalat', text: 'Shalat adalah tiang agama. Buku ini menjelaskan rukun, syarat, dan sunnah shalat, serta shalat berjamaah dan shalat sunnah.', choices: [{ label: 'Lanjut', next: 'c4' }] },
+      c4: { title: 'Puasa dan Zakat', text: 'Puasa Ramadan wajib bagi yang mampu. Zakat membersihkan harta dan membantu sesama. Keduanya mengajarkan disiplin dan kepedulian sosial.', choices: [{ label: 'Lanjut', next: 'end' }] },
+      end: { title: 'Penutup', text: 'Fikih membantu siswa beribadah dengan benar dan beretika dalam kehidupan sehari-hari.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_bahasa_arab: {
+    title: 'Bahasa Arab', icon: '🅰️', book: 'Kurikulum Merdeka', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Pengantar Bahasa Arab', text: 'Bahasa Arab adalah bahasa Al-Qur\u2019an. Buku ini mengenalkan huruf hijaiyah, harakat, dan kosakata dasar untuk membaca dan berkomunikasi sederhana.', choices: [{ label: 'Lanjut', next: 'c2' }] },
+      c2: { title: 'Huruf Hijaiyah', text: 'Ada 28 huruf hijaiyah. Setiap huruf memiliki bentuk awal, tengah, dan akhir. Latihan menulis dan membaca dilakukan bertahap.', choices: [{ label: 'Lanjut', next: 'c3' }] },
+      c3: { title: 'Kosakata Dasar', text: 'Kosakata tematik meliputi keluarga, sekolah, dan lingkungan. Siswa belajar menyusun kalimat sederhana.', choices: [{ label: 'Lanjut', next: 'c4' }] },
+      c4: { title: 'Muhadatsah', text: 'Muhadatsah adalah percakapan. Siswa berlatih menyapa, memperkenalkan diri, dan menanyakan kabar dalam bahasa Arab.', choices: [{ label: 'Lanjut', next: 'end' }] },
+      end: { title: 'Penutup', text: 'Belajar bahasa Arab membuka akses ke sumber ilmu Islam dan budaya Arab.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_cambridge_english: {
+    title: 'Cambridge English', icon: '🇬🇧', book: 'Cambridge Curriculum', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Introduction', text: 'Cambridge English develops reading, writing, listening, and speaking skills. Students learn vocabulary, grammar, and communication for academic and everyday contexts.', choices: [{ label: 'Next', next: 'c2' }] },
+      c2: { title: 'Reading', text: 'Reading strategies include skimming, scanning, and inference. Students read stories, articles, and informational texts to build comprehension.', choices: [{ label: 'Next', next: 'c3' }] },
+      c3: { title: 'Writing', text: 'Writing tasks cover sentences, paragraphs, and essays. Students practise planning, drafting, and editing with clear structure.', choices: [{ label: 'Next', next: 'c4' }] },
+      c4: { title: 'Speaking & Listening', text: 'Students participate in discussions, presentations, and role-plays to improve fluency and pronunciation.', choices: [{ label: 'Next', next: 'end' }] },
+      end: { title: 'Conclusion', text: 'Cambridge English prepares students for international communication and further study.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_cambridge_math: {
+    title: 'Cambridge Math', icon: '➕', book: 'Cambridge Curriculum', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Introduction', text: 'Cambridge Mathematics builds number sense, algebra, geometry, and statistics. Students develop problem-solving and reasoning skills.', choices: [{ label: 'Next', next: 'c2' }] },
+      c2: { title: 'Numbers & Operations', text: 'Topics include fractions, decimals, percentages, and ratios. Students learn to calculate accurately and estimate.', choices: [{ label: 'Next', next: 'c3' }] },
+      c3: { title: 'Algebra & Geometry', text: 'Algebra introduces variables and equations. Geometry covers shapes, angles, area, and volume.', choices: [{ label: 'Next', next: 'c4' }] },
+      c4: { title: 'Statistics & Probability', text: 'Students collect, present, and interpret data, and explore basic probability.', choices: [{ label: 'Next', next: 'end' }] },
+      end: { title: 'Conclusion', text: 'Cambridge Math equips students with logical thinking for real-world and academic challenges.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_cambridge_science: {
+    title: 'Cambridge Science', icon: '🔬', book: 'Cambridge Curriculum', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Introduction', text: 'Cambridge Science explores biology, chemistry, and physics. Students learn through inquiry, experiments, and observation.', choices: [{ label: 'Next', next: 'c2' }] },
+      c2: { title: 'Biology', text: 'Biology covers living organisms, cells, ecosystems, and human body systems.', choices: [{ label: 'Next', next: 'c3' }] },
+      c3: { title: 'Chemistry', text: 'Chemistry introduces matter, atoms, elements, and simple reactions.', choices: [{ label: 'Next', next: 'c4' }] },
+      c4: { title: 'Physics', text: 'Physics covers forces, energy, light, and sound with practical examples.', choices: [{ label: 'Next', next: 'end' }] },
+      end: { title: 'Conclusion', text: 'Cambridge Science nurtures curiosity and scientific thinking.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_bahasa_indonesia: {
+    title: 'Bahasa Indonesia', icon: '🇮🇩', book: 'Kurikulum Merdeka', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Pengantar', text: 'Bahasa Indonesia adalah bahasa persatuan. Buku ini mengembangkan kemampuan menyimak, membaca, menulis, dan berbicara.', choices: [{ label: 'Lanjut', next: 'c2' }] },
+      c2: { title: 'Membaca', text: 'Siswa membaca teks fiksi dan nonfiksi, memahami isi, dan menyimpulkan gagasan utama.', choices: [{ label: 'Lanjut', next: 'c3' }] },
+      c3: { title: 'Menulis', text: 'Menulis meliputi paragraf, surat, dan karangan. Siswa belajar menyusun kalimat efektif dan ejaan yang benar.', choices: [{ label: 'Lanjut', next: 'c4' }] },
+      c4: { title: 'Berbicara & Menyimak', text: 'Kegiatan presentasi, diskusi, dan mendengarkan teks lisan meningkatkan komunikasi.', choices: [{ label: 'Lanjut', next: 'end' }] },
+      end: { title: 'Penutup', text: 'Bahasa Indonesia memperkuat identitas dan kemampuan literasi siswa.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_digital: {
+    title: 'Digital', icon: '💻', book: 'Kurikulum Merdeka', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Pengantar Literasi Digital', text: 'Literasi digital mencakup penggunaan perangkat, internet, dan media secara aman, etis, dan produktif.', choices: [{ label: 'Lanjut', next: 'c2' }] },
+      c2: { title: 'Keamanan Digital', text: 'Siswa belajar melindungi data pribadi, mengenali hoaks, dan menggunakan kata sandi yang kuat.', choices: [{ label: 'Lanjut', next: 'c3' }] },
+      c3: { title: 'Etika Digital', text: 'Etika digital menekankan sopan santun di ruang digital dan menghargai hak cipta.', choices: [{ label: 'Lanjut', next: 'c4' }] },
+      c4: { title: 'Produktivitas', text: 'Pemanfaatan aplikasi untuk belajar, berkolaborasi, dan membuat karya digital.', choices: [{ label: 'Lanjut', next: 'end' }] },
+      end: { title: 'Penutup', text: 'Literasi digital penting untuk belajar dan bekerja di era modern.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_ips: {
+    title: 'Ilmu Pengetahuan Sosial', icon: '🌍', book: 'Kurikulum Merdeka', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Pengantar IPS', text: 'IPS mengkaji masyarakat, ruang, waktu, dan ekonomi. Siswa memahami interaksi manusia dengan lingkungan.', choices: [{ label: 'Lanjut', next: 'c2' }] },
+      c2: { title: 'Geografi', text: 'Geografi membahas bentuk muka bumi, iklim, dan pemanfaatan sumber daya.', choices: [{ label: 'Lanjut', next: 'c3' }] },
+      c3: { title: 'Sejarah & Ekonomi', text: 'Sejarah menelusuri peristiwa masa lalu. Ekonomi mengenalkan kebutuhan, produksi, dan distribusi.', choices: [{ label: 'Lanjut', next: 'c4' }] },
+      c4: { title: 'Sosiologi', text: 'Sosiologi mempelajari struktur sosial, budaya, dan perubahan masyarakat.', choices: [{ label: 'Lanjut', next: 'end' }] },
+      end: { title: 'Penutup', text: 'IPS membentuk warga yang kritis, peduli, dan bertanggung jawab.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_pancasila: {
+    title: 'Pendidikan Pancasila', icon: '🇮🇩', book: 'Kurikulum Merdeka', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Pengantar', text: 'Pendidikan Pancasila memperkuat nilai-nilai Pancasila sebagai dasar negara dan pandangan hidup bangsa.', choices: [{ label: 'Lanjut', next: 'c2' }] },
+      c2: { title: 'Sila-sila Pancasila', text: 'Lima sila: Ketuhanan, Kemanusiaan, Persatuan, Kerakyatan, dan Keadilan. Setiap sila diwujudkan dalam perilaku sehari-hari.', choices: [{ label: 'Lanjut', next: 'c3' }] },
+      c3: { title: 'Bhinneka Tunggal Ika', text: 'Keberagaman adalah kekayaan. Siswa belajar toleransi dan persatuan dalam perbedaan.', choices: [{ label: 'Lanjut', next: 'c4' }] },
+      c4: { title: 'Demokrasi & HAM', text: 'Demokrasi Pancasila menekankan musyawarah dan menghargai hak asasi manusia.', choices: [{ label: 'Lanjut', next: 'end' }] },
+      end: { title: 'Penutup', text: 'Pendidikan Pancasila membentuk karakter warga negara yang berakhlak dan cinta tanah air.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_pjok: {
+    title: 'Pendidikan Jasmani, Olahraga dan Kesehatan', icon: '🏃', book: 'Kurikulum Merdeka', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Pengantar PJOK', text: 'PJOK mengembangkan kebugaran jasmani, keterampilan gerak, dan perilaku hidup sehat.', choices: [{ label: 'Lanjut', next: 'c2' }] },
+      c2: { title: 'Kebugaran Jasmani', text: 'Latihan kekuatan, daya tahan, kelenturan, dan keseimbangan dilakukan secara teratur.', choices: [{ label: 'Lanjut', next: 'c3' }] },
+      c3: { title: 'Olahraga & Permainan', text: 'Permainan bola, atletik, dan senam mengajarkan kerja sama dan sportivitas.', choices: [{ label: 'Lanjut', next: 'c4' }] },
+      c4: { title: 'Kesehatan', text: 'Gizi seimbang, kebersihan, dan pencegahan penyakit penting untuk tumbuh kembang.', choices: [{ label: 'Lanjut', next: 'end' }] },
+      end: { title: 'Penutup', text: 'PJOK membentuk gaya hidup aktif dan sehat sepanjang hayat.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
+    }
+  },
+  tb_seni: {
+    title: 'Seni', icon: '🎨', book: 'Kurikulum Merdeka', textbook: true, world: false,
+    start: 'c1',
+    nodes: {
+      c1: { title: 'Pengantar Seni', text: 'Seni mengembangkan kreativitas, ekspresi, dan apresiasi budaya. Buku ini mencakup seni rupa, musik, tari, dan teater.', choices: [{ label: 'Lanjut', next: 'c2' }] },
+      c2: { title: 'Seni Rupa', text: 'Seni rupa meliputi menggambar, melukis, dan membuat karya tiga dimensi dengan berbagai media.', choices: [{ label: 'Lanjut', next: 'c3' }] },
+      c3: { title: 'Musik & Tari', text: 'Musik mengenalkan ritme, melodi, dan harmoni. Tari mengembangkan gerak dan ekspresi tubuh.', choices: [{ label: 'Lanjut', next: 'c4' }] },
+      c4: { title: 'Teater', text: 'Teater melatih ekspresi, dialog, dan kerja sama dalam pertunjukan.', choices: [{ label: 'Lanjut', next: 'end' }] },
+      end: { title: 'Penutup', text: 'Seni memperkaya pengalaman hidup dan identitas budaya.', ending: true, choices: [{ label: 'Kembali ke Perpustakaan', action: 'library' }] }
     }
   }
 ,
@@ -999,7 +1131,7 @@ export function createActivities(ctx) {
     const box = el('div', 'space-y-3');
     const head = el('div', 'flex flex-wrap items-center gap-2');
     head.appendChild(el('span', 'text-2xl', '📱'));
-    head.appendChild(el('div', '', '<p class="text-sm gold">Kamera HP + Teleskop Astra</p><p class="text-[11px] text-[#9aa0b8]">Zoom 1x-100x. Foto langit siang dan malam.</p>'));
+    head.appendChild(el('div', '', '<p class="text-sm gold">Kamera HP + Teleskop Astra (AR Langit)</p><p class="text-[11px] text-[#9aa0b8]">Buka kamera perangkat, arahkan ke langit, zoom sampai keluar angkasa. Nama & penjelasan singkat tiap benda langit tampil otomatis.</p>'));
     const modeRow = el('div', 'flex gap-2');
     const dayBtn = btn('☀ Siang', 'chip', () => setMode('day'));
     const nightBtn = btn('🌙 Malam', 'chip active', () => setMode('night'));
@@ -1007,10 +1139,23 @@ export function createActivities(ctx) {
     const targetsRow = el('div', 'flex gap-2 flex-wrap');
     const screen = el('div', 'relative mx-auto rounded-2xl overflow-hidden border-2 border-[#e8c46a]/60');
     screen.style.cssText = 'width:min(430px,86vw);aspect-ratio:4/3;transition:background .4s ease;';
+    /* real camera feed */
+    const video = document.createElement('video');
+    video.autoplay = true; video.playsInline = true; video.muted = true;
+    video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;';
+    screen.appendChild(video);
+    const camBadge = el('div', 'absolute bottom-2 left-2 text-[11px] px-2 py-1 rounded bg-black/55 text-white pointer-events-none');
+    camBadge.style.zIndex = '10';
+    camBadge.textContent = '📷 Mencoba kamera…';
+    screen.appendChild(camBadge);
+    const overlay = el('div', 'absolute inset-0 pointer-events-none');
+    overlay.style.zIndex = '5';
+    screen.appendChild(overlay);
     const hud = el('div', 'absolute top-2 left-2 text-[11px] px-2 py-1 rounded bg-black/45 text-white pointer-events-none');
     const rec = el('div', 'absolute top-2 right-2 text-[11px] px-2 py-1 rounded bg-black/45 text-white pointer-events-none');
     const reticle = el('div', 'absolute inset-0 pointer-events-none flex items-center justify-center opacity-70');
     reticle.innerHTML = '<div style="width:34%;height:34%;border:1.5px solid rgba(255,255,255,.85);border-radius:50%"></div>';
+    hud.style.zIndex = '10'; rec.style.zIndex = '10'; reticle.style.zIndex = '6';
     screen.appendChild(hud); screen.appendChild(rec); screen.appendChild(reticle);
     const zoomRow = el('div', 'flex items-center gap-3');
     zoomRow.appendChild(el('span', 'text-xs text-[#cbb98a]', 'Zoom'));
@@ -1024,79 +1169,140 @@ export function createActivities(ctx) {
     const info = el('div', 'space-y-1');
     const shots = el('div', 'space-y-2');
     const actions = el('div', 'flex gap-2 flex-wrap');
+
+    let camStream = null;
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        camBadge.textContent = '📷 Kamera tidak tersedia — mode simulasi';
+        video.style.display = 'none';
+        return;
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        video.srcObject = camStream;
+        try { await video.play(); } catch (e) { /* ignore */ }
+        camBadge.textContent = '📷 Kamera aktif · arahkan ke langit';
+        applyModeBg();
+        drawAll();
+      } catch (e) {
+        camBadge.textContent = '📷 Kamera ditolak/tidak ada — mode simulasi';
+        video.style.display = 'none';
+      }
+    }
+    ui.onModalClose = () => {
+      if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+      try { video.srcObject = null; } catch (e) { /* ignore */ }
+      ui.onModalClose = null;
+    };
+
     function applyModeBg() {
+      if (camStream) { screen.style.background = 'transparent'; return; }
       screen.style.background = mode === 'day'
         ? 'linear-gradient(180deg,#7fb2e8 0%,#bcdcf5 55%,#eaf6ff 100%)'
         : 'radial-gradient(circle at 50% 45%, #232a52 0%, #11172f 55%, #05070f 100%)';
     }
     function setMode(m) { mode=m; dayBtn.classList.toggle('active',m==='day'); nightBtn.classList.toggle('active',m==='night'); applyModeBg(); drawAll(); }
     function applyZoom() { zoomVal.textContent = zoom+'x'; drawAll(); }
+    function drawOverlay() {
+      overlay.innerHTML = '';
+      const deepIds = ['nebula','andromeda','milkyway'];
+      const brightIds = ['moon','sun','venus','mars','jupiter','saturn','iss'];
+      const scale = 1 + Math.min(zoom, 100) / 55;
+      overlay.style.transform = 'scale(' + scale + ')';
+      overlay.style.transformOrigin = 'center center';
+      SKY_TARGETS.forEach((t, i) => {
+        let visible = true;
+        const isDeep = deepIds.includes(t.id);
+        if (zoom < 18 && isDeep) visible = false;
+        if (zoom < 6 && !brightIds.includes(t.id)) visible = false;
+        if (!visible) return;
+        const angle = (i / SKY_TARGETS.length) * Math.PI * 2 - Math.PI / 2;
+        const radius = 34;
+        const x = 50 + Math.cos(angle) * radius;
+        const y = 50 + Math.sin(angle) * radius;
+        const lab = el('div', 'absolute text-[10px] px-2 py-1 rounded bg-black/60 text-white border border-white/20');
+        lab.style.left = x + '%';
+        lab.style.top = y + '%';
+        lab.style.transform = 'translate(-50%,-50%)';
+        lab.style.whiteSpace = 'nowrap';
+        lab.style.maxWidth = '150px';
+        lab.innerHTML = '<span class="gold">' + t.emoji + ' ' + t.name + '</span><br><span class="text-[9px] text-[#cbb98a]">' + String(t.facts[0] || '').slice(0, 52) + '</span>';
+        if (t.id === target.id) { lab.style.borderColor = '#e8c46a'; lab.style.background = 'rgba(232,196,106,0.28)'; }
+        overlay.appendChild(lab);
+      });
+    }
     function drawAll() {
       applyModeBg();
       const right = mode === target.mode;
-      const keep = [hud, rec, reticle];
-      drawSkyView(screen, target, zoom, mode);
-      keep.forEach((k)=>screen.appendChild(k));
-      hud.textContent = (mode==='day'?'Mode Siang':'Mode Malam')+' · '+target.name;
-      rec.textContent = '● ' + zoom + 'x · HP';
+      const keep = [video, camBadge, overlay, hud, rec, reticle];
+      /* only draw simulated sky when camera is not active */
+      if (!camStream) {
+        drawSkyView(screen, target, zoom, mode);
+      }
+      keep.forEach((k) => screen.appendChild(k));
+      drawOverlay();
+      hud.textContent = (mode === 'day' ? 'Mode Siang' : 'Mode Malam') + ' · ' + target.name;
+      rec.textContent = '● ' + zoom + 'x · ' + (camStream ? 'Kamera' : 'HP');
       rec.style.color = right ? '#ffd9a0' : '#9aa0b8';
       info.innerHTML = '';
-      info.appendChild(el('p','text-sm gold',target.emoji+' '+target.name));
-      info.appendChild(el('p','text-[11px] text-[#9aa0b8]','Jarak: '+target.dist+' · Waktu terbaik: '+target.best));
-      target.facts.forEach((f)=>info.appendChild(el('p','text-xs text-[#eae4d4] leading-relaxed','✦ '+f)));
-      info.appendChild(el('p','text-xs text-[#cbb98a]','💡 '+target.tip));
-      if (!right) info.appendChild(el('p','text-xs','⚠ '+target.name+' paling jelas pada mode '+(target.mode==='day'?'Siang ☀':'Malam 🌙')+'. Foto tetap bisa diambil, bonus lebih kecil.'));
-      targetsRow.querySelectorAll('button').forEach((b)=>b.classList.toggle('active', b.dataset.tid===target.id));
+      info.appendChild(el('p', 'text-sm gold', target.emoji + ' ' + target.name));
+      info.appendChild(el('p', 'text-[11px] text-[#9aa0b8]', 'Jarak: ' + target.dist + ' · Waktu terbaik: ' + target.best));
+      target.facts.forEach((f) => info.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', '✦ ' + f)));
+      info.appendChild(el('p', 'text-xs text-[#cbb98a]', '💡 ' + target.tip));
+      if (!right) info.appendChild(el('p', 'text-xs', '⚠ ' + target.name + ' paling jelas pada mode ' + (target.mode === 'day' ? 'Siang ☀' : 'Malam 🌙') + '. Foto tetap bisa diambil, bonus lebih kecil.'));
+      targetsRow.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.tid === target.id));
     }
-    SKY_TARGETS.forEach((t)=>{
-      const b = btn(t.emoji+' '+t.name,'chip',()=>{ target=t; drawAll(); });
+    SKY_TARGETS.forEach((t) => {
+      const b = btn(t.emoji + ' ' + t.name, 'chip', () => { target = t; drawAll(); });
       b.dataset.tid = t.id; targetsRow.appendChild(b);
     });
-    range.addEventListener('input',()=>{ zoom=parseInt(range.value,10); applyZoom(); });
+    range.addEventListener('input', () => { zoom = parseInt(range.value, 10); applyZoom(); });
     function drawShots() {
       shots.innerHTML = '';
-      shots.appendChild(el('p','text-sm gold','📸 Foto Langit Kamu ('+state.obsPhotos.length+')'));
-      if (!state.obsPhotos.length) shots.appendChild(el('p','text-xs text-[#9aa0b8]','Belum ada foto. Pilih benda langit, atur zoom, lalu tekan Foto.'));
-      const grid = el('div','grid grid-cols-2 sm:grid-cols-3 gap-2');
-      state.obsPhotos.slice().reverse().forEach((ph,ri)=>{
-        const idx = state.obsPhotos.length-1-ri;
-        const card = el('div','card-item p-2 space-y-1');
-        const th = el('div','relative rounded-lg overflow-hidden');
+      shots.appendChild(el('p', 'text-sm gold', '📸 Foto Langit Kamu (' + state.obsPhotos.length + ')'));
+      if (!state.obsPhotos.length) shots.appendChild(el('p', 'text-xs text-[#9aa0b8]', 'Belum ada foto. Pilih benda langit, atur zoom, lalu tekan Foto.'));
+      const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-2');
+      state.obsPhotos.slice().reverse().forEach((ph, ri) => {
+        const idx = state.obsPhotos.length - 1 - ri;
+        const card = el('div', 'card-item p-2 space-y-1');
+        const th = el('div', 'relative rounded-lg overflow-hidden');
         th.style.cssText = 'aspect-ratio:4/3;';
         if (ph.css) th.style.background = ph.css;
-        drawSkyView(th, SKY_TARGETS.find((x)=>x.id===ph.target)||SKY_TARGETS[0], ph.zoom||10, ph.mode||'night');
+        drawSkyView(th, SKY_TARGETS.find((x) => x.id === ph.target) || SKY_TARGETS[0], ph.zoom || 10, ph.mode || 'night');
         card.appendChild(th);
-        card.appendChild(el('p','text-[11px] gold',ph.name+' · '+ph.zoom+'x'));
-        card.appendChild(el('p','text-[11px] text-[#9aa0b8]',(ph.mode==='day'?'☀ Siang':'🌙 Malam')+' · '+ph.when));
-        card.appendChild(btn('Hapus','chip text-[10px] py-1 px-2',()=>{ state.obsPhotos.splice(idx,1); commit(); drawShots(); }));
+        card.appendChild(el('p', 'text-[11px] gold', ph.name + ' · ' + ph.zoom + 'x'));
+        card.appendChild(el('p', 'text-[11px] text-[#9aa0b8]', (ph.mode === 'day' ? '☀ Siang' : '🌙 Malam') + ' · ' + ph.when));
+        card.appendChild(btn('Hapus', 'chip text-[10px] py-1 px-2', () => { state.obsPhotos.splice(idx, 1); commit(); drawShots(); }));
         grid.appendChild(card);
       });
       shots.appendChild(grid);
     }
-    actions.appendChild(btn('📸 Foto Langit','btn-gold',()=>{
+    actions.appendChild(btn('📸 Foto Langit', 'btn-gold', () => {
       const right = mode === target.mode;
       const d = new Date();
       state.obsPhotos.push({
         target: target.id, name: target.name, zoom, mode,
-        when: d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),
-        css: mode==='day' ? 'linear-gradient(180deg,#7fb2e8,#eaf6ff)' : 'radial-gradient(circle at 50% 45%,#232a52,#05070f)'
+        when: d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        css: mode === 'day' ? 'linear-gradient(180deg,#7fb2e8,#eaf6ff)' : 'radial-gradient(circle at 50% 45%,#232a52,#05070f)'
       });
-      const gain = right ? (zoom>=60?30:zoom>=25?20:12) : 3;
+      const gain = right ? (zoom >= 60 ? 30 : zoom >= 25 ? 20 : 12) : 3;
       addCoins(gain); commit();
-      addAchievement('sky_photo','Mengambil foto langit pertama');
-      ui.toast('Foto '+target.name+' tersimpan! +'+gain+' koin');
+      addAchievement('sky_photo', 'Mengambil foto langit pertama');
+      ui.toast('Foto ' + target.name + ' tersimpan! +' + gain + ' koin');
       drawShots();
     }));
-    actions.appendChild(btn('🔄 Target Berikutnya','btn-soft',()=>{
+    actions.appendChild(btn('🔄 Target Berikutnya', 'btn-soft', () => {
       const i = SKY_TARGETS.indexOf(target);
-      target = SKY_TARGETS[(i+1)%SKY_TARGETS.length]; drawAll();
+      target = SKY_TARGETS[(i + 1) % SKY_TARGETS.length]; drawAll();
     }));
     box.appendChild(head); box.appendChild(modeRow); box.appendChild(targetsRow);
     box.appendChild(screen); box.appendChild(zoomRow); box.appendChild(presets);
     box.appendChild(info); box.appendChild(actions); box.appendChild(shots);
     applyModeBg(); drawAll(); drawShots();
     ui.modal({ title: 'TELESKOP KAMERA HP', content: box, wide: true });
+    startCamera();
   }
+
   function openObsTools() {
     const box = el('div','space-y-3');
     const items = [

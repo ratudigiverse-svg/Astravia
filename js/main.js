@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=84';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=84';
-import { Player } from './player.js?v=84';
-import { ui } from './ui.js?v=84';
-import { CharacterStudio } from './characterUI.js?v=84';
-import { createActivities, CAFE_MENU } from './activities.js?v=84';
-import { createLibrary } from './library.js?v=84';
-import * as store from './store.js?v=84';
-import { net } from './multiplayer.js?v=84';
-import { createVoice } from './voice.js?v=84';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=84';
-import { createVR, vrDeviceLabel } from './vr.js?v=84';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=86';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=86';
+import { Player } from './player.js?v=86';
+import { ui } from './ui.js?v=86';
+import { CharacterStudio } from './characterUI.js?v=86';
+import { createActivities, CAFE_MENU } from './activities.js?v=86';
+import { createLibrary } from './library.js?v=86';
+import * as store from './store.js?v=86';
+import { net } from './multiplayer.js?v=86';
+import { createVoice } from './voice.js?v=86';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=86';
+import { createVR, vrDeviceLabel } from './vr.js?v=86';
 
 /* ============================================================
    ASTRAVIA — main
@@ -443,6 +443,7 @@ function handleAction(action) {
     else if (a === 'starbridge') activities.openStarBridge();
     else if (a === 'rarecase') activities.openRareCase();
     else if (a === 'nook') activities.openReadingNook();
+    else if (a === 'textbooks') library?.openTextbookPicker();
     else if (a === 'youtube') { /* panel YouTube hanya lewat tombol di atas */ }
     else if (a === 'learn') activities.openLearning();
     else if (a === 'cafemenu') activities.openCafeMenu();
