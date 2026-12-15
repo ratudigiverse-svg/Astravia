@@ -57,6 +57,8 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .yt-dev-btn{border-color:rgba(255,90,90,.55);background:linear-gradient(150deg,rgba(90,25,35,.8),rgba(40,10,18,.9))}
 .yt-dev-btn span{background:rgba(255,90,90,.22);color:#ff9a9a}
 .yt-dev-btn.open{border-color:#ff5a5a;box-shadow:0 0 0 2px rgba(255,90,90,.35)}
+.logout-btn{border-color:rgba(200,160,255,.45)}
+.logout-btn span{color:#cdb4ff}
 @media (max-width:767px){.hud-btn{padding:5px;gap:0;min-height:38px;border-radius:12px}.hud-btn span{width:24px;height:24px;font-size:12px}.hud-btn em{display:none}}
 
 .coin-dot{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbee,#e8c46a 55%,#b8923f);box-shadow:0 0 12px rgba(232,196,106,.7);}

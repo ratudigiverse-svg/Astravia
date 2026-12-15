@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=73';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=73';
-import { Player } from './player.js?v=73';
-import { ui } from './ui.js?v=73';
-import { CharacterStudio } from './characterUI.js?v=73';
-import { createActivities, CAFE_MENU } from './activities.js?v=73';
-import { createLibrary } from './library.js?v=73';
-import * as store from './store.js?v=73';
-import { net } from './multiplayer.js?v=73';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=73';
-import { createVR, vrDeviceLabel } from './vr.js?v=73';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=74';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=74';
+import { Player } from './player.js?v=74';
+import { ui } from './ui.js?v=74';
+import { CharacterStudio } from './characterUI.js?v=74';
+import { createActivities, CAFE_MENU } from './activities.js?v=74';
+import { createLibrary } from './library.js?v=74';
+import * as store from './store.js?v=74';
+import { net } from './multiplayer.js?v=74';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=74';
+import { createVR, vrDeviceLabel } from './vr.js?v=74';
 
 /* ============================================================
    ASTRAVIA — main
@@ -1440,6 +1440,7 @@ function bindInput() {
       else if (p === 'mabar') multiplayerPanel();
       else if (p === 'help') helpPanel();
       else if (p === 'vr') vrStart();
+      else if (p === 'logout') logOut();
     };
     b.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; e.preventDefault(); fire(); });
     b.addEventListener('click', fire);
@@ -1518,6 +1519,33 @@ function addAchievement(id, label) {
   if (store.addAchievement(id, label)) ui.toast('✦ Pencapaian: ' + label);
 }
 
+
+/* ---------------- log out: keluar ke halaman masuk ---------------- */
+function logOut() {
+  const name = escapeHtml(displayName());
+  const box = document.createElement('div');
+  box.className = 'space-y-3 text-sm leading-relaxed';
+  box.innerHTML = `<div class="card-item"><p class="gold text-sm mb-1">Keluar dari Astravia?</p><p class="text-xs text-[#eae4d4]">Kamu akan keluar dari akun <b>${name}</b>. Koin, karakter, dan semua progres tetap aman di perangkat ini. Kamu bisa masuk lagi kapan saja.</p></div>`;
+  const row = document.createElement('div');
+  row.className = 'flex gap-2 flex-wrap';
+  const cancel = document.createElement('button');
+  cancel.className = 'btn-soft'; cancel.textContent = 'Batal';
+  cancel.addEventListener('click', () => ui.closeModal());
+  const yes = document.createElement('button');
+  yes.className = 'btn-gold'; yes.textContent = 'Ya, Log out';
+  yes.addEventListener('click', () => {
+    try { store.save(); } catch { /* ignore */ }
+    try { store.signOutAccount(); } catch { /* ignore */ }
+    try { sessionStorage.removeItem('astravia.dev.unlocked.v1'); } catch { /* ignore */ }
+    ytOwnerUnlocked = false;
+    try { closeYouTube(); } catch { /* ignore */ }
+    try { net.disconnect(); } catch { /* ignore */ }
+    location.reload();
+  });
+  row.append(cancel, yes);
+  box.appendChild(row);
+  ui.modal({ title: 'LOG OUT', content: box, wide: false });
+}
 
 /* ---------------- account gate: Sign In / Sign Up before the game ---------------- */
 let authBound = false;
