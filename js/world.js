@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=87';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture } from './theme.js?v=88';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -120,13 +120,13 @@ for (let i = 0; i < 48; i++) {
 const libExtraSolids = [
   /* lantai 2: pagar balkon + Jembatan Bintang (balkon menjorok sampai z -12.45,
      menyatu dengan jembatan di depan jendela) */
-  B(-9.62, -9.38, -8.6, 9.0, 7.0, 5.38),
+  B(-9.62, -9.38, -8.9, 9.0, 7.0, 5.38),
   B(9.38, 9.62, -9.4, 9.0, 7.0, 5.38),
   B(-13.65, 13.65, -12.55, -12.35, 7.0, 5.38),
   B(-6.2, 6.2, -10.65, -10.45, 7.0, 5.38),
   B(-13.65, -9.5, 8.95, 9.15, 7.0, 5.38), B(9.5, 13.65, 8.95, 9.15, 7.0, 5.38),
   B(-15.2, -13.65, -12.6, 9.2, 7.0, 5.38), B(13.65, 15.2, -12.6, 9.2, 7.0, 5.38),   /* tepi luar balkon: tidak bisa jatuh ke celah rak */
-  B(4.3, 4.7, -12.4, -12.0, 7.2, 5.38),
+  B(4.0, 5.0, -12.5, -11.7, 7.2, 5.38),
   /* lantai 3: pagar galeri, jembatan, pendaratan tangga 2 */
   B(-9.62, -9.38, -10.55, 9.0, 10.6, 8.95),
   B(9.38, 9.62, -10.55, 3.9, 10.6, 8.95), B(9.38, 9.62, 5.7, 9.0, 10.6, 8.95),
@@ -137,7 +137,17 @@ const libExtraSolids = [
   B(-15.2, -13.65, -12.6, 9.2, 10.6, 8.95), B(13.65, 15.2, -12.6, 9.2, 10.6, 8.95), /* tepi luar galeri atas */
   /* perabot lantai 3: pojok baca (kiri) + lemari buku langka (kanan) */
   B(-12.6, -11.5, 1.15, 2.05, 10.6, 8.95), B(-12.35, -11.45, 2.9, 3.7, 10.05, 8.95), B(-12.6, -11.5, 4.45, 5.35, 10.6, 8.95),
-  B(11.05, 12.35, 6.25, 6.95, 10.6, 8.95)
+  B(11.05, 12.35, 6.25, 6.95, 10.6, 8.95),
+  /* rak kecil pojok baca (lantai 3), tanaman hias, lampu lantai galeri */
+  B(-13.25, -12.72, 2.33, 4.27, 10.9, 8.95),
+  B(-13.2, -12.6, 8.05, 8.65, 10.15, 8.95), B(12.6, 13.2, 8.05, 8.65, 10.15, 8.95),
+  B(-13.2, -12.6, -10.85, -10.25, 10.15, 8.95), B(12.6, 13.2, -10.85, -10.25, 10.15, 8.95),
+  B(-13.4, -13.04, -1.73, -1.37, 11.15, 8.95), B(13.04, 13.4, -1.73, -1.37, 11.15, 8.95),
+  B(13.04, 13.4, 2.97, 3.33, 11.15, 8.95), B(-13.4, -13.04, 6.12, 6.48, 11.15, 8.95),
+  /* tanaman kecil di ujung Jembatan Bintang (lantai 2) */
+  B(-9.2, -8.6, -12.45, -11.85, 6.5, 5.38), B(8.6, 9.2, -12.45, -11.85, 6.5, 5.38),
+  /* tiang ujung rel tangga 2 di lantai 2 */
+  B(6.18, 6.46, -10.64, -10.36, 7.0, 5.38), B(9.36, 9.64, -9.04, -8.76, 7.0, 5.38)
 ];
 /* rak dinding lantai 3 (di atas rak lantai 1) */
 [-8.4, -3.8, 0.8, 5.4].forEach((z) => {
@@ -150,7 +160,7 @@ for (let j = 0; j < 7; j++) {
   const rRun = (STAIR.zBot - STAIR.zTop) / 7;
   const r0 = STAIR.zBot - (j + 1) * rRun, r1 = STAIR.zBot - j * rRun;
   libExtraSolids.push(B(-6.4, -6.2, r0, r1, stairHeightAt(r0) + 1.7, Math.max(0, stairHeightAt(r1) - 0.25)));
-  const lRun = (STAIR.zBot + 8.6) / 7;
+  const lRun = (STAIR.zBot + 8.9) / 7;
   const l0 = STAIR.zBot - (j + 1) * lRun, l1 = STAIR.zBot - j * lRun;
   libExtraSolids.push(B(-9.6, -9.4, l0, l1, stairHeightAt(l0) + 1.7, Math.max(0, stairHeightAt(l1) - 0.25)));
 }
@@ -199,18 +209,27 @@ export const COLLIDERS = {
     ...shelfBoxes,
     B(-15, -4, 12.6, 13.4, 9), B(4, 15, 12.6, 13.4, 9),
     B(-11.25, -10.75, -6, 6, 7.0, 5.0),
-    C(-4.6, 2.8, 1.5, 1.15), C(6, 2.5, 1.5, 1.15), C(-6, -7, 1.5, 1.15), C(6, -7, 1.5, 1.15),
+    /* meja baca bundar */
+    C(-4.6, 2.8, 1.18, 1.15), C(6, 2.5, 1.18, 1.15), C(0, -4.2, 1.18, 1.15), C(6, -7, 1.18, 1.15),
+    /* sofa di dekat meja bundar */
     B(-8.35, -5.65, 4.75, 6.05, 1.2), B(-3.55, -0.85, 4.75, 6.05, 1.2),
-    B(-1.9, 1.9, 5.3, 7.1, 1.05), B(-7.1, -3.3, 5.3, 7.1, 1.05), B(3.3, 7.1, 5.3, 7.1, 1.05),
     B(2.25, 4.95, 4.45, 5.75, 1.2), B(7.05, 9.75, 4.45, 5.75, 1.2),
-    B(-13.2, -9.8, -4.9, -3.1, 1.15),   /* meja StarWish (dipindah ke -11.5, -4) */
-    C(7, -4, 1.95, 1.4), C(5.1, -3.3, 1.15, 2.6),
+    /* meja baca panjang + kursi (sampai sandaran kursi) */
+    B(3.7, 7.5, 6.0, 9.2, 1.15), B(9.1, 12.9, 6.3, 9.5, 1.15),
+    /* meja StarWish */
+    B(-13.2, -9.8, -4.9, -3.1, 1.15),
+    /* AstroWalk + bola bulan */
+    C(7, -4, 1.65, 1.4), C(5.1, -3.3, 1.0, 2.6),
+    /* podium Story Portal */
     C(0, -9.6, 3.55, 1.1),
-    B(-13.1, -3.7, 6.6, 7.4, 3.8),
-    B(-11.3, -5.5, 9.3, 11.1, 1.3),
-    B(7.8, 13.0, 9.7, 11.0, 2.0), B(2.2, 7.4, 9.7, 11.0, 2.0), B(-7.4, -2.2, 9.7, 11.0, 2.0),
-    B(-5.6, 5.6, -11.7, -9.1, 1.2),
-    C(-12.5, 11, 1.1, 2.2), C(12.5, 11, 1.1, 2.2), C(-12.8, -10.8, 1.1, 2.2), C(12.8, -10.8, 1.1, 2.2),
+    /* Digital Learning Corner: layar di dinding depan + sofa */
+    B(-13.45, -4.35, 11.85, 12.6, 3.8), B(-11.75, -6.05, 8.05, 9.85, 1.3),
+    /* rak KOLEKSI BESAR di dinding depan */
+    B(2.2, 7.4, 9.7, 11.0, 8.7), B(7.3, 12.5, 9.7, 11.0, 8.7),
+    /* pot besar sudut, pot kecil, lampu lantai */
+    C(-13.2, 10.9, 1.1, 2.2), C(13.45, 11.6, 1.1, 2.2), C(-12.7, -11.4, 1.1, 2.2), C(12.7, -11.4, 1.1, 2.2),
+    C(-12.5, 8.9, 0.7, 2.2), C(-5.2, 8.6, 0.7, 2.2), C(-10.6, -8.2, 0.7, 2.2), C(10.6, -8.2, 0.7, 2.2),
+    C(-12.7, 5.6, 0.2, 2.6), C(11.5, 0, 0.2, 2.6), C(-11.5, -7, 0.2, 2.6), C(11.5, -7, 0.2, 2.6),
     ...libExtraSolids
   ],
   cafe: [
@@ -1086,7 +1105,7 @@ function buildLibrary(nebulaTex) {
   /* tanda lantai 2: buku pelajaran */
   sign(g, 'BUKU PELAJARAN', 'Lantai 2 — Kurikulum Merdeka & Cambridge', 8.6, 2.0, -9.6, 6.2, 2.0, -Math.PI / 2);
   /* sign dipindah ke samping (kiri) agar tidak menutup jalan tangga */
-  sign(g, 'TANGGA KE LANTAI 2', 'Rak buku pelajaran', 7.2, 1.6, -12.6, 2.4, 0.0, Math.PI / 2);
+  sign(g, 'TANGGA KE LANTAI 2', 'Rak buku pelajaran', 7.2, 1.6, -13.42, 2.75, 0.0, Math.PI / 2);
 
   /* straight staircase (left): rises from the open floor to the balcony.
      Walkable height is handled by floorHeightAt() above. */
@@ -1100,14 +1119,20 @@ function buildLibrary(nebulaTex) {
   }
   /* sloped handrails + posts on both sides */
   const slopeAng = Math.atan2(STAIR_TOP, 13.6);
-  [-9.42, -6.38].forEach((hx) => {
-    const rail = box(stairs, 0.12, 0.12, 14.6, P.gold, hx, STAIR_TOP / 2 + 1.02, -3.8, { metalness: 0.8, roughness: 0.25 });
-    rail.rotation.x = slopeAng;
-    for (let i = 1; i < STAIR_STEPS; i += 2) {
-      const topY = (STAIR_TOP * (i + 1)) / STAIR_STEPS;
-      cyl(stairs, 0.045, 0.045, 1.0, P.gold, hx, topY + 0.5, 2.55 - i * 1.0, 6, { metalness: 0.8 });
-    }
-  });
+  /* rel kanan penuh sepanjang tangga */
+  box(stairs, 0.12, 0.12, 14.6, P.gold, -6.38, STAIR_TOP / 2 + 1.02, -3.8, { metalness: 0.8, roughness: 0.25 }).rotation.x = slopeAng;
+  /* rel kiri berhenti di z -8.9; sisanya bukaan menuju balkon lantai 2 */
+  box(stairs, 0.12, 0.12, 12.35, P.gold, -9.42, STAIR_TOP * 5.925 / 14.2 + 1.02, -2.725, { metalness: 0.8, roughness: 0.25 }).rotation.x = slopeAng;
+  for (let i = 1; i < STAIR_STEPS; i += 2) {
+    const topY = (STAIR_TOP * (i + 1)) / STAIR_STEPS;
+    const pz = 2.55 - i * 1.0;
+    cyl(stairs, 0.045, 0.045, 1.0, P.gold, -6.38, topY + 0.5, pz, 6, { metalness: 0.8 });
+    if (pz > -8.9) cyl(stairs, 0.045, 0.045, 1.0, P.gold, -9.42, topY + 0.5, pz, 6, { metalness: 0.8 });
+  }
+  /* tiang ujung rel kiri di bukaan balkon */
+  const lEndY = stairHeightAt(-8.9);
+  cyl(stairs, 0.11, 0.14, 1.25, P.gold, -9.42, lEndY + 0.55, -8.9, 8, { metalness: 0.8 });
+  sph(stairs, 0.17, 0xffe9b8, -9.42, lEndY + 1.28, -8.9, 10, { emissive: 0xffd98a, emissiveIntensity: 1.2 });
   /* newel posts with glowing finials at stair foot and top */
   [[2.9, 0.35], [-10.7, STAIR_TOP + 0.1]].forEach(([nz, ny]) => {
     cyl(stairs, 0.11, 0.14, 1.25, P.gold, -6.38, ny + 0.55, nz, 8, { metalness: 0.8 });
@@ -1131,7 +1156,7 @@ function buildLibrary(nebulaTex) {
   g.userData.chandelier = { ch, crystals };
 
   /* reading tables + sofas */
-  const tableSpots = [[-4.6, 2.8], [6, 2.5], [-6, -7], [6, -7]];
+  const tableSpots = [[-4.6, 2.8], [6, 2.5], [0, -4.2], [6, -7]];
   tableSpots.forEach(([x, z], idx) => {
     const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t);
     cyl(t, 1.15, 1.15, 0.12, P.marble, 0, 0.78, 0, 24, { roughness: 0.2, metalness: 0.2 });
@@ -1145,7 +1170,7 @@ function buildLibrary(nebulaTex) {
     if (idx < 2) {
       /* sofas */
       [[-2.4, 0], [2.4, 0]].forEach(([ox, oz]) => {
-        const s = new THREE.Group(); s.position.set(x + ox, 0, z + 2.6); g.add(s);
+        const s = new THREE.Group(); s.position.set(x + ox, 0, z + 2.6); s.rotation.y = Math.PI; g.add(s);
         box(s, 2.4, 0.5, 0.95, 0xd9c4a3, 0, 0.35, 0, { roughness: 0.9 });
         box(s, 2.4, 0.9, 0.28, 0xd9c4a3, 0, 0.8, -0.34, { roughness: 0.9 });
         box(s, 0.2, 0.62, 0.95, 0xb08d6c, -1.12, 0.55, 0);
@@ -1215,7 +1240,7 @@ function buildLibrary(nebulaTex) {
   });
 
   /* Zone D: Digital corner */
-  const dc = new THREE.Group(); dc.position.set(-8.4, 0, 8.6); g.add(dc);
+  const dc = new THREE.Group(); dc.position.set(-8.9, 0, 10.5); dc.rotation.y = Math.PI; g.add(dc);
   box(dc, 9, 3.6, 0.35, 0x1b2444, 0, 2, -1.7);
   const screenTex = (() => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 420;
@@ -1256,10 +1281,11 @@ function buildLibrary(nebulaTex) {
     [[-1.6, -0.65], [1.6, -0.65], [-1.6, 0.65], [1.6, 0.65]].forEach(([lx, lz]) => box(t, 0.12, 0.78, 0.12, P.wood, lx, 0.39, lz));
     // chairs
     [-1.1, 0, 1.1].forEach((cx) => {
-      box(t, 0.55, 0.08, 0.55, 0xe6d7ba, cx, 0.48, 1.25);
-      box(t, 0.55, 0.65, 0.08, 0xe6d7ba, cx, 0.85, 1.5);
-      box(t, 0.55, 0.08, 0.55, 0xe6d7ba, cx, 0.48, -1.25);
-      box(t, 0.55, 0.65, 0.08, 0xe6d7ba, cx, 0.85, -1.5);
+      [-1.25, 1.25].forEach((cz) => {
+        box(t, 0.55, 0.08, 0.55, 0xe6d7ba, cx, 0.48, cz);
+        box(t, 0.55, 0.65, 0.08, 0xe6d7ba, cx, 0.85, cz + Math.sign(cz) * 0.25);
+        [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].forEach(([lx, lz]) => box(t, 0.06, 0.46, 0.06, P.wood, cx + lx, 0.23, cz + lz));
+      });
     });
     // books + cup on the table
     const pal = [0xb08d6c, 0x8f7bd6, 0x7fb9ae, 0xc9a24b];
@@ -1275,12 +1301,11 @@ function buildLibrary(nebulaTex) {
     sph(t, 0.22, 0xffe9b8, 0, 1.55, 0, 14, { emissive: 0xffd98a, emissiveIntensity: 1.6 });
     return t;
   }
-  readingTable(0, 6.2, 0);
-  readingTable(-5.2, 6.2, 0);
-  readingTable(5.2, 6.2, 0);
+  readingTable(5.6, 7.6, 0);
+  readingTable(11.0, 7.9, 0);
 
   /* planters */
-  [[-12.5, 11], [12.5, 11], [-12.8, -10.8], [12.8, -10.8]].forEach(([x, z]) => {
+  [[-13.2, 10.9], [13.45, 11.6], [-12.7, -11.4], [12.7, -11.4]].forEach(([x, z]) => {
     cyl(g, 0.8, 0.65, 0.9, P.beige, x, 0.45, z, 14);
     sph(g, 1.0, 0x8fb9a8, x, 1.6, z, 12, { roughness: 0.9 });
     sph(g, 0.7, 0xa8c6a0, x + 0.3, 2.2, z - 0.2, 10);
@@ -1292,7 +1317,7 @@ function buildLibrary(nebulaTex) {
 
   /* === grand expansion: more shelves, a reading lounge, gold lamps === */
   const extraCols = [0x8f7bd6, 0xc9d4e6, 0xe8c46a, 0xd9a7c7, 0xd9c4a3, 0x7fb9ae, 0x5c4d8f, 0xa8c3d9, 0xe8a06a, 0x9dbb9a];
-  [[10.4, 10.3], [4.8, 10.3], [-4.8, 10.3]].forEach(([sx, sz]) => {
+  [[9.9, 10.3], [4.8, 10.3]].forEach(([sx, sz]) => {
     const sh = new THREE.Group(); sh.position.set(sx, 0, sz); sh.rotation.y = Math.PI; g.add(sh);
     box(sh, 5.2, 8.4, 0.9, P.wood, 0, 4.2, 0, { roughness: 0.65 });
     for (let lvl = 0; lvl < 7; lvl++) {
@@ -1313,31 +1338,14 @@ function buildLibrary(nebulaTex) {
     box(sh, 5.6, 0.3, 1.1, P.gold, 0, 8.55, 0, { metalness: 0.7 });
     sign(sh, 'KOLEKSI BESAR', 'Ribuan buku untukmu', 3.4, 0.85, 0, 9.0, 0.6);
   });
-  /* reading lounge: long table, chairs, open book stacks */
-  const lounge = new THREE.Group(); lounge.position.set(0, 0, -10.4); g.add(lounge);
-  box(lounge, 11, 0.18, 2.2, P.marble, 0, 0.9, 0, { roughness: 0.25 });
-  goldTrim(lounge, 11.1, 0.08, 2.3, 0, 0.8, 0);
-  [[-5, -0.9], [5, -0.9], [-5, 0.9], [5, 0.9]].forEach(([lx, lz]) => box(lounge, 0.16, 0.85, 0.16, P.gold, lx, 0.42, lz, { metalness: 0.7 }));
-  for (let i = 0; i < 6; i++) {
-    const cx = -4.2 + i * 1.7;
-    [-1.55, 1.55].forEach((cz) => {
-      box(lounge, 0.62, 0.08, 0.58, 0xe6d7ba, cx, 0.5, cz);
-      box(lounge, 0.62, 0.7, 0.08, 0xe6d7ba, cx, 0.88, cz + Math.sign(cz) * 0.3);
-    });
-    box(lounge, 0.55, 0.1, 0.72, pick(extraCols), cx, 1.04, (i % 2 ? 0.35 : -0.35), { roughness: 0.7 });
-    const ol = sph(lounge, 0.16, 0xffeec2, cx, 1.45, 0, 10, { emissive: 0xffd98a, emissiveIntensity: 1.4 });
-    ol.userData.noMerge = true;
-    cyl(lounge, 0.03, 0.03, 0.35, P.gold, cx, 1.2, 0, 6);
-  }
-  const loungeLight = new THREE.PointLight(0xffe6b8, 26, 24); loungeLight.position.set(0, 3, 0); lounge.add(loungeLight);
   /* extra potted plants + gold floor lamps */
-  [[-10.8, -7.5], [10.8, -7.5], [-10.8, 6.5], [10.8, 6.5]].forEach(([x, z]) => {
+  [[-12.5, 8.9], [-5.2, 8.6], [-10.6, -8.2], [10.6, -8.2]].forEach(([x, z]) => {
     const pl = new THREE.Group(); pl.position.set(x, 0, z); g.add(pl);
     cyl(pl, 0.5, 0.62, 0.8, 0xd9c4a3, 0, 0.4, 0, 14);
     sph(pl, 0.85, 0x8fb9a8, 0, 1.35, 0, 14, { roughness: 0.9 });
     sph(pl, 0.55, 0xa8c6a0, 0.35, 1.9, -0.2, 12);
   });
-  [[-11.5, 0], [11.5, 0], [-11.5, -7], [11.5, -7]].forEach(([x, z]) => {
+  [[-12.7, 5.6], [11.5, 0], [-11.5, -7], [11.5, -7]].forEach(([x, z]) => {
     cyl(g, 0.07, 0.12, 2.6, P.gold, x, 1.3, z, 8, { metalness: 0.75 });
     sph(g, 0.3, 0xffe9b8, x, 2.75, z, 12, { emissive: 0xffd98a, emissiveIntensity: 1.5 });
   });
@@ -1377,7 +1385,7 @@ function buildLibrary(nebulaTex) {
   goldTrim(g, 3.3, 0.2, 0.1, 7.875, L3Y - 0.18, 5.71);
 
   /* --- pagar kaca lantai 2 (bukaan: tangga 1 di kiri z -12.45..-8.6, tangga 2 di kanan z -12.45..-9.4) --- */
-  railRun(-9.5, -8.6, -9.5, 9.0, L2Y);
+  railRun(-9.5, -8.9, -9.5, 9.0, L2Y);
   railRun(9.5, -9.4, 9.5, 9.0, L2Y);
   railRun(-13.65, 9.0, -9.5, 9.0, L2Y); railRun(9.5, 9.0, 13.65, 9.0, L2Y);
   railRun(-13.65, -12.45, 13.65, -12.45, L2Y);   /* pagar belakang menerus di depan jendela */
@@ -1456,7 +1464,7 @@ function buildLibrary(nebulaTex) {
   mesh(tube, new THREE.TorusGeometry(0.16, 0.03, 8, 20), M(P.gold, { metalness: 0.85 }), 0, 0, 0.55);
   sph(tube, 0.14, 0xcfe0ff, 0, 0, 0.86, 12, { emissive: 0xbcd2ff, emissiveIntensity: 0.8, transparent: true, opacity: 0.85 });
   /* dua tanaman kecil di ujung jembatan */
-  [[-8.9, -12.3], [8.9, -12.3]].forEach(([x, z]) => {
+  [[-8.9, -12.15], [8.9, -12.15]].forEach(([x, z]) => {
     cyl(g, 0.26, 0.2, 0.4, P.beige, x, L2Y + 0.2, z, 12);
     sph(g, 0.38, 0x8fb9a8, x, L2Y + 0.72, z, 10, { roughness: 0.9 });
   });
@@ -1513,7 +1521,7 @@ function buildLibrary(nebulaTex) {
   const rareLight = new THREE.PointLight(0xffe2b0, 10, 6); rareLight.position.set(0, 1.55, 0); rare.add(rareLight);
 
   /* --- lampu lantai galeri atas + tanaman kecil --- */
-  [[-13.12, -1.55], [13.12, -1.55], [-13.12, 3.15], [13.12, 3.15]].forEach(([x, z]) => {
+  [[-13.22, -1.55], [13.22, -1.55], [13.22, 3.15], [-13.22, 6.3]].forEach(([x, z]) => {
     cyl(rare.parent, 0.06, 0.1, 2.3, P.gold, x, L3Y + 1.15, z, 8, { metalness: 0.75 });
     sph(rare.parent, 0.24, 0xffe9b8, x, L3Y + 2.42, z, 12, { emissive: 0xffd98a, emissiveIntensity: 1.5 });
   });

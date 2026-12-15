@@ -1,10 +1,10 @@
 import {
   SPECIES, HAIR_STYLES, FACE_SHAPES, BODY_TYPES, EYE_SHAPES, EXPRESSIONS, BROW_STYLES, LIPSTICKS,
   EAR_STYLES, TAIL_TYPES, defaultConfig, randomConfig, speciesPreset
-} from './character.js?v=87';
-import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=87';
-import { OUTFITS } from './store.js?v=87';
-import { ui } from './ui.js?v=87';
+} from './character.js?v=88';
+import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=88';
+import { OUTFITS } from './store.js?v=88';
+import { ui } from './ui.js?v=88';
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
