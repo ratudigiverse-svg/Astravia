@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=53';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=53';
-import { Player } from './player.js?v=53';
-import { ui } from './ui.js?v=53';
-import { CharacterStudio } from './characterUI.js?v=53';
-import { createActivities, CAFE_MENU } from './activities.js?v=53';
-import { createLibrary } from './library.js?v=53';
-import * as store from './store.js?v=53';
-import { net } from './multiplayer.js?v=53';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=53';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO } from './world.js?v=57';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=57';
+import { Player } from './player.js?v=57';
+import { ui } from './ui.js?v=57';
+import { CharacterStudio } from './characterUI.js?v=57';
+import { createActivities, CAFE_MENU } from './activities.js?v=57';
+import { createLibrary } from './library.js?v=57';
+import * as store from './store.js?v=57';
+import { net } from './multiplayer.js?v=57';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=57';
 
 /* ============================================================
    ASTRAVIA — main
@@ -709,6 +709,97 @@ function showMap() {
   ui.modal({ title: 'PETA ASTRAVIA', content: box, wide: true });
 }
 
+/* ---------------- satu dunia: ruang bersama + obrolan + video bersama ---------------- */
+let roomStarted = false;
+function chatStatus(t) { const el = $('#chatStatus'); if (el) el.textContent = t; }
+function chatEscape(t) { return String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function chatAdd(p, mine) {
+  const log = $('#chatLog'); if (!log || !p) return;
+  log.classList.remove('hidden'); log.classList.add('show');
+  const div = document.createElement('div');
+  div.className = 'chat-msg' + (mine ? ' me' : '');
+  const dev = p.role === 'developer' ? '<span class="dev">Astra Develop</span>' : '';
+  div.innerHTML = `<b>${chatEscape(p.name || 'Pemain')}</b>${dev}<div>${chatEscape(p.text || '')}</div>`;
+  log.appendChild(div);
+  while (log.children.length > 40) log.firstChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+function bindChatBox() {
+  const inp = $('#chatInput'), btn = $('#chatSend');
+  if (!inp || inp.dataset.bound) return; inp.dataset.bound = '1';
+  ['keydown', 'keyup', 'pointerdown'].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
+  const send = () => {
+    const p = net.sendChat(inp.value);
+    if (!p) return;
+    inp.value = '';
+    chatAdd(p, true);
+    if (player?.character) showBubble(player.character, p.text, 3.5);
+    try { inp.blur(); } catch { /* ignore */ }
+  };
+  let sentAt = 0;
+  btn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); const n = performance.now(); if (n - sentAt < 500) return; sentAt = n; send(); });
+  btn?.addEventListener('click', send);
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+}
+function presenceCount(list) {
+  const online = Array.isArray(list) ? list.length : 0;
+  chatStatus(net.connected
+    ? `✦ Satu dunia — ${online} pemain online bersama bots di kota. Tulis pesan di bawah.`
+    : 'Mode lokal di perangkat ini. Pemain lain dari link yang sama akan bertemu di sini saat ruang online terhubung.');
+}
+function startSharedRoom() {
+  bindChatBox();
+  if (roomStarted) { net.name = displayName(); net.role = state.role || 'explorer'; return; }
+  roomStarted = true;
+  bindChatBox();
+  net.on('chat', (p) => {
+    chatAdd(p, false);
+    const r = remotes.get(p.id);
+    if (r) showBubble(r.char, p.text, 3.5);
+  });
+  net.on('presence', (list) => presenceCount(list));
+  net.on('video', (p) => applySharedVideo(p, false));
+  net.connect(displayName(), state.role || 'explorer').then((res) => {
+    if (res?.ok) {
+      chatStatus('✦ Menghubungkan ke satu dunia ASTRAVIA… semua pemain dari link ini berkumpul di kota yang sama.');
+      setTimeout(() => presenceCount([...(net.peers?.values?.() || [])]), 2500);
+      setTimeout(() => { try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: true, at: Date.now() }); } catch { /* ignore */ } }, 900);
+    } else {
+      chatStatus('Mode lokal di perangkat ini. Pemain lain dari link yang sama akan bertemu di sini saat ruang online terhubung.');
+    }
+  }).catch(() => chatStatus('Mode lokal di perangkat ini.'));
+}
+function applySharedVideo(p, broadcastIt) {
+  if (!p || !p.id) return;
+  const vid = youtubeIdFrom(p.id); if (!vid) return;
+  const next = { id: vid, title: p.title || 'ASTRAVIA — Video Kota' };
+  ytSetCurrent(next);
+  ytRepaintCityScreen(next);
+  ytRefreshOwnerPanel();
+  if (broadcastIt) { try { net.sendVideo({ id: next.id, title: next.title, playing: true, at: Date.now() }); } catch { /* ignore */ } }
+}
+function ytRepaintCityScreen(video) {
+  try {
+    const grp = world?.locations?.city?.userData?.youtubeScreen || world?.locations?.city?.userData?.ytScreenGroup;
+    if (!grp?.userData) return;
+    grp.userData.videoTitle = video?.title || grp.userData.videoTitle;
+    const tex = grp.userData.faceTex, cvs = grp.userData.faceCanvas;
+    if (!tex || !cvs) return;
+    const x = cvs.getContext('2d'); if (!x) return;
+    const g = x.createLinearGradient(0, 0, 0, 576);
+    g.addColorStop(0, '#232a52'); g.addColorStop(0.55, '#141c38'); g.addColorStop(1, '#0d1428');
+    x.fillStyle = g; x.fillRect(0, 0, 1024, 576);
+    x.fillStyle = '#e8c46a'; x.font = '600 34px system-ui, sans-serif'; x.textAlign = 'left';
+    x.fillText('▶ SEDANG DIPUTAR DI LAYAR KOTA', 64, 96);
+    x.fillStyle = '#f7f1e4'; x.font = '600 56px Georgia, serif';
+    const title = String(video?.title || 'ASTRAVIA — Video Kota').slice(0, 42);
+    x.fillText(title, 64, 180, 900);
+    x.fillStyle = 'rgba(247,241,228,0.85)'; x.font = '28px system-ui, sans-serif';
+    x.fillText('Tekan layar / tombol Aksi untuk menonton bersama', 64, 430);
+    tex.needsUpdate = true;
+  } catch { /* decorative only */ }
+}
+
 /* ---------------- remote players ---------------- */
 function remoteAvatar(p) {
   if (remotes.has(p.id)) return remotes.get(p.id);
@@ -717,17 +808,18 @@ function remoteAvatar(p) {
   cfg.outfitColor = 'Silver Blue';
   const char = createCharacter(cfg);
   char.group.position.set(p.x || 0, 0, p.z || 0);
-  const label = makeLabel(p.name || 'Penjelajah', 'Online');
+  const _lblRole = p.role === 'developer' ? 'Astra Develop' : 'Online';
+  const label = makeLabel(p.name === 'Astra Develop' ? 'Astra Develop' : (p.name || 'Penjelajah'), _lblRole);
   label.position.set(0, 2.05, 0);
   char.group.add(label);
   scene.add(char.group);
-  const rec = { char, name: p.name, target: new THREE.Vector3(p.x || 0, 0, p.z || 0), last: Date.now() };
+  const rec = { char, name: p.name, role: p.role, loc: p.loc || 'city', target: new THREE.Vector3(p.x || 0, 0, p.z || 0), last: Date.now() };
   remotes.set(p.id, rec);
   return rec;
 }
 function updateRemotes(dt) {
   remotes.forEach((r) => {
-    r.char.group.visible = currentLoc === 'city';
+    r.char.group.visible = currentLoc === 'city' && (!r.loc || r.loc === 'city');
     const g = r.char.group;
     g.position.lerp(r.target, Math.min(1, dt * 4));
     r.char.update(dt, { anim: g.position.distanceTo(r.target) > 0.15 ? 'walk' : 'idle' });
@@ -902,6 +994,7 @@ function ytTogglePlayPause() {
   if (ytPlayerApi) {
     if (ytPlaying) { ytPlayerApi.pauseVideo?.(); }
     else { ytPlayerApi.playVideo?.(); }
+    try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: !ytPlaying, at: Date.now() }); } catch { /* ignore */ }
     ytUpdatePlayButton();
     return;
   }
@@ -955,8 +1048,10 @@ async function ytHandleOwnerSave() {
     if (!vid) { say('Tempel link YouTube dulu, baru tekan Simpan & Putar.'); ui.toast('Tempel link YouTube dulu.'); try { linkEl?.focus(); } catch { /* ignore */ } return; }
     const next = { id: vid, title };
     ytSetCurrent(next);
+    try { net.sendVideo({ id: next.id, title: next.title, playing: true, at: Date.now() }); } catch { /* ignore */ }
+    ytRepaintCityScreen(next);
     ytRefreshOwnerPanel();
-    ui.toast('Video layar kota diganti.');
+    ui.toast('Video layar kota diganti untuk semua pemain di kota.');
     closeYouTube();
     openYouTube(next);
     return;
@@ -1244,6 +1339,7 @@ function authEnterGame(account) {
   if (lo) { lo.style.display = 'none'; lo.style.opacity = '0'; lo.style.pointerEvents = 'none'; }
   /* apply the name to an existing character (signing back in skips creation) */
   if (player?.character) attachNameLabel(player.character, displayName());
+  try { bindChatBox(); net.name = displayName(); net.role = state.role || 'explorer'; if (roomStarted && net.connected) net.connect(displayName(), state.role || 'explorer'); } catch { /* ignore */ }
   const resolve = authPendingResolve; authPendingResolve = null;
   if (resolve) resolve(true);
   return true;
@@ -1337,6 +1433,7 @@ function authEnsure() {
   return false;
 }
 function authFinishAfterSignIn() {
+  try { startSharedRoom(); } catch { /* ignore */ }
   /* called from boot's auth branch once the account gate resolves */
   if (state.character) {
     buildPlayer(state.character);
@@ -1427,6 +1524,7 @@ async function boot() {
     { id: 'mall', name: 'Mall', icon: '🛍' }
   ], quickTravel);
 
+  try { startSharedRoom(); } catch { /* ignore */ }
   bindInput();
   window.addEventListener('resize', onResize);
 
@@ -1435,6 +1533,8 @@ async function boot() {
     if (p.id === net.clientId()) return;
     const r = remoteAvatar(p);
     r.target.set(p.x, 0, p.z);
+    r.loc = p.loc || r.loc || 'city';
+    if (p.role) r.role = p.role;
     r.last = Date.now();
   });
   net.on('emote', (p) => {
@@ -1444,6 +1544,8 @@ async function boot() {
   });
   net.on('join', (p) => { ui.toast(`${p.name || 'Pemain'} masuk ke ASTRAVIA`); });
   net.on('leave', (p) => { ui.toast(`${p.name || 'Pemain'} keluar`); });
+
+  startSharedRoom();
 
   /* .cc animation buttons */
   document.querySelectorAll('.cc-anim').forEach((b) => {
@@ -1496,6 +1598,7 @@ async function boot() {
 }
 
 function finishCharacter(cfg, m) {
+  try { startSharedRoom(); } catch { /* ignore */ }
   cfg.name = isDeveloper() ? 'Astra Develop' : (cfg.name || 'Explorer').slice(0, 16);
   state.character = cfg;
   state.name = cfg.name;
@@ -1611,7 +1714,7 @@ function loop(now) {
   saveTimer += dt;
   if (saveTimer > 0.35) {
     saveTimer = 0;
-    net.sendPos(player.pos);
+    net.sendPos(player.pos, currentLoc);
     if (net.connected) {
       remotes.forEach((r, id) => { if (Date.now() - r.last > 30000) { scene.remove(r.char.group); remotes.delete(id); } });
     }
@@ -1669,6 +1772,9 @@ window.__ASTRAVIA = {
   closeYouTube,
   toggleYouTubePlay: ytTogglePlayPause,
   get youtube() { return ytGetCurrent(); },
+  get netState() { return { connected: net.connected, mode: net.mode, peers: net.peers.size, name: net.name }; },
+  chat: (t) => { bindChatBox(); startSharedRoom(); const p2 = net.sendChat(t); if (p2) chatAdd(p2, true); return p2; },
+  sharedVideo: (v) => applySharedVideo(v, false),
   get youtubePlaying() { return ytPlaying; },
   get youtubeOwner() { return { hasPin: !!ytStoredOwner()?.hash, unlocked: ytOwnerUnlocked }; },
   get role() { return state.role; },

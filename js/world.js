@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=53';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=57';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -569,8 +569,9 @@ function addYoutubeScreen(parent) {
   const grp = new THREE.Group(); grp.position.set(0, 12.5, 0); grp.rotation.x = 0.2; grp.userData.noMerge = true;
   grp.userData.youtubeScreen = true;
   parent.add(grp);
+  const faceCanvas = document.createElement('canvas'); faceCanvas.width = 1024; faceCanvas.height = 576;
   const tex = (() => {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 576;
+    const c = faceCanvas;
     const ctx = c.getContext('2d');
     const grd = ctx.createLinearGradient(0, 0, 0, 576);
     grd.addColorStop(0, '#232a52'); grd.addColorStop(0.55, '#141c38'); grd.addColorStop(1, '#0d1428');
@@ -605,6 +606,7 @@ function addYoutubeScreen(parent) {
   [-6,0,6].forEach((x)=> cyl(grp,0.09,0.09,3.2,P.gold,x,-6.9,0,6,{metalness:0.8}));
   const glow = halo(grp, 0x9d86dd, 22, 0, 0, -1.2, 0.22); glow.userData.noMerge = true;
   grp.userData.play = [playFront, playBack]; grp.userData.glow = glow;
+  grp.userData.faceTex = tex; grp.userData.faceCanvas = faceCanvas; grp.userData.videoTitle = String(YOUTUBE_VIDEO.title || 'ASTRAVIA');
   parent.userData.youtubeScreen = grp;
   return grp;
 }

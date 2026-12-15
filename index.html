@@ -6,7 +6,7 @@
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
 <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=54" />
+<link rel="stylesheet" href="css/style.css?v=57" />
 <script type="importmap">
 {
   "imports": {
@@ -112,6 +112,16 @@
     <button class="hud-btn" data-panel="emote"><span>☺</span><em>Emote</em></button>
     <button class="hud-btn" data-panel="mabar"><span>◌</span><em>Mabar</em></button>
     <button class="hud-btn" data-panel="help"><span>?</span><em>Bantuan</em></button>
+  </div>
+
+  <!-- obrolan bersama (satu dunia, satu link) -->
+  <div id="chatBox" class="pointer-events-auto">
+    <div id="chatLog" class="hidden"></div>
+    <div id="chatRow">
+      <input id="chatInput" type="text" maxlength="140" autocomplete="off" placeholder="💬 Tulis pesan… (Enter untuk kirim)" />
+      <button id="chatSend" type="button">Kirim</button>
+    </div>
+    <p id="chatStatus">Menghubungkan ke satu dunia…</p>
   </div>
 
   <!-- quick travel -->
@@ -310,6 +320,7 @@
 <div id="toastWrap" class="fixed top-20 md:top-24 left-1/2 -translate-x-1/2 z-[75] flex flex-col gap-2 items-center pointer-events-none"></div>
 <div id="emoteLayer" class="fixed inset-0 z-[45] pointer-events-none"></div>
 
-<script type="module" src="js/main.js?v=53"></script>
+<script>window.ASTRAVIA_SUPABASE={url:'https://avryvxvhymvaxvxkiwjg.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2cnl2eHZoeW12YXh2eGtpd2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwMzIzOTgsImV4cCI6MjEwMjYwODM5OH0.MbOl6VsWqGpKxJ9e6Nw2rT4yU8iO0pA1sD3fG5hJ7kL9'};</script>
+<script type="module" src="js/main.js?v=57"></script>
 </body>
 </html>

@@ -361,3 +361,17 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 .auth-divider{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:#9aa0b8;font-size:11px;letter-spacing:.2em;text-transform:uppercase;}
 .auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:rgba(216,190,130,.35);}
 #authGate input{touch-action:manipulation;-webkit-user-select:text;user-select:text;}
+
+/* ---- obrolan bersama ---- */
+#chatBox{position:absolute;left:12px;bottom:196px;width:min(430px,calc(100vw - 24px));z-index:47;font-family:system-ui,sans-serif;}
+#chatLog{max-height:190px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;}
+#chatLog.show{display:flex;}
+.chat-msg{background:rgba(10,14,28,.78);border:1px solid rgba(232,196,106,.28);border-radius:14px;padding:7px 10px;font-size:13px;line-height:1.35;color:#f7f1e4;backdrop-filter:blur(6px);max-width:88%;}
+.chat-msg.me{align-self:flex-end;background:rgba(58,42,18,.85);}
+.chat-msg b{color:#e8c46a;font-weight:700;}
+.chat-msg .dev{color:#9d86dd;font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-left:6px;}
+#chatRow{display:flex;gap:8px;}
+#chatInput{flex:1;min-height:50px;border-radius:999px;border:1px solid rgba(232,196,106,.4);background:rgba(8,10,22,.85);color:#f7f1e4;padding:0 16px;font-size:16px;outline:none;touch-action:manipulation;}
+#chatSend{min-height:50px;min-width:76px;border-radius:999px;border:0;background:linear-gradient(180deg,#f3db9d,#e8c46a);color:#241a05;font-weight:800;font-size:14px;padding:0 16px;touch-action:manipulation;}
+#chatStatus{margin-top:6px;font-size:11px;color:#cbb98a;text-shadow:0 1px 4px #000;}
+@media (pointer:coarse) and (min-width:600px){#chatBox{left:22px;bottom:250px}#chatInput,#chatSend{min-height:58px}}
