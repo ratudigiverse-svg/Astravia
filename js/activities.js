@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=67';
+import { ui } from './ui.js?v=68';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem
-} from './store.js?v=67';
+} from './store.js?v=68';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -39,6 +39,49 @@ const PLANETS = [
     id: 'nebula', name: 'Nebula Astravia', css: 'radial-gradient(circle at 30% 30%, #f7f1e4, #d9a7c7 30%, #8f7bd6 55%, #2b3a6b 85%)', ring: true,
     facts: ['Nebula adalah awan gas dan debu antar bintang.', 'Di dalamnya lahir bintang-bintang baru.', 'Warnanya berasal dari gas yang memancarkan cahaya.']
   }
+];
+
+const SKY_TARGETS = [
+  { id:'moon', name:'Bulan', mode:'night', emoji:'🌙', dist:'384.400 km', best:'Malam hari', view:1.0,
+    css:'radial-gradient(circle at 35% 32%, #f8f4e8, #ddd6c6 46%, #9a9486 76%, #5f5a52)',
+    facts:['Kawah besar dan laut gelap terlihat jelas saat zoom penuh.','Cahaya Bulan cukup terang untuk difoto walau langit gelap.'],
+    tip:'Coba zoom 100x. Kawah Tycho dan Mare Imbrium akan tampak besar.' },
+  { id:'sun', name:'Matahari', mode:'day', emoji:'☀', dist:'149,6 juta km', best:'Siang hari', view:1.0,
+    css:'radial-gradient(circle at 38% 34%, #fff6d8, #ffd75e 48%, #f5a623 78%, #d96a00)',
+    facts:['Hanya boleh dilihat lewat filter matahari khusus.','Bintik matahari tampak seperti noda gelap di permukaannya.'],
+    tip:'Mode Siang akan menyalakan filter. Zoom 50x cukup untuk melihat bintik matahari.' },
+  { id:'venus', name:'Venus', mode:'day', emoji:'⭐', dist:'41 juta km', best:'Siang & sore hari', view:0.55,
+    css:'radial-gradient(circle at 36% 32%, #fff3da, #f2d49b 55%, #c98a4b 88%)',
+    facts:['Venus adalah benda paling terang di langit siang.','Fasenya berubah seperti Bulan.'],
+    tip:'Lihat Venus dekat Matahari pada sore hari, zoom 40x.' },
+  { id:'mars', name:'Mars', mode:'night', emoji:'🔴', dist:'78 juta km', best:'Malam hari', view:0.5,
+    css:'radial-gradient(circle at 36% 32%, #f0b494, #d17a52 55%, #8a3f2c 88%)',
+    facts:['Planet Merah berdebu dengan kutub es kecil.'],
+    tip:'Zoom 80x untuk melihat kutub es putih di Mars.' },
+  { id:'jupiter', name:'Jupiter', mode:'night', emoji:'🟠', dist:'628 juta km', best:'Malam hari', view:0.8,
+    css:'repeating-linear-gradient(7deg,#eee3c8 0 9%,#cfa87e 9% 18%,#efdfc2 18% 27%,#bd9264 27% 34%)',
+    facts:['Bintik Merah Besar adalah badai raksasa.','Empat bulan besarnya terlihat sejajar.'],
+    tip:'Zoom 100x. Empat titik bulan Galileo muncul di sisinya.' },
+  { id:'saturn', name:'Saturnus', mode:'night', emoji:'🪐', dist:'1,27 miliar km', best:'Malam hari', view:0.7,
+    css:'radial-gradient(circle at 36% 32%, #f6ecd4, #e2cfa4 55%, #b39868 88%)', ring:true,
+    facts:['Cincin esnya selebar ratusan ribu kilometer.'],
+    tip:'Zoom 100x. Cincin Saturnus memotong planetnya.' },
+  { id:'iss', name:'Stasiun Luar Angkasa ISS', mode:'night', emoji:'🛰', dist:'408 km di atas Bumi', best:'Malam hari, melintas cepat', view:0.42,
+    css:'linear-gradient(135deg,#f3eee2,#9aa8c4 55%,#5f708c)', panel:true,
+    facts:['Mengelilingi Bumi setiap 90 menit.'],
+    tip:'ISS melintas beberapa menit. Zoom 30x lalu ikuti jalurnya.' },
+  { id:'nebula', name:'Nebula Astravia', mode:'night', emoji:'🌌', dist:'1.344 tahun cahaya', best:'Malam hari', view:0.95,
+    css:'radial-gradient(circle at 34% 30%, #f7f1e4, #e5a9d0 26%, #9d86dd 52%, #2b3a6b 82%)', ring:true,
+    facts:['Awan gas tempat bintang baru lahir.'],
+    tip:'Mode Malam dan zoom 100x untuk awan ungu dan pink.' },
+  { id:'andromeda', name:'Galaksi Andromeda', mode:'night', emoji:'✨', dist:'2,5 juta tahun cahaya', best:'Malam hari', view:0.9,
+    css:'radial-gradient(ellipse at center, #fff6e0 0%, #d9c4a3 22%, #7d86b8 55%, #232a52 88%)', ring:true,
+    facts:['Galaksi tetangga dengan satu triliun bintang.'],
+    tip:'Mode Malam + zoom 100x. Tampak seperti awan oval bercahaya.' },
+  { id:'milkyway', name:'Jalur Bima Sakti', mode:'night', emoji:'🌠', dist:'Di galaksi kita', best:'Malam hari', view:1.0,
+    css:'linear-gradient(115deg,#0d1428,#8f7bd6 34%,#f3e5cc 50%,#d9a7c7 66%,#0d1428)', band:true,
+    facts:['Pita bintang dan debu galaksi kita.'],
+    tip:'Zoom 10x dulu. Terlalu lebar untuk zoom penuh.' }
 ];
 
 const METEOR_CARDS = [
@@ -727,6 +770,14 @@ export function createActivities(ctx) {
         { label: 'Buka Digital Learning', onClick: () => { ui.closeDialog(); openLearning(); } }
       ]
     },
+    astronomer: {
+      who: 'Astronom Observatorium', sub: 'Observatorium Astra', icon: '🔭',
+      body: 'Selamat datang di Observatorium Astra. Teleskop besar kami terhubung ke kamera HP canggih. Kamu bisa memotret Bulan, planet, Matahari, stasiun luar angkasa, galaksi, dan nebula. Gunakan zoom sampai 100x di siang dan malam hari.',
+      actions: [
+        { label: '📱 Teleskop Kamera HP', primary: true, onClick: () => { ui.closeDialog(); openPhoneScope(); } },
+        { label: 'Lihat Alat Astronomi', onClick: () => { ui.closeDialog(); openObsTools(); } }
+      ]
+    },
     barista: {
       who: 'Barista Cozy Café', sub: 'Cozy Café', icon: '☕',
       body: 'Hai! Wangi kopi memang paling cocok dengan cerita hangat. Mau mencoba bekerja shift? Ikuti resep, campur bahannya, lalu sajikan sebelum waktu habis. Upah 50–100 koin.',
@@ -761,6 +812,229 @@ export function createActivities(ctx) {
       ]
     }
   };
+  /* ---------- observatory: phone telescope camera ---------- */
+  function skyCssStars(n, bright) {
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const sz = 1 + Math.random() * 2;
+      out += `<span style="position:absolute;left:${Math.random()*100}%;top:${Math.random()*100}%;width:${sz}px;height:${sz}px;background:#fff;border-radius:50%;opacity:${(0.25+Math.random()*0.75)*(bright||1)}"></span>`;
+    }
+    return out;
+  }
+  function drawSkyView(parent, target, zoom, mode) {
+    parent.innerHTML = skyCssStars(90, mode === 'day' ? 0.16 : 1);
+    const obj = el('div', 'absolute');
+    const sc = zoom >= 60 ? 2.2 : zoom >= 25 ? 1.45 : 1.0;
+    obj.style.transition = 'transform .25s ease';
+    obj.style.left = '50%'; obj.style.top = '50%';
+    if (target.band) {
+      obj.style.width = '150%'; obj.style.height = '46%';
+      obj.style.transform = `translate(-50%,-50%) rotate(-24deg) scale(${zoom>=25?1.5:1})`;
+      obj.style.borderRadius = '50%'; obj.style.background = target.css; obj.style.opacity = '0.95';
+    } else if (target.panel) {
+      obj.style.width = '62%'; obj.style.height = '30%';
+      obj.style.transform = `translate(-50%,-50%) scale(${sc})`;
+      obj.style.background = 'linear-gradient(90deg,#8fb6dd 0 22%,#f3eee2 22% 50%,#8fb6dd 78% 100%)';
+      obj.style.borderRadius = '10px'; obj.style.boxShadow = '0 0 34px rgba(255,255,255,.55)';
+    } else {
+      const sz = Math.max(18, target.view * 48);
+      obj.style.width = sz + '%'; obj.style.height = sz + '%';
+      obj.style.transform = `translate(-50%,-50%) scale(${sc})`;
+      obj.style.borderRadius = '50%'; obj.style.background = target.css;
+      obj.style.boxShadow = 'inset -14px -12px 34px rgba(0,0,0,.55), 0 0 40px rgba(201,176,232,.4)';
+    }
+    parent.appendChild(obj);
+    if (target.ring && !target.band) {
+      const ring = el('div', 'absolute');
+      ring.style.cssText = 'position:absolute;inset:-7% -30%;top:32%;height:36%;border-radius:50%;border:4px solid rgba(232,196,106,.7);transform:rotate(-20deg);pointer-events:none;';
+      obj.appendChild(ring);
+    }
+  }
+  function openPhoneScope() {
+    const state = getState();
+    state.obsPhotos = state.obsPhotos || [];
+    let mode = 'night', target = SKY_TARGETS[0], zoom = 10;
+    const box = el('div', 'space-y-3');
+    const head = el('div', 'flex flex-wrap items-center gap-2');
+    head.appendChild(el('span', 'text-2xl', '📱'));
+    head.appendChild(el('div', '', '<p class="text-sm gold">Kamera HP + Teleskop Astra</p><p class="text-[11px] text-[#9aa0b8]">Zoom 1x-100x. Foto langit siang dan malam.</p>'));
+    const modeRow = el('div', 'flex gap-2');
+    const dayBtn = btn('☀ Siang', 'chip', () => setMode('day'));
+    const nightBtn = btn('🌙 Malam', 'chip active', () => setMode('night'));
+    modeRow.appendChild(dayBtn); modeRow.appendChild(nightBtn);
+    const targetsRow = el('div', 'flex gap-2 flex-wrap');
+    const screen = el('div', 'relative mx-auto rounded-2xl overflow-hidden border-2 border-[#e8c46a]/60');
+    screen.style.cssText = 'width:min(430px,86vw);aspect-ratio:4/3;transition:background .4s ease;';
+    const hud = el('div', 'absolute top-2 left-2 text-[11px] px-2 py-1 rounded bg-black/45 text-white pointer-events-none');
+    const rec = el('div', 'absolute top-2 right-2 text-[11px] px-2 py-1 rounded bg-black/45 text-white pointer-events-none');
+    const reticle = el('div', 'absolute inset-0 pointer-events-none flex items-center justify-center opacity-70');
+    reticle.innerHTML = '<div style="width:34%;height:34%;border:1.5px solid rgba(255,255,255,.85);border-radius:50%"></div>';
+    screen.appendChild(hud); screen.appendChild(rec); screen.appendChild(reticle);
+    const zoomRow = el('div', 'flex items-center gap-3');
+    zoomRow.appendChild(el('span', 'text-xs text-[#cbb98a]', 'Zoom'));
+    const range = document.createElement('input');
+    range.type = 'range'; range.min = '1'; range.max = '100'; range.step = '1'; range.value = '10';
+    range.className = 'flex-1 accent-[#e8c46a]';
+    const zoomVal = el('span', 'text-xs gold w-12 text-center', '10x');
+    zoomRow.appendChild(range); zoomRow.appendChild(zoomVal);
+    const presets = el('div', 'flex gap-2 flex-wrap');
+    [1,10,30,60,100].forEach((z) => presets.appendChild(btn(z+'x','chip',()=>{ zoom=z; range.value=String(z); applyZoom(); })));
+    const info = el('div', 'space-y-1');
+    const shots = el('div', 'space-y-2');
+    const actions = el('div', 'flex gap-2 flex-wrap');
+    function applyModeBg() {
+      screen.style.background = mode === 'day'
+        ? 'linear-gradient(180deg,#7fb2e8 0%,#bcdcf5 55%,#eaf6ff 100%)'
+        : 'radial-gradient(circle at 50% 45%, #232a52 0%, #11172f 55%, #05070f 100%)';
+    }
+    function setMode(m) { mode=m; dayBtn.classList.toggle('active',m==='day'); nightBtn.classList.toggle('active',m==='night'); applyModeBg(); drawAll(); }
+    function applyZoom() { zoomVal.textContent = zoom+'x'; drawAll(); }
+    function drawAll() {
+      applyModeBg();
+      const right = mode === target.mode;
+      const keep = [hud, rec, reticle];
+      drawSkyView(screen, target, zoom, mode);
+      keep.forEach((k)=>screen.appendChild(k));
+      hud.textContent = (mode==='day'?'Mode Siang':'Mode Malam')+' · '+target.name;
+      rec.textContent = '● ' + zoom + 'x · HP';
+      rec.style.color = right ? '#ffd9a0' : '#9aa0b8';
+      info.innerHTML = '';
+      info.appendChild(el('p','text-sm gold',target.emoji+' '+target.name));
+      info.appendChild(el('p','text-[11px] text-[#9aa0b8]','Jarak: '+target.dist+' · Waktu terbaik: '+target.best));
+      target.facts.forEach((f)=>info.appendChild(el('p','text-xs text-[#eae4d4] leading-relaxed','✦ '+f)));
+      info.appendChild(el('p','text-xs text-[#cbb98a]','💡 '+target.tip));
+      if (!right) info.appendChild(el('p','text-xs','⚠ '+target.name+' paling jelas pada mode '+(target.mode==='day'?'Siang ☀':'Malam 🌙')+'. Foto tetap bisa diambil, bonus lebih kecil.'));
+      targetsRow.querySelectorAll('button').forEach((b)=>b.classList.toggle('active', b.dataset.tid===target.id));
+    }
+    SKY_TARGETS.forEach((t)=>{
+      const b = btn(t.emoji+' '+t.name,'chip',()=>{ target=t; drawAll(); });
+      b.dataset.tid = t.id; targetsRow.appendChild(b);
+    });
+    range.addEventListener('input',()=>{ zoom=parseInt(range.value,10); applyZoom(); });
+    function drawShots() {
+      shots.innerHTML = '';
+      shots.appendChild(el('p','text-sm gold','📸 Foto Langit Kamu ('+state.obsPhotos.length+')'));
+      if (!state.obsPhotos.length) shots.appendChild(el('p','text-xs text-[#9aa0b8]','Belum ada foto. Pilih benda langit, atur zoom, lalu tekan Foto.'));
+      const grid = el('div','grid grid-cols-2 sm:grid-cols-3 gap-2');
+      state.obsPhotos.slice().reverse().forEach((ph,ri)=>{
+        const idx = state.obsPhotos.length-1-ri;
+        const card = el('div','card-item p-2 space-y-1');
+        const th = el('div','relative rounded-lg overflow-hidden');
+        th.style.cssText = 'aspect-ratio:4/3;';
+        if (ph.css) th.style.background = ph.css;
+        drawSkyView(th, SKY_TARGETS.find((x)=>x.id===ph.target)||SKY_TARGETS[0], ph.zoom||10, ph.mode||'night');
+        card.appendChild(th);
+        card.appendChild(el('p','text-[11px] gold',ph.name+' · '+ph.zoom+'x'));
+        card.appendChild(el('p','text-[11px] text-[#9aa0b8]',(ph.mode==='day'?'☀ Siang':'🌙 Malam')+' · '+ph.when));
+        card.appendChild(btn('Hapus','chip text-[10px] py-1 px-2',()=>{ state.obsPhotos.splice(idx,1); commit(); drawShots(); }));
+        grid.appendChild(card);
+      });
+      shots.appendChild(grid);
+    }
+    actions.appendChild(btn('📸 Foto Langit','btn-gold',()=>{
+      const right = mode === target.mode;
+      const d = new Date();
+      state.obsPhotos.push({
+        target: target.id, name: target.name, zoom, mode,
+        when: d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),
+        css: mode==='day' ? 'linear-gradient(180deg,#7fb2e8,#eaf6ff)' : 'radial-gradient(circle at 50% 45%,#232a52,#05070f)'
+      });
+      const gain = right ? (zoom>=60?30:zoom>=25?20:12) : 3;
+      addCoins(gain); commit();
+      addAchievement('sky_photo','Mengambil foto langit pertama');
+      ui.toast('Foto '+target.name+' tersimpan! +'+gain+' koin');
+      drawShots();
+    }));
+    actions.appendChild(btn('🔄 Target Berikutnya','btn-soft',()=>{
+      const i = SKY_TARGETS.indexOf(target);
+      target = SKY_TARGETS[(i+1)%SKY_TARGETS.length]; drawAll();
+    }));
+    box.appendChild(head); box.appendChild(modeRow); box.appendChild(targetsRow);
+    box.appendChild(screen); box.appendChild(zoomRow); box.appendChild(presets);
+    box.appendChild(info); box.appendChild(actions); box.appendChild(shots);
+    applyModeBg(); drawAll(); drawShots();
+    ui.modal({ title: 'TELESKOP KAMERA HP', content: box, wide: true });
+  }
+  function openObsTools() {
+    const box = el('div','space-y-3');
+    const items = [
+      ['🔭','Teleskop Refractor','Tabung panjang untuk Bulan dan planet dekat.'],
+      ['🪐','Teleskop Reflektor','Cermin besar untuk nebula dan galaksi.'],
+      ['📡','Antena Radio','Menangkap sinyal radio dari luar angkasa.'],
+      ['🧭','Kompas Bintang','Menunjukkan arah utara langit.'],
+      ['🌡️','Termometer Langit','Mengukur dinginnya ruang angkasa.'],
+      ['🔬','Mikroskop Kristal','Melihat kristal meteor dari dekat.'],
+      ['💻','Komputer Langit','Menghitung posisi benda langit.'],
+      ['🧪','Kit Spektroskopi','Memecah cahaya bintang jadi warna.']
+    ];
+    const grid = el('div','grid grid-cols-2 md:grid-cols-4 gap-3');
+    items.forEach(([ic,n,d])=>{
+      const c = el('div','card-item text-center space-y-1');
+      c.appendChild(el('div','text-3xl',ic)); c.appendChild(el('p','text-sm gold',n));
+      c.appendChild(el('p','text-[11px] text-[#9aa0b8] leading-relaxed',d)); grid.appendChild(c);
+    });
+    box.appendChild(el('p','text-sm leading-relaxed','Delapan alat astronomi utama ada di meja ini. Sentuh teleskop besar untuk memotret langit dengan kamera HP.'));
+    box.appendChild(grid);
+    box.appendChild(btn('📱 Buka Teleskop Kamera HP','btn-gold',()=>openPhoneScope()));
+    ui.modal({ title: 'MEJA ALAT ASTRONOMI', content: box, wide: true });
+  }
+  function openObsSolar() {
+    const box = el('div','space-y-3');
+    box.appendChild(el('p','text-sm leading-relaxed','Model Tata Surya berputar perlahan di ruangan. Matahari di tengah, planet mengelilinginya.'));
+    const grid = el('div','grid grid-cols-2 md:grid-cols-3 gap-3');
+    [['☀','Matahari','Bintang pusat tata surya.'],['🌍','Bumi','Rumah kita.'],['🌙','Bulan','Satelit Bumi.'],['🔴','Mars','Planet merah berdebu.'],['🟠','Jupiter','Planet terbesar.'],['🪐','Saturnus','Planet bercincin.']].forEach(([ic,n,d])=>{
+      const c = el('div','card-item text-center space-y-1');
+      c.appendChild(el('div','text-3xl',ic)); c.appendChild(el('p','text-sm gold',n));
+      c.appendChild(el('p','text-[11px] text-[#9aa0b8] leading-relaxed',d)); grid.appendChild(c);
+    });
+    box.appendChild(grid);
+    ui.modal({ title: 'MODEL TATA SURYA', content: box, wide: true });
+  }
+  function openObsSky() {
+    const box = el('div','space-y-3');
+    [['☀ Siang','Matahari, Venus, dan Bulan siang terlihat jelas.'],['🌙 Malam','Bulan, planet, Bima Sakti, dan galaksi paling terang.'],['🛰 ISS','Stasiun luar angkasa melintas tiap 90 menit.'],['☄ Meteor','Hujan meteor paling deras sekitar Agustus.']].forEach(([t,d])=>{
+      const c = el('div','card-item'); c.appendChild(el('p','text-sm gold',t));
+      c.appendChild(el('p','text-[11px] text-[#9aa0b8] leading-relaxed',d)); box.appendChild(c);
+    });
+    box.appendChild(el('p','text-xs text-[#9aa0b8]','Buka kamera HP di teleskop untuk mulai memotret. Ganti Siang/Malam kapan saja.'));
+    box.appendChild(btn('📱 Buka Kamera HP','btn-gold',()=>openPhoneScope()));
+    ui.modal({ title: 'PETA LANGIT & CUACA ANTARIKSA', content: box, wide: true });
+  }
+  function openObsDome() {
+    const box = el('div','space-y-3');
+    box.appendChild(el('p','text-sm leading-relaxed','Kubah proyeksi menampilkan langit penuh bintang di atas ruangan. Bintang berputar perlahan seperti langit asli.'));
+    box.appendChild(el('p','text-xs text-[#9aa0b8]','Ganti Siang/Malam di panel kubah, lalu potret langitnya.'));
+    box.appendChild(btn('📱 Foto Langit Sekarang','btn-gold',()=>openPhoneScope()));
+    ui.modal({ title: 'KUBAH PROYEKSI LANGIT', content: box, wide: true });
+  }
+  function openObsCharts() {
+    const box = el('div','space-y-3');
+    box.appendChild(el('p','text-sm leading-relaxed','Bagan bintang menunjukkan rasi Orion, Cassiopeia, dan Scorpius. Garis menghubungkan bintang terang.'));
+    [['✦ Orion','Pemburu langit malam.'],['✦ Cassiopeia','Huruf W di langit utara.'],['✦ Scorpius','Kalajengking raksasa.']].forEach(([t,d])=>{
+      const c = el('div','card-item'); c.appendChild(el('p','text-sm gold',t));
+      c.appendChild(el('p','text-[11px] text-[#9aa0b8] leading-relaxed',d)); box.appendChild(c);
+    });
+    ui.modal({ title: 'MEJA BAGAN BINTANG', content: box, wide: true });
+  }
+  function openObsRadio() {
+    const box = el('div','space-y-3');
+    box.appendChild(el('p','text-sm leading-relaxed','Antena radio menangkap sinyal yang tidak bisa dilihat mata: denyut pulsar dan bisikan galaksi jauh.'));
+    box.appendChild(el('p','text-xs text-[#9aa0b8]','Panel sinyal di ruangan menunjukkan gelombang radio dari langit.'));
+    ui.modal({ title: 'ANTENA RADIO & METEOR', content: box, wide: true });
+  }
+  function openObsDayNight() {
+    const state = getState();
+    const box = el('div','space-y-3');
+    box.appendChild(el('p','text-sm leading-relaxed','Atur suasana observatorium. Malam membuat kubah menyala ungu. Siang membuat ruangan cerah keemasan.'));
+    box.appendChild(el('p','text-sm gold','Suasana saat ini: '+((state.obsNight===false)?'☀ Siang':'🌙 Malam')));
+    const row = el('div','flex gap-2 flex-wrap');
+    row.appendChild(btn('☀ Mode Siang','btn-soft',()=>{ state.obsNight=false; commit(); ui.toast('Mode Siang aktif'); openObsDayNight(); }));
+    row.appendChild(btn('🌙 Mode Malam','btn-gold',()=>{ state.obsNight=true; commit(); ui.toast('Mode Malam aktif'); openObsDayNight(); }));
+    box.appendChild(row);
+    box.appendChild(btn('📱 Buka Kamera HP','btn-gold',()=>openPhoneScope()));
+    ui.modal({ title: 'SIANG / MALAM OBSERVATORIUM', content: box, wide: true });
+  }
+
   function openDialog(key) {
     const d = NPC_TEXT[key];
     if (d) ui.dialog(d);
@@ -983,6 +1257,7 @@ export function createActivities(ctx) {
     addWishStar,
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
+    openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
     openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES,
     startCafeShift, startFashionShift, closeMini,
     update, rebuildWishStars

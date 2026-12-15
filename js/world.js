@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=67';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic } from './theme.js?v=68';
 
 /* ============================================================
    ASTRAVIA world builder
@@ -14,7 +14,8 @@ export const LOC_META = {
   moon: { name: 'Moonwalk Station', spawn: [0, 0, 10], bounds: { minX: -30, maxX: 30, minZ: -30, maxZ: 30 } },
   story_hist: { name: 'Sejarah Peradaban Dunia', spawn: [0, 0, 14], bounds: { minX: -22, maxX: 22, minZ: -22, maxZ: 16 } },
   story_atom: { name: 'Fabel Sains: Petualangan Atom', spawn: [0, 0, 10], bounds: { minX: -16, maxX: 16, minZ: -16, maxZ: 12 } },
-  story_nusa: { name: 'Misteri Nusantara', spawn: [0, 0, 12], bounds: { minX: -22, maxX: 22, minZ: -22, maxZ: 16 } }
+  story_nusa: { name: 'Misteri Nusantara', spawn: [0, 0, 12], bounds: { minX: -22, maxX: 22, minZ: -22, maxZ: 16 } },
+  observatory: { name: 'Observatorium Astra', spawn: [0, 0, 9], bounds: { minX: -12.4, maxX: 12.4, minZ: -12.4, maxZ: 12.2 } }
 };
 
 export const STAIR = { x0: -9.55, x1: -6.25, zBot: 3.2, zTop: -11, topY: 5.38 };
@@ -151,7 +152,19 @@ export const COLLIDERS = {
     ...HIST_PALMS.map(([x, z]) => C(x, z, 0.5))],
   story_atom: [B(3.6, 5.4, 0.6, 2.4, 1.5), C(3.6, 0, 1.15, 1.2), C(0, 0, 1.45), ...ATOM_FENCE],
   story_nusa: [B(-9.9, -2.1, -5.9, -0.1, 3), C(-11, 7, 2.5, 2.2), C(-12, -8, 9.3, 6), C(11, -12, 10.05),
-    ...NUSA_PALMS.map(([x, z]) => C(x, z, 0.5))]
+    ...NUSA_PALMS.map(([x, z]) => C(x, z, 0.5))],
+  observatory: [
+    B(-6.8, -5.2, -12.1, -11.6), B(5.2, 6.8, -12.1, -11.6),
+    B(-12.1, -11.4, -12.1, 12.1), B(11.4, 12.1, -12.1, 12.1),
+    B(-12.1, -2.0, 11.4, 12.1), B(2.0, 12.1, 11.4, 12.1),
+    C(0, -4.8, 1.45, 2.0), C(0, -4.8, 0.55, 3.0),
+    C(0, -7.4, 0.7, 1.6),
+    B(-6.6, -3.4, 1.4, 4.6, 1.15), B(3.4, 6.6, 1.4, 4.6, 1.15),
+    B(-9.4, -6.2, -3.8, -0.6, 1.2), B(6.2, 9.4, -3.8, -0.6, 1.2),
+    B(-9.4, -6.2, -7.4, -4.2, 1.2), B(6.2, 9.4, -7.4, -4.2, 1.2),
+    C(8.6, 7.6, 1.25, 1.6), C(-8.6, 7.6, 1.25, 1.6),
+    C(-9.4, 10.2, 0.55), C(9.4, 10.2, 0.55), C(-9.4, -9.8, 0.55), C(9.4, -9.8, 0.55)
+  ]
 };
 
 export const SPOTS = {
@@ -160,6 +173,7 @@ export const SPOTS = {
     { id: 'enter_cafe', label: 'Masuk Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '☕', action: 'goto:cafe' },
     { id: 'enter_mall', label: 'Masuk Mini Mall', pos: [20, 0, -4], radius: 3.2, icon: '🛍', action: 'goto:mall' },
     { id: 'enter_outdoor', label: 'Outdoor Learning Space', pos: [0, 0, 20], radius: 5.5, icon: '🌿', action: 'goto:outdoor' },
+    { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [19.2, 0, 12.3], radius: 3.2, icon: '🔭', action: 'goto:observatory' },
     { id: 'city_video', label: '▶ Tonton Video di Layar Kota', pos: [0, 0, 0], radius: 5, icon: '▶', action: 'panel:youtube' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
     { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-20, 0, -4], radius: 3.2, icon: '⏱', action: 'goto:cafe' },
@@ -217,6 +231,17 @@ export const SPOTS = {
     { id: 'nusa_volcano', label: 'Amati Gunung', pos: [5, 0, -1], radius: 3.2, icon: '▲', action: 'story:nusa:volcano' },
     { id: 'nusa_boat', label: 'Naiki Perahu', pos: [-7, 0, 5], radius: 2.8, icon: '⛵', action: 'story:nusa:boat' },
     { id: 'exit_story', label: 'Kembali ke Perpustakaan', pos: [0, 0, 14], radius: 2.6, icon: '↩', action: 'goto:library' }
+  ],
+  observatory: [
+    { id: 'obs_scope', label: 'Teleskop Kamera HP — Foto Langit', pos: [0, 0, -3.2], radius: 3.0, icon: '📱', action: 'panel:scope' },
+    { id: 'obs_tools', label: 'Meja Alat Astronomi', pos: [-4.8, 0, 3.0], radius: 3.2, icon: '🧭', action: 'panel:obsTools' },
+    { id: 'obs_solarsys', label: 'Model Tata Surya', pos: [4.8, 0, 3.0], radius: 3.2, icon: '🪐', action: 'panel:obsSolar' },
+    { id: 'obs_sky', label: 'Peta Langit & Cuaca Antariksa', pos: [-7.8, 0, -2.2], radius: 3.0, icon: '🌌', action: 'panel:obsSky' },
+    { id: 'obs_planetarium', label: 'Kubah Proyeksi Langit', pos: [7.8, 0, -2.2], radius: 3.0, icon: '✨', action: 'panel:obsDome' },
+    { id: 'obs_charts', label: 'Meja Bagan Bintang', pos: [-7.8, 0, -5.8], radius: 2.8, icon: '🗺', action: 'panel:obsCharts' },
+    { id: 'obs_radio', label: 'Antena Radio & Meteor', pos: [7.8, 0, -5.8], radius: 2.8, icon: '📡', action: 'panel:obsRadio' },
+    { id: 'obs_daynight', label: 'Ganti Siang / Malam', pos: [0, 0, -7.2], radius: 2.8, icon: '☀', action: 'panel:obsDayNight' },
+    { id: 'exit_observatory', label: 'Keluar ke Kota', pos: [0, 0, 11.2], radius: 2.6, icon: '↩', action: 'goto:city' }
   ]
 };
 
@@ -564,6 +589,7 @@ function buildCity(nebulaTex) {
   addDoorMarker(g, 'cafe', -20, -4);
   addDoorMarker(g, 'mall', 20, -4);
   addDoorMarker(g, 'outdoor', 0, 20.5);
+  addDoorMarker(g, 'observatory', 19.2, 12.3);
 
   return g;
 }
@@ -1543,6 +1569,107 @@ function buildStoryNusa() {
 }
 
 /* ================= WORLD ================= */
+/* ================= OBSERVATORY ================= */
+function buildObservatory(nebulaTex) {
+  const g = new THREE.Group();
+  box(g, 26, 0.3, 26, 0xe6e0d3, 0, -0.15, 0, { roughness: 0.45, metalness: 0.1 });
+  const floorRing = mesh(g, new THREE.RingGeometry(5.6, 6.1, 48), M(P.gold, { metalness: 0.45, roughness: 0.45, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }), 0, 0.02, -1);
+  floorRing.rotation.x = -Math.PI / 2;
+  const floorRing2 = mesh(g, new THREE.RingGeometry(1.8, 1.95, 40), M(P.cream, { side: THREE.DoubleSide }), 0, 0.021, -1);
+  floorRing2.rotation.x = -Math.PI / 2;
+  // walls, entrance gap at south (+z)
+  box(g, 0.6, 7.5, 24.8, P.ivory, -12.2, 3.75, 0);
+  box(g, 0.6, 7.5, 24.8, P.ivory, 12.2, 3.75, 0);
+  box(g, 24.4, 7.5, 0.6, P.ivory, 0, 3.75, -12.2);
+  box(g, 9.6, 7.5, 0.6, P.ivory, -7.3, 3.75, 12.2);
+  box(g, 9.6, 7.5, 0.6, P.ivory, 7.3, 3.75, 12.2);
+  box(g, 5.0, 2.6, 0.6, P.cream, 0, 6.2, 12.2);
+  // dome ceiling
+  const dome = mesh(g, new THREE.SphereGeometry(13.5, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x2b3558, transparent: true, opacity: 0.32, roughness: 0.15, metalness: 0.25, side: THREE.DoubleSide }), 0, 7.0, 0);
+  dome.scale.y = 0.45;
+  const domeRing = mesh(g, new THREE.TorusGeometry(12.4, 0.2, 8, 48), M(P.gold, { metalness: 0.8, roughness: 0.25 }), 0, 7.35, 0);
+  domeRing.rotation.x = Math.PI / 2;
+  // star points under dome
+  const starPts = starField(900, 40);
+  starPts.position.set(0, -2, 0);
+  starPts.userData.noMerge = true;
+  g.add(starPts);
+  g.userData.domeStars = starPts;
+  // main telescope on mount (center north)
+  const scope = new THREE.Group(); scope.position.set(0, 0, -4.8); g.add(scope);
+  cyl(scope, 0.55, 0.75, 0.5, 0x39426a, 0, 0.25, 0, 20);
+  cyl(scope, 0.22, 0.3, 1.15, P.gold, 0, 1.05, 0, 12, { metalness: 0.7 });
+  sph(scope, 0.42, 0x2b3558, 0, 1.85, 0, 16, { metalness: 0.5 });
+  const tube = new THREE.Group(); tube.position.set(0, 2.0, 0); tube.rotation.x = 0.72; scope.add(tube);
+  cyl(tube, 0.34, 0.46, 3.4, 0xc9d4e6, 0, 0.9, 0, 20, { metalness: 0.6, roughness: 0.3 });
+  cyl(tube, 0.5, 0.5, 0.22, P.gold, 0, 2.55, 0, 20, { metalness: 0.8 });
+  const lens = mesh(tube, new THREE.CircleGeometry(0.34, 24), G(0x9d86dd, 1.2), 0, 2.67, 0);
+  lens.rotation.x = -Math.PI / 2;
+  cyl(tube, 0.16, 0.2, 0.8, 0x39426a, 0, -1.0, 0, 12, { metalness: 0.5 });
+  // phone on telescope eyepiece
+  const phone = new THREE.Group(); phone.position.set(0, 1.15, 1.05); phone.rotation.x = 0.72 + Math.PI / 2; scope.add(phone);
+  box(phone, 0.55, 0.95, 0.08, 0x141c38, 0, 0, 0, { roughness: 0.3, metalness: 0.4 });
+  const scr = mesh(phone, new THREE.PlaneGeometry(0.46, 0.84), G(0x9d86dd, 1.4), 0, 0, 0.05);
+  sph(phone, 0.05, 0x111111, 0, 0.32, 0.06, 8);
+  g.userData.tube = tube;
+  // work tables with instruments (south pair)
+  function table(x, z, ry) {
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry; g.add(t);
+    box(t, 3.0, 0.14, 1.1, 0xf3e5cc, 0, 1.08, 0);
+    [[-1.4, -0.45], [1.4, -0.45], [-1.4, 0.45], [1.4, 0.45]].forEach(([lx, lz]) => box(t, 0.1, 1.05, 0.1, P.wood, lx, 0.53, lz));
+    return t;
+  }
+  const t1 = table(-5, 3, 0.25);
+  cyl(t1, 0.16, 0.22, 0.7, P.gold, -0.8, 1.5, 0, 10, { metalness: 0.6 });
+  const mini1 = cyl(t1, 0.09, 0.13, 0.65, 0xc9d4e6, -0.8, 1.95, 0, 10, { metalness: 0.6 });
+  mini1.rotation.z = 0.7;
+  box(t1, 0.7, 0.35, 0.5, 0x39426a, 0.2, 1.32, 0);
+  sph(t1, 0.22, 0xe8c46a, 0.95, 1.37, 0.1, 10, { emissive: 0xc99a3a, emissiveIntensity: 0.3 });
+  box(t1, 0.55, 0.08, 0.4, 0x9d86dd, 1.15, 1.2, -0.15);
+  const t2 = table(5, 3, -0.25);
+  sph(t2, 0.5, 0xe8c46a, -0.9, 1.65, 0, 18, { emissive: 0x8a6a2f, emissiveIntensity: 0.25 });
+  const orbitR = mesh(t2, new THREE.TorusGeometry(0.85, 0.03, 6, 28), M(P.gold, { metalness: 0.7 }), -0.9, 1.65, 0);
+  orbitR.rotation.x = 1.1;
+  sph(t2, 0.16, 0x9dc8e8, -0.9, 1.65, 0, 12);
+  t2.userData.planet = t2.children[t2.children.length - 2];
+  box(t2, 0.8, 0.12, 0.55, P.ivory, 0.8, 1.2, 0);
+  cyl(t2, 0.12, 0.14, 0.45, 0x8fb9a8, 1.15, 1.37, 0.1, 10);
+  // side workstations NW/NE (charts, radio)
+  function station(x, z, ry, accent) {
+    const st = new THREE.Group(); st.position.set(x, 0, z); st.rotation.y = ry; g.add(st);
+    box(st, 3.0, 1.0, 0.75, 0x39426a, 0, 0.5, 0);
+    box(st, 3.1, 0.12, 0.85, P.cream, 0, 1.06, 0);
+    box(st, 1.3, 0.85, 0.08, 0x141c38, -0.55, 1.62, 0);
+    mesh(st, new THREE.PlaneGeometry(1.15, 0.7), G(accent, 1.1), -0.55, 1.62, 0.05);
+    box(st, 0.9, 0.08, 0.4, P.ivory, 0.75, 1.16, 0.1);
+    cyl(st, 0.04, 0.04, 1.5, P.gold, 1.25, 1.8, -0.1, 8, { metalness: 0.7 });
+    sph(st, 0.09, 0xffe9b8, 1.25, 2.6, -0.1, 8, { emissive: 0xffd98a, emissiveIntensity: 1.5 });
+    return st;
+  }
+  station(-7.8, -5.8, 0.7, 0xc4b5e8);
+  station(7.8, -5.8, -0.7, 0x8fb6dd);
+  station(-7.8, -2.2, 0.5, 0xe8c46a);
+  station(7.8, -2.2, -0.5, 0xd9a7c7);
+  // day/night control pedestal
+  const ped = new THREE.Group(); ped.position.set(0, 0, -7.4); g.add(ped);
+  cyl(ped, 0.45, 0.6, 1.15, 0x39426a, 0, 0.58, 0, 14);
+  sph(ped, 0.34, 0xffe9b8, 0, 1.35, 0, 16, { emissive: 0xffd98a, emissiveIntensity: 1.6 });
+  const pedLight = new THREE.PointLight(0xffd98a, 18, 16); pedLight.position.set(0, 2.2, 0); ped.add(pedLight);
+  g.userData.pedLight = pedLight; g.userData.pedOrb = ped.children[ped.children.length - 2];
+  // sign
+  sign(g, 'OBSERVATORIUM ASTRA', 'Teleskop Kamera HP · Siang & Malam', 8.5, 1.5, 0, 5.4, -11.85);
+  // plants corners
+  [[-10.4, 9.8], [10.4, 9.8], [-10.4, -10.4], [10.4, -10.4]].forEach(([x, z]) => {
+    const pl = new THREE.Group(); pl.position.set(x, 0, z); g.add(pl);
+    cyl(pl, 0.45, 0.55, 0.7, 0xd9c4a3, 0, 0.35, 0, 12);
+    sph(pl, 0.75, 0x8fb9a8, 0, 1.25, 0, 12, { roughness: 0.9 });
+  });
+  const dl = new THREE.PointLight(0xffe6b8, 26, 30); dl.position.set(0, 5.5, 2); g.add(dl);
+  g.userData.dayLight = dl;
+  return g;
+}
+
+
 export function createWorld(scene) {
   const nebulaTex = makeNebulaTexture();
   const root = new THREE.Group();
@@ -1578,7 +1705,8 @@ export function createWorld(scene) {
     moon: buildMoon(),
     story_hist: buildStoryHist(),
     story_atom: buildStoryAtom(),
-    story_nusa: buildStoryNusa()
+    story_nusa: buildStoryNusa(),
+    observatory: buildObservatory(nebulaTex)
   };
   Object.values(locations).forEach((grp) => { try { mergeStatic(grp); } catch (e) { console.warn('merge skipped', e); } });
   Object.entries(locations).forEach(([key, grp]) => { grp.visible = false; root.add(grp); grp.userData.key = key; });
@@ -1635,6 +1763,12 @@ export function createWorld(scene) {
       const h = locations.outdoor.userData.holo;
       h.rotation.y += dt * 0.4; h.rotation.x += dt * 0.2;
       h.position.y = 1.9 + Math.sin(t * 1.4) * 0.08;
+    }
+    /* observatory: slow dome stars + telescope sway */
+    const obs = locations.observatory;
+    if (obs) {
+      if (obs.userData.domeStars) obs.userData.domeStars.rotation.y += dt * 0.02;
+      if (obs.userData.tube) obs.userData.tube.rotation.x = 0.72 + Math.sin(t * 0.4) * 0.03;
     }
     /* moon */
     if (locations.moon.userData.earth) locations.moon.userData.earth.rotation.y += dt * 0.02;

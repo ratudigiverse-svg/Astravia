@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=67';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=67';
-import { Player } from './player.js?v=67';
-import { ui } from './ui.js?v=67';
-import { CharacterStudio } from './characterUI.js?v=67';
-import { createActivities, CAFE_MENU } from './activities.js?v=67';
-import { createLibrary } from './library.js?v=67';
-import * as store from './store.js?v=67';
-import { net } from './multiplayer.js?v=67';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=67';
-import { createVR, vrDeviceLabel } from './vr.js?v=67';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS } from './world.js?v=68';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=68';
+import { Player } from './player.js?v=68';
+import { ui } from './ui.js?v=68';
+import { CharacterStudio } from './characterUI.js?v=68';
+import { createActivities, CAFE_MENU } from './activities.js?v=68';
+import { createLibrary } from './library.js?v=68';
+import * as store from './store.js?v=68';
+import { net } from './multiplayer.js?v=68';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=68';
+import { createVR, vrDeviceLabel } from './vr.js?v=68';
 
 /* ============================================================
    ASTRAVIA — main
@@ -320,9 +320,10 @@ const CAM = {
   city: { dist: 7.2, height: 2.8 }, library: { dist: 7, height: 3.1 },
   cafe: { dist: 4, height: 3.6 }, mall: { dist: 5, height: 3.8 },
   outdoor: { dist: 6.8, height: 3.0 }, moon: { dist: 6.4, height: 2.9 },
-  story_hist: { dist: 6.5, height: 3.4 }, story_atom: { dist: 6.5, height: 3.6 }, story_nusa: { dist: 6.5, height: 3.4 }
+  story_hist: { dist: 6.5, height: 3.4 }, story_atom: { dist: 6.5, height: 3.6 }, story_nusa: { dist: 6.5, height: 3.4 },
+  observatory: { dist: 6.5, height: 3.2 }
 };
-const INTERIORS = ['library', 'cafe', 'mall'];
+const INTERIORS = ['library', 'cafe', 'mall', 'observatory'];
 function resetCamera(spawn) {
   if (vr?.active) return; /* the XR rig owns the camera while in VR */
   const cam = CAM[currentLoc] || CAM.city;
@@ -331,6 +332,18 @@ function resetCamera(spawn) {
   camera.fov = INTERIORS.includes(currentLoc) ? 62 : 55;
   camera.updateProjectionMatrix();
   controls.update();
+}
+
+function applyObsMood() {
+  try {
+    const grp = world?.locations?.observatory;
+    if (!grp) return;
+    const night = store.getState().obsNight !== false;
+    const dl = grp.userData.dayLight;
+    const pl = grp.userData.pedLight;
+    if (dl) { dl.color.set(night ? 0xb9a8ff : 0xffe6b8); dl.intensity = night ? 14 : 30; }
+    if (pl) { pl.color.set(night ? 0xb9a8ff : 0xffd98a); pl.intensity = night ? 22 : 12; }
+  } catch { /* mood is cosmetic */ }
 }
 
 function goto(name, spawnOverride = null) {
@@ -368,6 +381,8 @@ function goto(name, spawnOverride = null) {
     store.commit();
     ui.fade(false);
     if (name === 'library') setTimeout(() => library?.showWelcomeHint(), 650);
+    if (name === 'observatory') applyObsMood();
+
     setTimeout(() => { transitioning = false; }, 160);
   }, 480);
 }
@@ -418,6 +433,14 @@ function handleAction(action) {
     else if (a === 'cafemenu') activities.openCafeMenu();
     else if (a === 'shop') activities.openShop();
     else if (a === 'studio') openStudio();
+    else if (a === 'scope') activities.openPhoneScope();
+    else if (a === 'obsTools') activities.openObsTools();
+    else if (a === 'obsSolar') activities.openObsSolar();
+    else if (a === 'obsSky') activities.openObsSky();
+    else if (a === 'obsDome') activities.openObsDome();
+    else if (a === 'obsCharts') activities.openObsCharts();
+    else if (a === 'obsRadio') activities.openObsRadio();
+    else if (a === 'obsDayNight') activities.openObsDayNight();
   } else if (kind === 'minigame') {
     if (a === 'cafe') activities.startCafeShift();
     else if (a === 'fashion') activities.startFashionShift();
@@ -1726,6 +1749,7 @@ async function boot() {
     { id: 'stories', name: 'Portal Buku', icon: '📖' },
     { id: 'cafe', name: 'Kafe', icon: '☕' },
     { id: 'mall', name: 'Mall', icon: '🛍' },
+    { id: 'observatory', name: 'Observatorium', icon: '🔭' },
     { id: 'mosque', name: 'Masjid', icon: '🕌' }
   ], quickTravel);
 
@@ -1848,7 +1872,7 @@ function quickTravel(id) {
     else goto('city', gate);
     return;
   }
-  if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library') { goto(id); return; }
+  if (id === 'city' || id === 'cafe' || id === 'mall' || id === 'library' || id === 'observatory') { goto(id); return; }
   const spawns = {
     starwish: [-7, 0, -0.6],
     astrowalk: [7, 0, -0.6],
@@ -1995,6 +2019,8 @@ window.__ASTRAVIA = {
   get mode() { return mode; },
   get player() { return player; },
   createActivities: () => activities,
+  openPhoneScope: () => activities.openPhoneScope(),
+  openObsTools: () => activities.openObsTools(),
   get library() { return library; },
   get camera() { return camera; },
   get controls() { return controls; },
