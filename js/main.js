@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=103';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=103';
-import { Player } from './player.js?v=103';
-import { ui } from './ui.js?v=103';
-import { CharacterStudio } from './characterUI.js?v=103';
-import { createActivities, CAFE_MENU } from './activities.js?v=103';
-import { createLibrary } from './library.js?v=103';
-import * as store from './store.js?v=103';
-import { net } from './multiplayer.js?v=103';
-import { createVoice } from './voice.js?v=103';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=103';
-import { createVR, vrDeviceLabel } from './vr.js?v=103';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt } from './world.js?v=104';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=104';
+import { Player } from './player.js?v=104';
+import { ui } from './ui.js?v=104';
+import { CharacterStudio } from './characterUI.js?v=104';
+import { createActivities, CAFE_MENU } from './activities.js?v=104';
+import { createLibrary } from './library.js?v=104';
+import * as store from './store.js?v=104';
+import { net } from './multiplayer.js?v=104';
+import { createVoice } from './voice.js?v=104';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=104';
+import { createVR, vrDeviceLabel } from './vr.js?v=104';
 
 /* ============================================================
    ASTRAVIA — main
@@ -684,7 +684,7 @@ function statPanel() {
   box.className = 'grid grid-cols-2 gap-2';
   const stats = [
     ['Koin', s.coins], ['Harapan', (s.wishes || []).length], ['Harapan tercapai', (s.wishes || []).filter(w => w.done).length],
-    ['Modul selesai', (s.quizDone || []).length + '/5'], ['Shift kerja', s.shifts || 0],
+    ['Modul selesai', (s.quizDone || []).length + '/6'], ['Shift kerja', s.shifts || 0],
     ['Meteor ditemukan', (s.meteorFound || []).length + '/4'], ['Total koin didapat', s.totals?.coinsEarned || 0],
     ['Pencapaian', (s.achievements || []).length]
   ];

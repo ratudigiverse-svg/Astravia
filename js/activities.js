@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ui } from './ui.js?v=103';
+import { ui } from './ui.js?v=104';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
-} from './store.js?v=103';
+} from './store.js?v=104';
 
 /* ============================================================
    ASTRAVIA activities: wishes, astronomy, stories, learning,
@@ -480,6 +480,16 @@ export const QUIZ = {
       { q: 'Ide kreatif paling baik lahir dari…', o: ['Menutup diri', 'Banyak mencoba dan berbagi ide', 'Menyalin tanpa berpikir', 'Menunggu tanpa bertindak'], a: 1, f: 'Eksplorasi dan kolaborasi melahirkan ide baru.' },
       { q: 'Menguji solusi setelah dicoba disebut…', o: ['Evaluasi', 'Dekorasi', 'Isolasi', 'Abstraksi'], a: 0, f: 'Evaluasi membantu memperbaiki solusi.' }
     ]
+  },
+  aurora: {
+    name: 'Cahaya Kutub & Udara', icon: '🌈', desc: 'Aurora, udara, angin, dan cuaca di Kota Aurora.',
+    questions: [
+      { q: 'Cahaya aurora muncul terutama di dekat…', o: ['Khatulistiwa', 'Kutub utara dan selatan Bumi', 'Pantai tropis', 'Gurun kering'], a: 1, f: 'Aurora paling sering terlihat dekat kutub, tempat medan magnet Bumi menarik partikel masuk.' },
+      { q: 'Apa yang membuat cahaya aurora menyala?', o: ['Api kecil di langit', 'Partikel dari Matahari menabrak udara', 'Lampu kota yang sangat terang', 'Pelangi di malam hari'], a: 1, f: 'Partikel cepat dari Matahari menabrak udara. Tabrakan itu membuat udara menyala hijau, biru, dan ungu.' },
+      { q: 'Di Astravia kita belajar bintang. Di Aurora kita belajar…', o: ['Udara di atas bumi dan cuacanya', 'Planet jauh saja', 'Laut dalam saja', 'Gunung berapi saja'], a: 0, f: 'Astravia berpusat pada astronomi. Aurora berpusat pada atmosfer: udara, angin, dan cuaca.' },
+      { q: 'Apa tugas Balon Cuaca di Kota Aurora?', o: ['Membawa penumpang', 'Membaca suhu dan angin di langit', 'Menyalakan lampu jalan', 'Mengangkut salju'], a: 1, f: 'Balon cuaca naik ke langit untuk membaca suhu, kelembapan, dan angin.' },
+      { q: 'Warna aurora yang paling umum adalah…', o: ['Hijau', 'Merah tua', 'Jingga', 'Cokelat'], a: 0, f: 'Hijau adalah warna aurora yang paling sering terlihat.' }
+    ]
   }
 };
 
@@ -923,7 +933,7 @@ export function createActivities(ctx) {
       box.appendChild(el('p', 'text-sm text-[#cbb98a]', 'Modul selesai'));
       box.appendChild(el('p', 'title-font text-2xl gold', `${correct} / ${topic.questions.length} benar`));
       box.appendChild(el('p', 'text-sm', `Kamu mendapat ${reward} koin.`));
-      box.appendChild(btn('Kembali ke Modul', 'btn-gold', () => openLearning()));
+      box.appendChild(btn(id === 'aurora' ? 'Kembali ke Kubah Polaris' : 'Kembali ke Modul', 'btn-gold', () => { if (id === 'aurora') openAuroraPolar(); else openLearning(); }));
     };
     draw();
     ui.modal({ title: 'KUIS: ' + topic.name.toUpperCase(), content: box, wide: false });
@@ -1486,7 +1496,8 @@ export function createActivities(ctx) {
     card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed mt-2', 'Balon cuaca di timur membantu membaca suhu dan angin. Kubah kecil ini menyalakan cahaya hijau sebagai tanda kota kutub.'));
     box.appendChild(card);
     const row = el('div', 'flex gap-2 flex-wrap');
-    row.appendChild(btn('🌈 Lihat Tirai Aurora', 'btn-gold', () => { ui.closeModal(); ui.toast('Tirai aurora bergelombang di utara ✦'); }));
+    const done = (st.quizDone || []).includes('aurora');
+    row.appendChild(btn(done ? '🌈 Lihat Tirai Aurora' : '📝 Mulai Kuis Cahaya Kutub', 'btn-gold', () => { if (done) { ui.toast('Tirai aurora bergelombang di utara ✦'); } else { startQuiz('aurora'); } }));
     row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(0, -7.5); }));
     box.appendChild(row);
     ui.modal({ title: 'KUBAH POLARIS', content: box, wide: false });
