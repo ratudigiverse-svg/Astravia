@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="css/style.css?v=110" />
+<link rel="stylesheet" href="css/menu.css?v=1" />
 <script type="importmap">
 {
   "imports": {
@@ -102,7 +103,9 @@
         <p class="text-[8px] text-[#cbb98a] tracking-[0.22em] uppercase">Lokasi</p>
         <p class="text-[11px] leading-tight">Kota Astravia</p>
       </div>
-      <div id="hudBtns" class="flex flex-row flex-wrap items-start justify-start gap-1 md:gap-2 min-w-0 pointer-events-auto">
+      <div id="hudMenu">
+      <button id="hudMenuBtn" type="button" class="hud-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="hudBtns" title="Menu" aria-label="Buka menu"><span>☰</span><em>Menu</em></button>
+      <div id="hudBtns" hidden>
       <button class="hud-btn" data-panel="avatar" title="Avatar" aria-label="Avatar"><span>◍</span><em>Avatar</em></button>
       <button class="hud-btn" data-panel="inventory" title="Inventaris" aria-label="Inventaris"><span>▤</span><em>Inventaris</em></button>
       <button class="hud-btn" data-panel="emote" title="Emote" aria-label="Emote"><span>☺</span><em>Emote</em></button>
@@ -113,7 +116,8 @@
       <button id="ytDevBtn" type="button" class="hud-btn yt-dev-btn hidden" title="Panel YouTube (Developer)" aria-label="Buka panel YouTube"><span>▶</span><em>YouTube</em></button>
       <button id="musicBtn" type="button" class="hud-btn" title="Musik latar Astravia" aria-label="Musik latar"><span id="musicIcon">🔇</span><em>Musik</em></button>
       <button id="logoutBtn" type="button" class="hud-btn logout-btn" data-panel="logout" title="Log out" aria-label="Log out"><span>⏻</span><em>Log out</em></button>
-    </div>
+      </div>
+      </div>
     </div>
     
   </div>
@@ -371,5 +375,6 @@
 </div>
 
 <script type="module" src="js/main.js?v=126"></script>
+<script type="module" src="js/menu.js?v=1"></script>
 </body>
 </html>
