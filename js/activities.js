@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ui } from './ui.js?v=110';
-import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=113';
+import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=115';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
 } from './store.js?v=110';
@@ -1468,11 +1468,11 @@ export function createActivities(ctx) {
 
   /* ---------- Misi Jelajah Kota Aurora ---------- */
   const AURORA_MISSION_STEPS = [
-    { id: 'lift2', label: 'Naik lift ke Lantai 2 · Teras Langit', icon: '🛗' },
-    { id: 'skycafe', label: 'Mampir ke Kafe Langit', icon: '☕' },
-    { id: 'snowplay', label: 'Main di Taman Bermain Salju', icon: '⛄' },
-    { id: 'lift3', label: 'Naik lift ke Lantai 3 · Plaza Akademi', icon: '🛗' },
-    { id: 'academy', label: 'Masuk Akademi Aurora', icon: '🎓' }
+    { id: 'plaza', label: 'Baca Papan Info di Grand Central Plaza', icon: '✦' },
+    { id: 'skycafe', label: 'Mampir ke Kafe Langit di tepi Grand Canal', icon: '☕' },
+    { id: 'snowplay', label: 'Main di Taman Salju Aurora (Central Botanical Garden)', icon: '⛄' },
+    { id: 'museum', label: 'Kunjungi Aurora National Museum', icon: '🏛' },
+    { id: 'academy', label: 'Masuk Aurora Grand Academy di pusat kota', icon: '🎓' }
   ];
   function auroraMission() {
     const st = getState();
@@ -1511,8 +1511,8 @@ export function createActivities(ctx) {
     addAchievement('aurora_mission_start', 'Memulai Misi Jelajah Kota Aurora');
     const box = el('div', 'space-y-3');
     box.appendChild(el('p', 'text-sm leading-relaxed', m.done
-      ? 'Misi Jelajah Kota Aurora sudah selesai. Kamu sudah menjelajahi semua lantai kota bertingkat ini.'
-      : 'Jelajahi Kota Aurora selangkah demi selangkah. Penanda cahaya hijau melayang di tempat langkah berikutnya — ikuti tiang cahayanya dari jauh. Setiap langkah yang selesai akan tercatat di bawah.'));
+      ? 'Misi Jelajah Kota Aurora sudah selesai. Kamu sudah menjelajahi ibu kota 150 × 150 — dari plaza, kanal, taman, museum, hingga akademi di pusatnya.'
+      : 'Jelajahi ibu kota Aurora selangkah demi selangkah. Penanda cahaya hijau melayang di tempat langkah berikutnya — ikuti tiang cahayanya dari jauh. Setiap langkah yang selesai akan tercatat di bawah.'));
     const list = el('div', 'space-y-2');
     AURORA_MISSION_STEPS.forEach((step, i) => {
       const done = m.done || m[step.id];
@@ -1527,8 +1527,8 @@ export function createActivities(ctx) {
     box.appendChild(list);
     const row = el('div', 'flex gap-2 flex-wrap');
     if (!m.done) {
-      row.appendChild(btn('🛗 Ke Lift di Plaza', 'btn-gold', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(0, 1.6); else ui.toast('Misi dimulai dari lift di Plaza Aurora.'); }));
-      row.appendChild(btn('🌈 Ke Kubah Polaris', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(0, -1.2); }));
+      row.appendChild(btn('🧭 Ke Plaza Aurora', 'btn-gold', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(0, 42); else ui.toast('Misi dimulai dari Grand Central Plaza Aurora.'); }));
+      row.appendChild(btn('🌈 Ke Kubah Polaris', 'btn-soft', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(52, -1.6); else ui.toast('Kubah Polaris ada di Central Botanical Garden, Aurora.'); }));
     }
     row.appendChild(btn('Tutup', 'btn-soft', () => ui.closeModal()));
     box.appendChild(row);
@@ -1613,22 +1613,22 @@ export function createActivities(ctx) {
   function openSkyCafe() {
     auroraMissionStep('skycafe');
     const box = el('div', 'space-y-3');
-    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Kafe Langit</b> di Lantai 2 Kota Aurora. Duduk di meja bundar di depan kafe, hangat dan jauh dari angin dingin plaza.'));
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Kafe Langit Aurora</b> di tepi timur Grand Canal, di seberang hotel dan restoran legendaris kota. Duduk di meja bundar di depan kafe sambil menikmati air mancur dan perahu gondola yang lewat.'));
     const card = el('div', 'card-item');
     card.appendChild(el('p', 'gold text-sm mb-1', 'Menu hangat hari ini'));
     card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Cokelat panas, teh rempah hangat, dan Galaxy Cake. Makanan tersimpan di inventaris setelah dibeli.'));
     box.appendChild(card);
     const row = el('div', 'flex gap-2 flex-wrap');
     row.appendChild(btn('☕ Lihat Menu Kafe', 'btn-gold', () => openCafeMenu()));
-    row.appendChild(btn('⛄ Main di Taman Salju', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(12, 8.5); }));
+    row.appendChild(btn('⛄ Main di Taman Salju', 'btn-soft', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(34.5, 18.7); else ui.toast('Taman Salju ada di Central Botanical Garden, Aurora.'); }));
     box.appendChild(row);
-    ui.modal({ title: 'KAFE LANGIT', content: box, wide: false });
+    ui.modal({ title: 'KAFE LANGIT AURORA', content: box, wide: false });
   }
   function openSnowPlay() {
     auroraMissionStep('snowplay');
     const st = getState();
     const box = el('div', 'space-y-3');
-    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Taman Bermain Salju</b> di Teras Langit. Ada manusia salju bersyal ungu, iglo kecil, dan toboggan biru es.'));
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Taman Salju Aurora</b> di sudut Central Botanical Garden. Ada manusia salju bersyal ungu, arena es biru, dan toboggan untuk bermain salju sepanjang tahun di ibu kota cahaya.'));
     const card = el('div', 'card-item');
     card.appendChild(el('p', 'gold text-sm mb-1', 'Pilih permainanmu'));
     card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Lempar bola salju dengan manusia salju, main toboggan, atau masuk iglo kecil untuk berteduh dari angin.'));
@@ -1639,30 +1639,87 @@ export function createActivities(ctx) {
     row.appendChild(btn(claimed ? '⛄ Sudah bermain hari ini' : '🏂 Main Toboggan (+15 koin)', 'btn-gold', () => {
       if (st.snowPlayDay === todayKey) { ui.toast('Kamu sudah bermain hari ini. Besok lagi, ya.'); return; }
       st.snowPlayDay = todayKey; st.snowPlays = (st.snowPlays || 0) + 1; commit();
-      addCoins(15); addAchievement('snow_play', 'Bermain di Taman Bermain Salju Teras Langit');
+      addCoins(15);       addAchievement('snow_play', 'Bermain di Taman Salju Aurora');
       ui.toast('Kamu meluncur di toboggan · +15 koin');
       ui.closeModal();
     }));
-    row.appendChild(btn('☕ Ke Kafe Langit', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(-9, 13.2); }));
+    row.appendChild(btn('☕ Ke Kafe Langit', 'btn-soft', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(-35, 24.8); else ui.toast('Kafe Langit ada di tepi Grand Canal, Aurora.'); }));
     box.appendChild(row);
-    ui.modal({ title: 'TAMAN BERMAIN SALJU', content: box, wide: false });
+    ui.modal({ title: 'TAMAN SALJU AURORA', content: box, wide: false });
+  }
+
+  /* ---------- papan tempat ikonik Aurora (istana, museum, opera, rumah sakit, kampus) ---------- */
+  const AURORA_PLACES = {
+    royal: {
+      title: 'ISTANA KERAJAAN AURORA', kicker: 'Royal District · utara kota',
+      text: 'Istana putih-emas di ujung utara Avenida Real adalah jantung Kota Aurora. Serambi berkolom terbuka langsung ke Ruang Singgasana: takhta emas di bawah kubah biru, panji kerajaan, dan jendela tinggi yang menghadap esplanade bunga.',
+      items: ['Ruang Singgasana — dapat dimasuki langsung dari serambi', 'Esplanade Kerajaan — taman upacara 45 × 20 dengan air mancur dan patung', 'Royal Council, Royal Court, Royal Treasury, Ministry, Government Offices, Diplomatic Reception, dan Royal Guard HQ di sekelilingnya'],
+      tip: 'Dari depan Istana, jalan lurus ke utara melintasi esplanade menuju gerbang istana.'
+    },
+    museum: {
+      title: 'AURORA NATIONAL MUSEUM', kicker: 'Museum & Cultural District · timur laut',
+      text: 'Museum nasional Aurora adalah galeri yang bisa dimasuki. Pintu depannya selalu terbuka: di dalam ada empat pedestal pameran dengan lentera kaca, koleksi mahkota, piala, dan relik bintang, serta kubah kristal di atas atap.',
+      items: ['Galeri lantai dasar — 4 pameran utama (dapat dimasuki)', 'Di sekitarnya ada 7 museum lain: Historical, Royal Art, Natural History, Archaeological Hall, Ancient Artifact Gallery, Historical Library, dan Cultural Exhibition Center'],
+      tip: 'Masuk lewat pintu depan yang terbuka, lalu dekati setiap pedestal.'
+    },
+    opera: {
+      title: 'GRAND AURORA OPERA HOUSE', kicker: 'Opera & Entertainment District · tenggara',
+      text: 'Gedung opera terbesar di ibu kota: fasad neoklasik 21 × 18 dengan kubah emas-biru, dua menara sudut, dan serambi enam kolom. Di panggung utamanya tampil opera, teater (Théâtre), dan konser (Salle de Concert).',
+      items: ['Grand Auditorium — opera & balet', 'Théâtre — drama dan teater klasik', 'Salle de Concert — konser orkestra Aurora', 'Di dekatnya: Aurora Cinema dan Aurora Music Academy (Conservatoire)'],
+      tip: 'Poster pertunjukan malam ini terpasang di sisi serambi opera.'
+    },
+    hospital: {
+      title: 'GRAND CENTRAL HOSPITAL', kicker: 'Hospital & Medical District · barat',
+      text: 'Pusat kesehatan utama Kota Aurora di sisi barat Grand Canal. Bangunan 19 × 26 dengan kubah kaca, dua menara sudut, dan pintu darurat beratap kanopi biru di sisi selatan.',
+      items: ['Instalasi Gawat Darurat (Emergences) 24 jam — sisi selatan', 'Ruang operasi, laboratorium medis, dan apotek', 'Bangsal rawat inap dengan pemandangan Grand Canal'],
+      tip: 'Tekan tombol untuk memanggil perawat jaga; kamu akan dibekali pengetahuan pertolongan pertama.'
+    },
+    campus: {
+      title: 'AURORA GRAND ACADEMY', kicker: 'Pusat kota · The Royal Institution of Knowledge',
+      text: 'Akademi Agung Aurora menempati lahan 45 × 45 tepat di titik nol kota. Menara jam setinggi 34 blok berdiri di atas gerbang utama, diapit kubah-kubah biru, dan membuka ke halaman latihan serta serambi berkolom.',
+      items: ['Perpustakaan multi-lantai, 10 ruang kelas, dan auditorium', 'Asrama, observatorium, rumah kaca, laboratorium, kolam renang, dan halaman latihan', 'Arsip kerajaan, ruang guru, kantor, kafetaria, dan museum akademi', 'Aula utama berkubah dengan Kubah Aurora — dapat dimasuki lewat tombol di bawah'],
+      tip: 'Gunakan tombol "Masuk Aula Akademi" untuk masuk ke interior akademi.'
+    }
+  };
+  function openAuroraPlace(kind) {
+    const p = AURORA_PLACES[kind];
+    if (!p) return;
+    if (kind === 'museum') { auroraMissionStep('museum'); addAchievement('aurora_museum', 'Mengunjungi Aurora National Museum'); }
+    if (kind === 'royal') addAchievement('aurora_royal', 'Mengunjungi Istana Kerajaan Aurora');
+    if (kind === 'opera') addAchievement('aurora_opera', 'Mengunjungi Grand Aurora Opera House');
+    if (kind === 'hospital') addAchievement('aurora_hospital', 'Mengunjungi Grand Central Hospital');
+    if (kind === 'campus') addAchievement('aurora_campus', 'Melihat Aurora Grand Academy dari dekat');
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-[10px] tracking-[0.25em] uppercase text-[#cbb98a]', p.kicker));
+    box.appendChild(el('p', 'text-sm leading-relaxed', p.text));
+    const list = el('div', 'space-y-2');
+    p.items.forEach((it) => { const c = el('div', 'card-item'); c.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', '✦ ' + it)); list.appendChild(c); });
+    box.appendChild(list);
+    box.appendChild(el('p', 'text-[11px] text-[#9aa0b8] leading-relaxed', p.tip));
+    const row = el('div', 'flex gap-2 flex-wrap');
+    if (kind === 'campus') row.appendChild(btn('🚪 Masuk Aula Akademi', 'btn-gold', () => { auroraMissionStep('academy'); ui.closeModal(); ctx.goto('academy'); }));
+    if (kind === 'museum') row.appendChild(btn('🏛 Masuk Galeri Museum', 'btn-gold', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(33.8, -57.4); }));
+    if (kind === 'royal') row.appendChild(btn('👑 Ke Gerbang Istana', 'btn-gold', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(0, -44.2); }));
+    row.appendChild(btn('Tutup', 'btn-soft', () => ui.closeModal()));
+    box.appendChild(row);
+    ui.modal({ title: p.title, content: box, wide: false });
   }
 
   function openAuroraAcademy() {
     auroraMissionStep('academy');
     const st = getState(); st.auroraAcademySeen = true; commit();
-    addAchievement('aurora_academy', 'Mengunjungi Akademi Aurora di lantai 3');
+    addAchievement('aurora_academy', 'Mengunjungi Aurora Grand Academy di pusat kota');
     const box = el('div', 'space-y-3');
-    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Akademi Aurora</b> — bangunan terbesar di Kota Aurora, jauh lebih besar dari perpustakaan di Astravia. Pintu di depanmu terbuka ke ruang belajar di dalamnya.'));
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Aurora Grand Academy — The Royal Institution of Knowledge</b>. Bangunan 45 × 45 di persis tengah ibu kota ini adalah pusat pengetahuan Kerajaan Aurora. Menara jam di atas gerbang menandai kota dari jauh.'));
     const card = el('div', 'card-item');
-    card.appendChild(el('p', 'gold text-sm mb-1', 'Di dalam akademi ada:'));
-    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Kubah Aurora mini bercahaya hijau di tengah aula, model Balon Cuaca di sudut barat, meja-meja belajar siswa, rak buku tinggi, dan meja guru di utara. Jalan masuk lewat tangga lebar di depan plaza.'));
+    card.appendChild(el('p', 'gold text-sm mb-1', 'Fasilitas akademi:'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Perpustakaan multi-lantai, 10 ruang kelas, auditorium, asrama, observatorium, rumah kaca, laboratorium, kolam renang, halaman latihan, arsip, ruang guru, kantor, kafetaria, dan museum akademi. Aula utamanya dapat dimasuki: Kubah Aurora bercahaya hijau di tengah, model Balon Cuaca di sudut barat, meja belajar siswa, rak buku tinggi, dan meja guru di utara.'));
     box.appendChild(card);
     const row = el('div', 'flex gap-2 flex-wrap');
-    row.appendChild(btn('🚪 Masuk Akademi', 'btn-gold', () => { auroraMissionStep('academy'); ui.closeModal(); ctx.goto('academy'); }));
-    row.appendChild(btn('⬇ Turun Lift ke Plaza', 'btn-soft', () => startLift(0, 'Plaza')));
+    row.appendChild(btn('🚪 Masuk Aula Akademi', 'btn-gold', () => { auroraMissionStep('academy'); ui.closeModal(); ctx.goto('academy'); }));
+    row.appendChild(btn('🏫 Info Fasilitas', 'btn-soft', () => openAuroraPlace('campus')));
     box.appendChild(row);
-    ui.modal({ title: 'AKADEMIA AURORA', content: box, wide: false });
+    ui.modal({ title: 'AURORA GRAND ACADEMY', content: box, wide: false });
   }
   function openAuroraAcademyPolar() {
     addAchievement('academy_polar', 'Belajar cahaya kutub di ruang belajar Akademi Aurora');
@@ -1730,15 +1787,17 @@ export function createActivities(ctx) {
   const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
   function openAuroraInfo() {
+    auroraMissionStep('plaza');
     const box = el('div', 'space-y-3');
-    box.appendChild(el('p', 'text-sm leading-relaxed', 'Kota Aurora adalah kota kutub tempat cahaya langit bermain. Kota ini berbeda dari Kota Astravia: Astravia berpusat pada astronomi — bintang dan planet. Aurora berpusat pada atmosfer — udara di atas bumi, cahaya kutub, angin, dan cuaca.'));
-    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Di Aurora ada Stasiun Aurora, Kubah Polaris di tengah plaza, Gallery Aurora di barat, Kafe Aurora di timur, dan Balon Cuaca. Kota ini bertingkat tiga lantai — Teras Langit di lantai 2 dan Akademi Aurora yang megah di lantai 3. Naik lift di tengah kota untuk berpindah lantai. Tirai cahaya aurora bergelombang di langit malam.'));
-    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Naik kereta hijau di Stasiun Aurora (utara) untuk kembali ke Kota Astravia. Tiket 30 koin. Kota lain sedang disiapkan dan akan segera hadir.'));
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>AURORA — The Grand Capital of Eternal Light</b>. Ibu kota kerajaan seluas 150 × 150 blok ini berpusat pada <b>Aurora Grand Academy</b> di titik nol, dengan Grand Central Plaza dan air mancur bintang di selatannya. Astravia berpusat pada astronomi; Aurora berpusat pada cahaya, pengetahuan, dan seni.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', '<b>Royal District</b> (utara): Istana Kerajaan yang bisa dimasuki dan tujuh gedung pemerintahan. <b>Museum District</b> (timur laut): 8 museum, termasuk Aurora National Museum yang bisa dimasuki. <b>Commercial District</b> (barat daya): butik, perhiasan, toko roti, pakaian, barang antik, buku, bunga, kelontong, teh, dan arcade belanja. <b>Opera District</b> (tenggara): Grand Aurora Opera House, bioskop, dan akademi musik.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', '<b>Grand Canal</b> membelah barat kota dengan gondola dan jembatan; di tepinya berdiri Aurora Grand Hotel, Le Grand Restaurant, dan Kafe Langit. <b>Hospital District</b> ada di barat, <b>Central Botanical Garden</b> dengan Crystal Conservatory, danau, Taman Salju, dan Balon Cuaca ada di timur, serta <b>Residential District</b> dan <b>Gare d’Aurora</b> di tepi selatan. Tirai aurora bergelombang di langit utara.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Naik <b>Aurora Express</b> dari Gare d’Aurora (selatan) untuk kembali ke Kota Astravia. Tiket 30 koin.'));
     const row = el('div', 'flex gap-2 flex-wrap');
-    row.appendChild(btn('🌈 Ke Kubah Polaris', 'btn-gold', () => { ui.closeModal(); const pl = ctx.getPlayer(); if (pl && pl.walkTo) pl.walkTo(0, -1.2); }));
-    row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-soft', () => { ui.closeModal(); const pl = ctx.getPlayer(); if (pl && pl.walkTo) pl.walkTo(0, -7.5); }));
+    row.appendChild(btn('🧭 Ke Air Mancur Plaza', 'btn-gold', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(0, 42); else ui.toast('Grand Central Plaza ada di selatan akademi, Aurora.'); }));
+    row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-soft', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(0, 64.6); else ui.toast('Gare d’Aurora ada di sisi selatan kota.'); }));
     box.appendChild(row);
-    ui.modal({ title: 'KOTA AURORA', content: box, wide: false });
+    ui.modal({ title: 'AURORA · THE GRAND CAPITAL OF ETERNAL LIGHT', content: box, wide: false });
   }
 
   /* Balon Cuaca: kegiatan membaca suhu dan angin di Kota Aurora */
@@ -1784,9 +1843,9 @@ export function createActivities(ctx) {
       ui.toast('Balon terbang membaca udara · +25 koin');
       ui.closeModal();
     }));
-    row.appendChild(btn('🌈 Ke Kubah Polaris', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(0, -1.2); }));
+    row.appendChild(btn('🌈 Ke Kubah Polaris', 'btn-soft', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(52, -1.6); else ui.toast('Kubah Polaris ada di Central Botanical Garden, Aurora.'); }));
     box.appendChild(row);
-    ui.modal({ title: 'BALON CUACA', content: box, wide: false });
+    ui.modal({ title: 'BALON CUACA AURORA', content: box, wide: false });
     const pick = WEATHER_PICKS[Math.floor(Math.random() * WEATHER_PICKS.length)];
     setTimeout(() => ui.toast('Balon mengirim bacaan: ' + r.readings[0].label + ' ' + r.readings[0].value + ' ✦'), 600);
   }
@@ -1795,19 +1854,19 @@ export function createActivities(ctx) {
     const st = getState(); st.auroraDomeSeen = true; commit();
     addAchievement('aurora_dome', 'Mengunjungi Kubah Polaris di Kota Aurora');
     const box = el('div', 'space-y-3');
-    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di Kubah Polaris — pusat belajar cahaya kutub dan udara di Kota Aurora. Astravia belajar tentang bintang jauh. Aurora belajar tentang udara dekat kita.'));
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Selamat datang di <b>Kubah Polaris — Crystal Conservatory</b>, rumah kaca kaca-biru di jantung Central Botanical Garden. Tempat ini adalah pusat belajar cahaya kutub, udara, dan tanaman langka Aurora; kubah kristalnya bersinar seperti aurora di antara bunga dan danau.'));
     const card = el('div', 'card-item');
     card.appendChild(el('p', 'gold text-sm mb-1', 'Apa itu aurora?'));
     card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed', 'Cahaya aurora lahir saat partikel cepat dari Matahari menabrak udara di langit kutub. Tabrakan itu membuat udara menyala: hijau, biru, dan ungu. Di Astravia kamu melihat bintang. Di Aurora kamu melihat udara menyala.'));
-    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed mt-2', 'Balon cuaca di timur membantu membaca suhu dan angin. Kubah kecil ini menyalakan cahaya hijau sebagai tanda kota kutub.'));
+    card.appendChild(el('p', 'text-xs text-[#eae4d4] leading-relaxed mt-2', 'Balon cuaca di utara taman membantu membaca suhu dan angin. Kubah kaca ini menyalakan cahaya hijau sebagai tanda kota cahaya.'));
     box.appendChild(card);
     const row = el('div', 'flex gap-2 flex-wrap');
     const done = (st.quizDone || []).includes('aurora');
     row.appendChild(btn(done ? '🌈 Lihat Tirai Aurora' : '📝 Mulai Kuis Cahaya Kutub', 'btn-gold', () => { if (done) { ui.toast('Tirai aurora bergelombang di utara ✦'); } else { startQuiz('aurora'); } }));
-    row.appendChild(btn('🎈 Ke Balon Cuaca', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(20, -3.6); }));
-    row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-soft', () => { ui.closeModal(); ctx.getPlayer()?.walkTo?.(0, -7.5); }));
+    row.appendChild(btn('🎈 Ke Balon Cuaca', 'btn-soft', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(39.5, 10.4); else ui.toast('Balon Cuaca ada di Central Botanical Garden, Aurora.'); }));
+    row.appendChild(btn('🚆 Ke Stasiun Aurora', 'btn-soft', () => { ui.closeModal(); if (ctx.loc === 'aurora') ctx.getPlayer()?.walkTo?.(0, 64.6); else ui.toast('Gare d’Aurora ada di sisi selatan kota.'); }));
     box.appendChild(row);
-    ui.modal({ title: 'KUBAH POLARIS', content: box, wide: false });
+    ui.modal({ title: 'KUBAH POLARIS · CRYSTAL CONSERVATORY', content: box, wide: false });
   }
 
   function openTrainPanel() {
@@ -1841,8 +1900,8 @@ export function createActivities(ctx) {
     if (!train) { ui.toast('Kereta tidak ditemukan.'); return; }
     player.locked = true;
     player.cancelWalk?.();
-    const board = fromLoc === 'aurora' ? new THREE.Vector3(0, 0, -7.6) : new THREE.Vector3(0, 0, -7.6);
-    const rideZ = fromLoc === 'aurora' ? -10 : -9.5;
+    const board = fromLoc === 'aurora' ? new THREE.Vector3(0, 0, 65.3) : new THREE.Vector3(0, 0, -7.6);
+    const rideZ = fromLoc === 'aurora' ? 67.6 : -9.5;
     trainTrip = { phase: 'toTrain', t: 0, train, from: fromLoc, to, board, rideZ, savedPos: player.pos.clone(), savedFacing: player.facing };
     ui.toast('Naik ke kereta di peron…');
   }
@@ -2350,7 +2409,7 @@ export function createActivities(ctx) {
     openStarWish, readWish,
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
-    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openSkyCafe, openSnowPlay, openAuroraMission, openLiftPanel, openAuroraAcademy, openAuroraAcademyPolar, openAuroraAcademyWeather, startTrainTrip, updateTrainTrip,
+    openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openSkyCafe, openSnowPlay, openAuroraMission, openLiftPanel, openAuroraAcademy, openAuroraPlace, openAuroraAcademyPolar, openAuroraAcademyWeather, startTrainTrip, updateTrainTrip,
     openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
     openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,

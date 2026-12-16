@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=113';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=115';
 import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=114';
-import { Player } from './player.js?v=113';
+import { Player } from './player.js?v=115';
 import { ui } from './ui.js?v=110';
 import { CharacterStudio } from './characterUI.js?v=114';
-import { createActivities, CAFE_MENU } from './activities.js?v=113';
-import { createLibrary } from './library.js?v=113';
+import { createActivities, CAFE_MENU } from './activities.js?v=115';
+import { createLibrary } from './library.js?v=115';
 import * as store from './store.js?v=110';
 import { net } from './multiplayer.js?v=110';
 import { createVoice } from './voice.js?v=110';
@@ -474,7 +474,6 @@ function goto(name, spawnOverride = null) {
     world.locations[name].visible = true;
     const meta = LOC_META[name];
     let spawn = spawnOverride || meta.spawn;
-    if (name === 'aurora' && !spawnOverride && player && player.pos && player.pos.y > 8) spawn = [0, 10.4, -13.5];
     if (player) {
       player.cancelWalk?.();
       player.locked = false;
@@ -572,6 +571,7 @@ function handleAction(action) {
     else if (a === 'liftUpTop') activities.openLiftPanel('upTop');
     else if (a === 'liftDown') activities.openLiftPanel('down');
     else if (a === 'auroraAcademy') activities.openAuroraAcademy();
+    else if (a === 'auroraPlace') activities.openAuroraPlace(b);
     else if (a === 'auroraAcademyPolar') activities.openAuroraAcademyPolar();
     else if (a === 'skyCafe') activities.openSkyCafe();
     else if (a === 'auroraMission') activities.openAuroraMission();
