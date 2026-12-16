@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=115';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=116';
 import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=114';
-import { Player } from './player.js?v=115';
+import { Player } from './player.js?v=116';
 import { ui } from './ui.js?v=110';
 import { CharacterStudio } from './characterUI.js?v=114';
-import { createActivities, CAFE_MENU } from './activities.js?v=115';
-import { createLibrary } from './library.js?v=115';
+import { createActivities, CAFE_MENU } from './activities.js?v=116';
+import { createLibrary } from './library.js?v=116';
 import * as store from './store.js?v=110';
 import { net } from './multiplayer.js?v=110';
 import { createVoice } from './voice.js?v=110';
@@ -302,7 +302,11 @@ const BOT_DEFS = [
   { name: 'Nucleon', loc: 'story_atom', role: 'Pemandu Atom', cfg: botConfigHybrid('aquaris'), waypoints: [[-3.5, 0, 0]], speed: 0 },
   { name: 'Sesepuh Nusa', loc: 'story_nusa', role: 'Penjaga Cerita', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-3, 0, 2]], speed: 0 },
   { name: 'Kurator Vega', loc: 'galaxy', role: 'Kurator Galeri', cfg: botConfigHybrid('lunara'), waypoints: [[-2.6, 0, 5.6], [-2.6, 0, -8.2], [2.6, 0, -8.2], [2.6, 0, 5.6]], speed: 0.6 },
-  { name: 'Altair', loc: 'galaxy', role: 'Pengunjung', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[11.4, 0, 6.6], [12.8, 0, 8.0], [11.4, 0, 9.4], [10.9, 0, 8.0]], speed: 0.35 }
+  { name: 'Altair', loc: 'galaxy', role: 'Pengunjung', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[11.4, 0, 6.6], [12.8, 0, 8.0], [11.4, 0, 9.4], [10.9, 0, 8.0]], speed: 0.35 },
+  /* Nebula Market: tiga penjual bahan dapur yang berdiri di depan kiosnya */
+  { name: 'Bu Rani', loc: 'city', role: 'Penjual Sayur', seller: 'sayur', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[-28.6, 0, -27.75]], speed: 0 },
+  { name: 'Pak Jaya', loc: 'city', role: 'Penjual Bumbu', seller: 'bumbu', cfg: botConfigHuman({ gender: 'laki-laki' }), waypoints: [[-25.0, 0, -27.75]], speed: 0 },
+  { name: 'Bu Sari', loc: 'city', role: 'Penjual Sembako', seller: 'sembako', cfg: botConfigHuman({ gender: 'perempuan' }), waypoints: [[-21.4, 0, -27.75]], speed: 0 }
 ];
 
 function createBots() {
@@ -562,7 +566,7 @@ function handleAction(action) {
         else if (a === 'obsDayNight') activities.openObsDayNight();
     else if (a === 'mosquePray') activities.openMosquePray();
     else if (a === 'mosqueWudu') activities.openMosqueWudu();
-    else if (a === 'mosqueBooks') activities.openMosqueBooks();
+    else if (a === 'mosqueBooks') activities.openMosqueBooks(b || 'east');
     else if (a === 'train') activities.openTrainPanel();
     else if (a === 'auroraInfo') activities.openAuroraInfo();
     else if (a === 'auroraPolar') activities.openAuroraPolar();
@@ -848,7 +852,8 @@ function inventoryPanel() {
     if (out) items.push({ icon: '👗', name: out.name, kind: 'outfit' });
   });
   (s.cafeItems || []).forEach((c) => items.push({ icon: '☕', name: c.name, kind: 'hidangan' }));
-  if (!items.length) items.push({ icon: '✦', name: 'Belum ada barang', kind: 'Kunjungi toko atau café' });
+  (s.kitchenItems || []).forEach((k) => items.push({ icon: k.icon || '🥬', name: k.name, kind: 'bahan dapur' }));
+  if (!items.length) items.push({ icon: '✦', name: 'Belum ada barang', kind: 'Kunjungi toko, café, atau Nebula Market' });
   const grid = document.createElement('div');
   grid.className = 'grid grid-cols-2 md:grid-cols-3 gap-2';
   items.forEach((it) => {
@@ -1882,7 +1887,7 @@ function pickObject(e) {
   );
   const ray = new THREE.Raycaster();
   ray.setFromCamera(ndc, camera);
-  const objects = [player.group, world.locations[currentLoc]];
+  const objects = [player.group, world.locations[currentLoc], ...bots.filter((b) => b.loc === currentLoc).map((b) => b.group)];
   const hits = ray.intersectObjects(objects, true);
   if (!hits.length) return;
   let o = hits[0].object;
@@ -1906,6 +1911,11 @@ function pickObject(e) {
   }
   if (o?.userData?.bot) {
     const b = o.userData.bot;
+    if (b.seller) {
+      activities.openMarketSeller(b.seller);
+      showBubble(b.char, 'Mari beli bahan dapur!', 2.2);
+      return;
+    }
     ui.dialog({ who: b.name, sub: b.role, icon: '✦', body: `Halo, ${escapeHtml(displayName())}. Selamat menikmati ${locationName}. Gunakan tombol emote untuk menyapa.`, actions: [{ label: 'Tutup', primary: true, onClick: () => ui.closeDialog() }] });
     showBubble(b.char, '✦ Halo!', 2.2);
   }

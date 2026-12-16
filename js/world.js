@@ -245,7 +245,7 @@ export const COLLIDERS = {
     C(15.6, 24.5, 1.25, 1.2), C(-15.6, 24.5, 1.25, 1.2), C(24.5, 33.65, 1.25, 1.2), C(-24.5, 33.65, 1.25, 1.2),
     B(28.65, 41.65, 25.85, 40.15),
     B(29.32, 29.82, 26.42, 39.58),
-    C(27.6, 38.4, 1.8, 1.2),
+    B(26.15, 29.3, 36.45, 40.05, 1.7),   /* tempat wudu di halaman luar masjid */
     B(-18, -2.8, -19.2, -17.2, 1.2), B(2.8, 18, -19.2, -17.2, 1.2),
     /* stasiun kereta (bangunan luar di sisi selatan) */
     B(-38.2, -17.8, 34.6, 39.4, 7.2),   /* bangunan utama: muka gedung di z=35 */
@@ -334,7 +334,9 @@ export const COLLIDERS = {
     C(0, -9.4, 1.6, 1.1),
     B(-8.6, -4.2, -6.2, -5.4, 1.15),
     B(4.2, 8.6, -6.2, -5.4, 1.15),
-    C(-8.6, 3.2, 0.95, 1.6), B(11.45, 12.1, 0.4, 6.0, 4.0), B(9.5, 11.3, 2.3, 4.1, 1.0),
+    B(11.45, 12.1, 0.4, 6.0, 4.0), B(9.5, 11.3, 2.3, 4.1, 1.0),
+    B(-12.1, -11.45, 0.4, 6.0, 4.0), B(-11.3, -9.5, 2.3, 4.1, 1.0),
+    B(4.5, 9.9, 11.15, 12.1, 4.0), B(6.35, 8.05, 9.6, 10.65, 1.0),
     C(-9.4, 10.2, 0.55), C(9.4, 10.2, 0.55), C(-9.4, -9.8, 0.55), C(9.4, -9.8, 0.55)
   ],
   station: [
@@ -397,7 +399,11 @@ export const SPOTS = {
     { id: 'enter_observatory', label: 'Masuk Observatorium Astra', pos: [25, 0, 9.5], radius: 5.0, icon: '🔭', action: 'goto:observatory' },
     { id: 'city_guide', label: 'Pemandu Kota', pos: [4, 0, 6], radius: 2.6, icon: '✦', action: 'dialog:guide' },
     { id: 'city_cafe_work', label: 'Shift di Cozy Café', pos: [-29, 0, 2.5], radius: 5.0, icon: '⏱', action: 'goto:cafe' },
-    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 9.0, icon: '🕌', action: 'goto:mosque' },
+    { id: 'enter_mosque', label: 'Masuk Masjid Al-Astra', pos: [27.0, 0, 33], radius: 6.5, icon: '🕌', action: 'goto:mosque' },
+    { id: 'city_wudu', label: '💧 Tempat Wudu Masjid (di luar)', pos: [27.7, 0, 35.6], radius: 2.8, icon: '💧', action: 'panel:mosqueWudu' },
+    { id: 'market_sayur', label: '🥬 Beli Sayur & Buah — Bu Rani', pos: [-28.6, 0, -23.5], radius: 2.8, icon: '🥬', action: 'dialog:market_sayur' },
+    { id: 'market_bumbu', label: '🧄 Beli Bumbu Dapur — Pak Jaya', pos: [-25.0, 0, -23.5], radius: 2.8, icon: '🧄', action: 'dialog:market_bumbu' },
+    { id: 'market_sembako', label: '🍚 Beli Sembako — Bu Sari', pos: [-21.4, 0, -23.5], radius: 2.8, icon: '🍚', action: 'dialog:market_sembako' },
     { id: 'enter_station', label: 'Masuk Stasiun Kereta', pos: [-28, 0, 27.5], radius: 4.5, icon: '🚆', action: 'goto:station' },
     { id: 'enter_galaxy', label: 'Masuk Galaxy Gallery', pos: [-25, 0, 10.2], radius: 5.0, icon: '🖼', action: 'goto:galaxy' }
   ],
@@ -473,8 +479,9 @@ export const SPOTS = {
   ],
   mosque: [
     { id: 'mq_mihrab', label: 'Duduk di Ruang Salat — Tafakur', pos: [0, 0, -3.2], radius: 3.0, icon: '🕌', action: 'panel:mosquePray' },
-    { id: 'mq_wudu', label: 'Tempat Wudu', pos: [-8.6, 0, 3.2], radius: 3.0, icon: '💧', action: 'panel:mosqueWudu' },
-    { id: 'mq_books', label: 'Rak Al-Qur\u2019an & Buku', pos: [10.2, 0, 3.2], radius: 3.4, icon: '📚', action: 'panel:mosqueBooks' },
+    { id: 'mq_books', label: '📚 Rak Al-Qur\u2019an — Dinding Timur', pos: [9.9, 0, 3.2], radius: 3.0, icon: '📚', action: 'panel:mosqueBooks:east' },
+    { id: 'mq_books_w', label: '📚 Rak Al-Qur\u2019an — Dinding Barat', pos: [-9.9, 0, 3.2], radius: 3.0, icon: '📚', action: 'panel:mosqueBooks:west' },
+    { id: 'mq_books_s', label: '📚 Rak Al-Qur\u2019an — Dinding Selatan', pos: [7.2, 0, 9.0], radius: 3.0, icon: '📚', action: 'panel:mosqueBooks:south' },
     { id: 'mq_keeper', label: 'Bicara dengan Penjaga Masjid', pos: [3.2, 0, 5.4], radius: 2.6, icon: '✧', action: 'dialog:keeper' },
     { id: 'exit_mosque', label: 'Keluar ke Kota', pos: [0, 0, 11.2], radius: 2.6, icon: '↩', action: 'goto:city' }
   ],
@@ -992,11 +999,49 @@ function addMosque(g) {
     plane(mq, 1.6, 2.4, G(0xffdda8, 0.55), wx, 4.2, -7.15).rotation.y = Math.PI;
   });
 
-  /* wudu fountain in the courtyard */
-  cyl(mq, 1.2, 1.4, 0.6, P.marble, -6.4, 0.5, 5.4, 20);
-  cyl(mq, 1.0, 1.0, 0.12, 0x6ea8c8, -6.4, 0.72, 5.4, 20, { roughness: 0.1, metalness: 0.5 });
-  cyl(mq, 0.22, 0.36, 0.9, P.marble, -6.4, 1.1, 5.4, 12);
-  sph(mq, 0.28, P.gold, -6.4, 1.7, 5.4, 12, { metalness: 0.85 });
+  /* tempat wudu di halaman luar (sisi selatan, di luar ruang salat) */
+  const wd = new THREE.Group(); wd.position.set(-6.25, 0, 5.2); mq.add(wd);
+  /* lantai keramik anti-slip + saluran air di tepi depan */
+  rawBox(wd, 2.9, 0.1, 3.4, cityMarbleMat, 0, 0.4, 0);
+  box(wd, 2.5, 0.04, 3.0, 0xbfe0e6, 0.05, 0.46, 0, { roughness: 0.55 });
+  for (let i = 0; i < 7; i++) goldTrim(wd, 0.34, 0.03, 0.08, -0.9 + i * 0.3, 0.49, 1.25);
+  /* bak marmer berisi air mengalir */
+  rawBox(wd, 0.78, 0.74, 2.9, P.marble, -1.0, 0.82, 0);
+  box(wd, 0.6, 0.06, 2.66, 0x6ea8c8, -1.0, 1.2, 0, { roughness: 0.08, metalness: 0.5, emissive: 0x1f546e, emissiveIntensity: 0.35 });
+  goldTrim(wd, 0.84, 0.06, 2.96, -1.0, 1.2, 0);
+  /* empat keran dengan pancuran air */
+  [-1.02, -0.34, 0.34, 1.02].forEach((tz) => {
+    cyl(wd, 0.045, 0.055, 0.42, P.gold, -1.42, 1.42, tz, 8, { metalness: 0.85, roughness: 0.2 });
+    box(wd, 0.4, 0.07, 0.07, P.gold, -1.25, 1.64, tz, { metalness: 0.85, roughness: 0.2 });
+    cyl(wd, 0.085, 0.07, 0.05, 0xd9c4a3, -1.42, 1.68, tz, 10, { metalness: 0.7 });
+    cyl(wd, 0.018, 0.022, 0.4, 0x9fd4ec, -1.09, 1.42, tz, 6, { roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.85, emissive: 0x4a9fc0, emissiveIntensity: 0.5 });
+  });
+  /* dinding pembatas di belakang bak */
+  box(wd, 0.14, 2.5, 3.4, P.cream, -1.55, 1.7, 0, { roughness: 0.7 });
+  goldTrim(wd, 0.18, 0.16, 3.5, -1.55, 2.92, 0);
+  goldTrim(wd, 0.18, 0.16, 3.5, -1.55, 0.56, 0);
+  goldTrim(wd, 0.18, 2.5, 0.16, -1.55, 1.7, -1.72);
+  goldTrim(wd, 0.18, 2.5, 0.16, -1.55, 1.7, 1.72);
+  /* bangku kayu di sisi selatan */
+  box(wd, 1.6, 0.1, 0.42, P.woodLight, 0.55, 0.71, 1.42, { roughness: 0.8 });
+  [[-0.15, 1.42], [1.25, 1.42]].forEach(([bx, bz]) => {
+    box(wd, 0.1, 0.62, 0.38, P.wood, bx, 0.36, bz, { roughness: 0.85 });
+  });
+  /* atap kanopi biru muda dan tiang emas */
+  box(wd, 3.1, 0.12, 3.6, 0xdcecf0, 0, 3.02, 0, { roughness: 0.6 });
+  goldTrim(wd, 3.2, 0.16, 0.14, 0, 3.02, 1.82);
+  goldTrim(wd, 3.2, 0.16, 0.14, 0, 3.02, -1.82);
+  goldTrim(wd, 0.14, 0.16, 3.7, 1.58, 3.02, 0);
+  goldTrim(wd, 0.14, 0.16, 3.7, -1.58, 3.02, 0);
+  [[1.45, 1.72], [-1.45, 1.72], [1.45, -1.72], [-1.45, -1.72]].forEach(([px, pz]) => {
+    cyl(wd, 0.055, 0.075, 2.6, P.gold, px, 1.75, pz, 8, { metalness: 0.8, roughness: 0.25 });
+  });
+  sph(wd, 0.16, 0xffe9b8, 0, 2.9, 0, 10, { emissive: 0xffd98a, emissiveIntensity: 1.6 });
+  halo(wd, 0xffd98a, 2.4, 0, 2.9, 0, 0.45);
+  /* papan nama menghadap ke arah pengunjung */
+  sign(wd, 'TEMPAT WUDU', 'Di luar ruang salat · sajadah tetap kering', 2.9, 0.72, 0, 3.62, -1.88, Math.PI);
+  cyl(wd, 0.035, 0.035, 0.55, P.gold, -1.2, 3.3, -1.82, 6, { metalness: 0.8 });
+  cyl(wd, 0.035, 0.035, 0.55, P.gold, 1.2, 3.3, -1.82, 6, { metalness: 0.8 });
 
   /* courtyard lanterns */
   [[-7, -7], [-7, 7]].forEach(([lx, lz]) => {
@@ -1090,19 +1135,100 @@ function addCityDistricts(g) {
     strip.rotation.z = 0.1;
   }
   mesh(mk, new THREE.BoxGeometry(12.2, 0.1, 0.1), G(0xffe2a8, 1.2), 0, 4.2, 4.86);
-  sign(mk, 'NEBULA MARKET', 'Buah & kerajinan', 7, 1.6, 0, 5.35, 4.9);
-  [[-3.6, -1], [0, -1], [3.6, -1]].forEach(([px, pz], i) => {
+  sign(mk, 'NEBULA MARKET', 'Bahan dapur segar & hasil bumi', 7, 1.6, 0, 5.4, 4.92);
+
+  /* tiga kios bahan dapur, masing-masing dengan papan nama */
+  const stallSigns = ['SAYUR & BUAH', 'BUMBU DAPUR', 'SEMBAKO'];
+  [-3.6, 0, 3.6].forEach((px, i) => {
+    const pz = -1;
     rawBox(mk, 2.8, 1, 1.6, cityWoodLightMat, px, 0.5, pz);
     rawBox(mk, 2.5, 0.14, 1.3, cityMarbleMat, px, 1.05, pz);
-    for (let k = 0; k < 5; k++) {
-      sph(mk, 0.18, [0xe8a06a, 0xd9a7c7, 0x9dbb9a, 0xe8c46a, 0xd88a6a][(i + k) % 5], px - 0.9 + k * 0.45, 1.24, pz + (k % 2 ? 0.18 : -0.18), 8, { roughness: 0.75 });
-    }
     cyl(mk, 0.035, 0.035, 0.8, P.gold, px, 3.7, pz, 6);
     sph(mk, 0.22, 0xffe9b8, px, 3.35, pz, 10, { emissive: 0xffd98a, emissiveIntensity: 1.4 });
     halo(mk, 0xffd98a, 1.9, px, 3.35, pz, 0.5);
+    sign(mk, stallSigns[i], null, 2.0, 0.52, px, 3.98, pz + 0.88);
+    [-0.82, 0, 0.82].forEach((ox) => rawBox(mk, 0.74, 0.07, 0.95, cityWoodDarkMat, px + ox, 1.16, pz + 0.05));
   });
+  const topY = 1.2; /* alas nampan di atas meja kios */
+
+  /* kios 1 (kiri): sayur & buah */
+  {
+    const px = -3.6, pz = -1;
+    /* tomat di nampan kiri */
+    [[-0.22, -0.2], [0.02, -0.24], [0.22, -0.16], [-0.16, 0.06], [0.1, 0.04], [0.26, 0.16], [-0.05, 0.24]].forEach(([ox, oz], k) => {
+      sph(mk, 0.105, k % 3 ? 0xc9423a : 0xd9553f, px - 0.82 + ox, topY + 0.1, pz + 0.05 + oz, 10, { roughness: 0.6 });
+    });
+    /* wortel di nampan tengah */
+    for (let k = 0; k < 6; k++) {
+      const cx = px + (k % 2 ? 0.09 : -0.11), cz = pz + 0.05 - 0.24 + k * 0.085;
+      const c = cyl(mk, 0.045, 0.075, 0.44, 0xdd7a2a, cx, topY + 0.07 + (k % 3) * 0.07, cz, 8, { roughness: 0.7 });
+      c.rotation.z = Math.PI / 2 + (k % 2 ? 0.16 : -0.12);
+      sph(mk, 0.05, 0x5d9b4a, cx + (k % 2 ? 0.21 : -0.21), topY + 0.08 + (k % 3) * 0.07, cz, 6, { roughness: 0.8 });
+    }
+    /* sayuran hijau & kol di nampan kanan */
+    [[-0.16, -0.22, 0x5d9b4a], [0.14, -0.2, 0x6fae5a], [-0.18, 0.16, 0x4f8f4a], [0.16, 0.18, 0x7cbb63], [0, 0, 0x9dbb9a]].forEach(([ox, oz, col]) => {
+      sph(mk, 0.16, col, px + 0.82 + ox, topY + 0.13, pz + 0.05 + oz, 10, { roughness: 0.9 });
+    });
+    /* bawang merah menggantung di sisi kios */
+    for (let k = 0; k < 5; k++) sph(mk, 0.07, k % 2 ? 0xb04a3a : 0x9a3f3f, px - 1.42, 2.5 - k * 0.11, pz + 0.35, 8, { roughness: 0.7 });
+  }
+
+  /* kios 2 (tengah): bumbu dapur */
+  {
+    const px = 0, pz = -1;
+    [[-0.82, 0xc94a3a], [-0.41, 0xd9a23a], [0, 0x3a2f2a], [0.41, 0xf2efe6], [0.82, 0x7a8f3a]].forEach(([ox, col]) => {
+      cyl(mk, 0.17, 0.13, 0.09, 0xf1e6cf, px + ox, topY + 0.05, pz + 0.05, 12, { roughness: 0.4 });
+      sph(mk, 0.1, col, px + ox, topY + 0.12, pz + 0.05, 10, { roughness: 0.85 });
+    });
+    /* botol rempah di belakang mangkuk */
+    [[-0.82, 0xc9a24b], [-0.41, 0xa55a3a], [0, 0x8a6a2f], [0.41, 0xd9c4a3], [0.82, 0x6b8f4a]].forEach(([ox, col]) => {
+      cyl(mk, 0.06, 0.07, 0.2, col, px + ox, topY + 0.1, pz - 0.3, 10, { roughness: 0.4, metalness: 0.15 });
+      cyl(mk, 0.072, 0.072, 0.04, P.gold, px + ox, topY + 0.21, pz - 0.3, 10, { metalness: 0.7 });
+    });
+    /* bawang putih & kayu manis di tepi depan */
+    for (let k = 0; k < 4; k++) sph(mk, 0.075, 0xf3ead6, px - 0.95 + k * 0.13, topY + 0.07, pz + 0.42, 8, { roughness: 0.7 });
+    for (let k = 0; k < 5; k++) {
+      const st = cyl(mk, 0.025, 0.025, 0.35, 0x8a5a32, px + 0.55 + k * 0.05, topY + 0.055, pz + 0.42, 6, { roughness: 0.8 });
+      st.rotation.z = Math.PI / 2;
+    }
+    /* untaian bawang putih menggantung */
+    for (let k = 0; k < 4; k++) sph(mk, 0.075, 0xf3ead6, px + 1.42, 2.5 - k * 0.12, pz + 0.35, 8, { roughness: 0.7 });
+  }
+
+  /* kios 3 (kanan): sembako */
+  {
+    const px = 3.6, pz = -1;
+    /* karung beras */
+    [[-0.82, -0.1], [-0.42, -0.14]].forEach(([ox, oz]) => {
+      cyl(mk, 0.19, 0.22, 0.4, 0xf1e6cf, px + ox, topY + 0.2, pz + oz, 12, { roughness: 0.95 });
+      cyl(mk, 0.1, 0.16, 0.1, 0xe6d8bb, px + ox, topY + 0.44, pz + oz, 12, { roughness: 0.95 });
+      goldTrim(mk, 0.38, 0.05, 0.06, px + ox, topY + 0.22, pz + oz + 0.2);
+    });
+    /* botol minyak goreng */
+    [[0, -0.2], [0.24, -0.24], [-0.06, 0.06]].forEach(([ox, oz]) => {
+      cyl(mk, 0.06, 0.065, 0.3, 0xe0b24a, px + ox, topY + 0.15, pz + oz, 10, { roughness: 0.15, metalness: 0.3, emissive: 0x7a5a1a, emissiveIntensity: 0.25 });
+      cyl(mk, 0.025, 0.03, 0.09, 0x2e8b83, px + ox, topY + 0.34, pz + oz, 8, { roughness: 0.4 });
+    });
+    /* nampan telur, gula & tepung */
+    rawBox(mk, 0.62, 0.06, 0.62, 0xd9c4a3, px + 0.82, topY + 0.04, pz + 0.12);
+    for (let k = 0; k < 6; k++) sph(mk, 0.055, 0xf6ecd8, px + 0.64 + (k % 3) * 0.18, topY + 0.1, pz + 0.12 + (Math.floor(k / 3) - 0.5) * 0.2, 8, { roughness: 0.5 });
+    [[0.42, 0.26, 0xc94a3a], [0.42, -0.06, 0x2e8b83]].forEach(([ox, oz, band]) => {
+      box(mk, 0.22, 0.32, 0.14, 0xf7f1e4, px + ox, topY + 0.16, pz + oz + 0.12, { roughness: 0.85 });
+      box(mk, 0.23, 0.09, 0.15, band, px + ox, topY + 0.16, pz + oz + 0.12);
+    });
+    /* tempe & tahu di tepi depan */
+    [[-0.2, 0.04], [0.14, 0.04]].forEach(([ox, oz], k) => box(mk, 0.3, 0.1, 0.24, k ? 0xf3ead6 : 0xd9c08a, px + 0.1 + ox, topY + 0.05, pz + 0.42, { roughness: 0.9 }));
+  }
+
   rawBox(mk, 2.6, 1.6, 0.7, cityWoodLightMat, -4.4, 0.8, 3.4);
   rawBox(mk, 2.4, 1.4, 0.6, cityWoodLightMat, 4.4, 0.7, 3.4);
+  /* keranjang belanja di meja depan */
+  [[-4.4, 1.6], [4.4, 1.4]].forEach(([cx, cy], ci) => {
+    [-0.8, 0, 0.8].forEach((ox, k) => {
+      cyl(mk, 0.3, 0.24, 0.3, ci ? 0xd9c4a3 : 0xc9a26a, cx + ox, cy + 0.15, 3.4, 12, { roughness: 0.9 });
+      sph(mk, 0.22, [0x9dbb9a, 0xe8c46a, 0xd98a6a][(k + ci) % 3], cx + ox, cy + 0.32, 3.4, 10, { roughness: 0.8 });
+    });
+  });
 
   /* --- Astra Transit --- */
   const tr = new THREE.Group(); tr.position.set(-35, 0, 27); g.add(tr);
@@ -2436,6 +2562,59 @@ function buildObservatory(nebulaTex) {
   return g;
 }
 
+/* Rak Al-Qur'an: setiap tingkat penuh mushaf, semuanya bisa dibaca lewat panel rak. */
+const QURAN_COVERS = [
+  0x1e6b63, 0x14503f, 0x1f7a6e, 0x1e3a5f, 0x244a7a, 0x6b2430,
+  0x7a2f3a, 0xc9a24b, 0x2a3350, 0x176a5a, 0x3d6b4a, 0x8a6a2f
+];
+function buildQuranRack(g, { x, z, ry, levels = 4, cols = 10, width = 4.8, seedBase = 1 }) {
+  const bs = new THREE.Group();
+  bs.position.set(x, 0, z); bs.rotation.y = ry; g.add(bs);
+  /* panel dinding berbingkai emas di belakang rak */
+  box(bs, width + 0.8, 4.95, 0.14, P.cream, 0, 2.48, -0.42);
+  goldTrim(bs, width + 0.95, 0.16, 0.2, 0, 4.98, -0.42);
+  goldTrim(bs, width + 0.95, 0.16, 0.2, 0, 0.1, -0.42);
+  goldTrim(bs, 0.16, 4.98, 0.2, -(width / 2 + 0.4), 2.52, -0.42);
+  goldTrim(bs, 0.16, 4.98, 0.2, (width / 2 + 0.4), 2.52, -0.42);
+  /* badan rak */
+  box(bs, width, 4.5, 0.6, P.wood, 0, 2.3, -0.05);
+  goldTrim(bs, width + 0.2, 0.18, 0.75, 0, 4.58, -0.05);
+  goldTrim(bs, width + 0.2, 0.14, 0.7, 0, 0.1, -0.05);
+  let count = 0;
+  for (let lvl = 0; lvl < levels; lvl++) {
+    const shelfTop = 0.6 + lvl * 1.0;
+    box(bs, width - 0.08, 0.08, 0.68, P.woodLight, 0, shelfTop - 0.04, -0.02);
+    const baseY = shelfTop + 0.005;
+    for (let c = 0; c < cols; c++) {
+      const seed = seedBase * 131 + lvl * 53 + c * 29 + 11;
+      const w = 0.34 + (seed % 4) * 0.028;
+      const h = 0.64 + ((seed >> 2) % 4) * 0.035;
+      const cx = -(width / 2 - 0.42) + c * ((width - 0.84) / (cols - 1));
+      const cover = QURAN_COVERS[(seed * 3 + lvl * 2 + c) % QURAN_COVERS.length];
+      const tilt = (seed % 5 === 0) ? (seed % 2 ? 0.06 : -0.06) : 0;
+      const book = box(bs, w, h, 0.44, cover, cx, baseY + h / 2, 0.06, { roughness: 0.65 });
+      book.rotation.z = tilt;
+      goldTrim(bs, w + 0.014, 0.045, 0.46, cx, baseY + 0.07, 0.06).rotation.z = tilt;
+      goldTrim(bs, w + 0.014, 0.045, 0.46, cx, baseY + h - 0.075, 0.06).rotation.z = tilt;
+      mesh(bs, new THREE.CircleGeometry(0.075, 12), M(P.gold, { metalness: 0.8, roughness: 0.3, emissive: 0x8a6a2f, emissiveIntensity: 0.3 }), cx, baseY + h * 0.55, 0.285).rotation.z = tilt;
+      count++;
+    }
+  }
+  sign(bs, 'RAK AL-QUR\u2019AN', 'Setiap mushaf bisa dibaca', width * 0.62, 0.62, 0, 5.28, 0.12);
+  return count;
+}
+
+/* Meja baca (rehal) dengan mushaf terbuka di depan rak. */
+function buildRehal(g, x, z, ry) {
+  const rt = new THREE.Group(); rt.position.set(x, 0, z); rt.rotation.y = ry; g.add(rt);
+  box(rt, 1.5, 0.09, 0.9, P.woodLight, 0, 0.62, 0);
+  [[-0.6, -0.32], [0.6, -0.32], [-0.6, 0.32], [0.6, 0.32]].forEach(([lx, lz]) => box(rt, 0.08, 0.62, 0.08, P.wood, lx, 0.31, lz));
+  const q1 = box(rt, 0.62, 0.1, 0.44, 0x1e6b63, -0.25, 0.73, 0); q1.rotation.y = 0.25;
+  goldTrim(rt, 0.64, 0.05, 0.47, -0.25, 0.76, 0).rotation.y = 0.25;
+  const q2 = box(rt, 0.5, 0.1, 0.38, 0xc9a24b, 0.35, 0.72, 0.05); q2.rotation.y = -0.3;
+  goldTrim(rt, 0.52, 0.05, 0.4, 0.35, 0.75, 0.05).rotation.y = -0.3;
+}
+
 function buildMosqueInterior(nebulaTex) {
   const g = new THREE.Group();
   const mf = mesh(g, new THREE.BoxGeometry(26, 0.3, 26), marbleMat, 0, -0.15, 0);
@@ -2486,73 +2665,18 @@ function buildMosqueInterior(nebulaTex) {
   dome.scale.y = 0.42;
   const domeRing = mesh(g, new THREE.TorusGeometry(12.4, 0.2, 8, 48), M(P.gold, { metalness: 0.8, roughness: 0.25 }), 0, 7.3, 0);
   domeRing.rotation.x = Math.PI / 2;
-  // wudu corner (west)
-  const wd = new THREE.Group(); wd.position.set(-8.6, 0, 3.2); g.add(wd);
-  cyl(wd, 0.95, 1.1, 0.85, P.marble, 0, 0.42, 0, 20);
-  cyl(wd, 0.8, 0.8, 0.1, 0x6ea8c8, 0, 0.86, 0, 20, { roughness: 0.1, metalness: 0.5 });
-  sph(wd, 0.28, P.gold, 0, 1.35, 0, 12, { emissive: 0xc99a3a, emissiveIntensity: 0.4 });
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    cyl(wd, 0.06, 0.08, 0.9, P.gold, Math.cos(a) * 0.8, 1.1, Math.sin(a) * 0.8, 8, { metalness: 0.75 });
-  }
-  sign(wd, 'TEMPAT WUDU', null, 2.6, 0.65, 0, 2.6, 1.4);
-  // bookshelf attached to the east wall: back touches the wall, facing -x into the hall
-  const bs = new THREE.Group(); bs.position.set(11.45, 0, 3.2); bs.rotation.y = -Math.PI / 2; g.add(bs);
-  // wall panel the shelf is mounted on (gold-framed, longer than the shelf)
-  box(bs, 5.4, 4.3, 0.14, P.cream, 0, 2.15, -0.42);
-  goldTrim(bs, 5.55, 0.16, 0.2, 0, 4.32, -0.42);
-  goldTrim(bs, 5.55, 0.16, 0.2, 0, 0.1, -0.42);
-  goldTrim(bs, 0.16, 4.35, 0.2, -2.68, 2.2, -0.42);
-  goldTrim(bs, 0.16, 4.35, 0.2, 2.68, 2.2, -0.42);
-  // shelf body flush against the panel
-  box(bs, 4.6, 3.6, 0.6, P.wood, 0, 1.85, -0.05);
-  goldTrim(bs, 4.8, 0.18, 0.75, 0, 3.7, -0.05);
-  goldTrim(bs, 4.8, 0.14, 0.7, 0, 0.1, -0.05);
-  for (let lvl = 0; lvl < 3; lvl++) {
-    box(bs, 4.5, 0.09, 0.68, P.woodLight, 0, 0.72 + lvl * 1.06, -0.02);
-    // fill the whole shelf with books, every book gets its own colour
-    const bookCols = [
-      0x2e8b83, 0xc9a24b, 0xf1e6cf, 0x1e6b63, 0xb98a4b, 0x7fb3a8, 0xd9c4a3,
-      0x8f7bd6, 0x4a6fa5, 0xa55a5a, 0x6a9a5b, 0xc97b9a, 0x5a7f8f, 0xd98a4b,
-      0x9a6ab5, 0x3f8f5f, 0xb54a6a, 0xd4b84a, 0x6a8fc9, 0xa56a3f,
-      0x87b8a8, 0xe0a37b, 0x7a9e6a, 0xbf8fb8, 0x4a8fa5, 0xc46a5a,
-      0xe8d49a, 0x5f708c, 0x8a6a4a, 0x3a7f7f, 0xc9853f, 0x9dbb9a,
-      0xd97b8f, 0x6a5a9a, 0x4a9a6a, 0xb54a3f, 0xe0c46a, 0x6aaa9a,
-      0x9a5a7a, 0x3f6a8f, 0xc9a24b, 0x7fb35a, 0x8f4a5a, 0x5a8f4a,
-      0xd4a05a, 0x6a7fbf, 0xa54a8a, 0x4a7f8f, 0xbf7a3f, 0x8a9a5a,
-      0xe09ab0, 0x5a6a9a, 0x9a7a3f, 0x3f9a7a, 0xc95a5a, 0x6a9a3f,
-      0xf0e0b8, 0x7a5aa5, 0x4a8aa5, 0xb58a5a, 0x5a9a8a, 0xd49a6a
-    ];
-    const baseY = 0.765 + lvl * 1.06;
-    let bx = -2.22;
-    let n = 0;
-    while (bx < 2.2) {
-      const seed = lvl * 91 + n * 17 + 5;
-      // leave the center of the middle shelf for the big green Qur'an
-      if (lvl === 1 && bx + 0.2 > -0.26 && bx < 0.26) {
-        box(bs, 0.42, 0.78, 0.5, 0x1e6b63, 0, baseY + 0.39, 0.08);
-        goldTrim(bs, 0.44, 0.1, 0.52, 0, baseY + 0.52, 0.08);
-        goldTrim(bs, 0.44, 0.06, 0.52, 0, baseY + 0.22, 0.08);
-        bx = 0.27; n++; continue;
-      }
-      let w = 0.16 + ((seed * 7) % 10) / 10 * 0.13;
-      if (bx + w > 2.24) w = 2.24 - bx;
-      const h = 0.56 + ((seed * 11) % 10) / 10 * 0.24;
-      const fz = -0.05 + ((seed * 3) % 10) / 10 * 0.07;
-      box(bs, w, h, 0.42, bookCols[(lvl * 31 + n) % bookCols.length], bx + w / 2, baseY + h / 2, fz);
-      if (seed % 3 === 0) goldTrim(bs, w + 0.02, 0.05, 0.44, bx + w / 2, baseY + h * 0.74, fz);
-      bx += w + 0.015; n++;
-    }
-  }
-  sign(bs, 'RAK AL-QUR\u2019AN', null, 3.2, 0.65, 0, 4.02, 0.3);
-  // small reading table (rehal) in front of the shelf
-  const rt = new THREE.Group(); rt.position.set(10.3, 0, 3.2); rt.rotation.y = -Math.PI / 2; g.add(rt);
-  box(rt, 1.5, 0.09, 0.9, P.woodLight, 0, 0.62, 0);
-  [[-0.6, -0.32], [0.6, -0.32], [-0.6, 0.32], [0.6, 0.32]].forEach(([lx, lz]) => box(rt, 0.08, 0.62, 0.08, P.wood, lx, 0.31, lz));
-  const quranTop = box(rt, 0.62, 0.12, 0.45, 0x1e6b63, -0.25, 0.73, 0);
-  quranTop.rotation.y = 0.25;
-  goldTrim(rt, 0.64, 0.05, 0.47, -0.25, 0.76, 0).rotation.y = 0.25;
-  box(rt, 0.5, 0.1, 0.38, 0xc9a24b, 0.35, 0.72, 0.05).rotation.y = -0.3;
+  /* Tempat wudu ada di luar masjid (halaman selatan), jadi sajadah di ruang salat tetap kering. */
+  /* tiga rak Al-Qur'an di dinding timur, barat, dan selatan; semua mushaf bisa dibaca */
+  const qCount = {
+    east: buildQuranRack(g, { x: 11.45, z: 3.2, ry: -Math.PI / 2, seedBase: 1 }),
+    west: buildQuranRack(g, { x: -11.45, z: 3.2, ry: Math.PI / 2, seedBase: 2 }),
+    south: buildQuranRack(g, { x: 7.2, z: 11.48, ry: Math.PI, seedBase: 3 })
+  };
+  g.userData.qurans = qCount;
+  /* meja baca (rehal) di depan setiap rak */
+  buildRehal(g, 10.3, 3.2, -Math.PI / 2);
+  buildRehal(g, -10.3, 3.2, Math.PI / 2);
+  buildRehal(g, 7.2, 10.15, 0);
   // low benches facing the mihrab
   [-6.4, 6.4].forEach((bx) => {
     box(g, 4.4, 0.5, 0.8, 0xd9c4a3, bx, 0.25, -5.8, { roughness: 0.9 });

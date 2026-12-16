@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ui } from './ui.js?v=110';
-import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=115';
+import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=116';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
 } from './store.js?v=110';
@@ -17,6 +17,54 @@ export const CAFE_MENU = [
   { id: 'cake', name: 'Galaxy Cake', price: 45, icon: '🍰', desc: 'Kue lapis warna nebula dengan glaze cermin.' },
   { id: 'matcha', name: 'Matcha Cloud', price: 38, icon: '🍵', desc: 'Matcha creamy dengan awan susu.' },
   { id: 'tart', name: 'Moon Tart', price: 30, icon: '🥧', desc: 'Tart krim lembut bertabur remah emas.' }
+];
+
+/* Nebula Market: bahan dapur yang dijual NPC penjual */
+export const MARKET_SELLERS = {
+  sayur: { name: 'Bu Rani', stall: 'Sayur & Buah', icon: '🥬' },
+  bumbu: { name: 'Pak Jaya', stall: 'Bumbu Dapur', icon: '🧄' },
+  sembako: { name: 'Bu Sari', stall: 'Sembako', icon: '🍚' }
+};
+export const MARKET_GOODS = [
+  /* Bu Rani - sayur & buah */
+  { id: 'sayur_bayam', seller: 'sayur', name: 'Bayam Segar', icon: '🥬', price: 12 },
+  { id: 'sayur_kangkung', seller: 'sayur', name: 'Kangkung', icon: '🌿', price: 10 },
+  { id: 'sayur_wortel', seller: 'sayur', name: 'Wortel', icon: '🥕', price: 14 },
+  { id: 'sayur_tomat', seller: 'sayur', name: 'Tomat', icon: '🍅', price: 16 },
+  { id: 'sayur_kentang', seller: 'sayur', name: 'Kentang', icon: '🥔', price: 18 },
+  { id: 'sayur_bawang_merah', seller: 'sayur', name: 'Bawang Merah', icon: '🧅', price: 20 },
+  { id: 'sayur_bawang_putih', seller: 'sayur', name: 'Bawang Putih', icon: '🧄', price: 22 },
+  { id: 'sayur_cabai', seller: 'sayur', name: 'Cabai Merah', icon: '🌶', price: 24 },
+  { id: 'sayur_timun', seller: 'sayur', name: 'Timun', icon: '🥒', price: 12 },
+  { id: 'sayur_jagung', seller: 'sayur', name: 'Jagung Manis', icon: '🌽', price: 15 },
+  { id: 'sayur_brokoli', seller: 'sayur', name: 'Brokoli', icon: '🥦', price: 26 },
+  { id: 'sayur_jamur', seller: 'sayur', name: 'Jamur Segar', icon: '🍄', price: 20 },
+  /* Pak Jaya - bumbu dapur */
+  { id: 'bumbu_garam', seller: 'bumbu', name: 'Garam Halus', icon: '🧂', price: 8 },
+  { id: 'bumbu_merica', seller: 'bumbu', name: 'Merica Bubuk', icon: '⚫', price: 18 },
+  { id: 'bumbu_ketumbar', seller: 'bumbu', name: 'Ketumbar', icon: '🌰', price: 16 },
+  { id: 'bumbu_kemiri', seller: 'bumbu', name: 'Kemiri', icon: '🟤', price: 20 },
+  { id: 'bumbu_jahe', seller: 'bumbu', name: 'Jahe', icon: '🫚', price: 14 },
+  { id: 'bumbu_kunyit', seller: 'bumbu', name: 'Kunyit', icon: '🟡', price: 12 },
+  { id: 'bumbu_lengkuas', seller: 'bumbu', name: 'Lengkuas', icon: '🌿', price: 12 },
+  { id: 'bumbu_serai', seller: 'bumbu', name: 'Serai', icon: '🌾', price: 10 },
+  { id: 'bumbu_daun_salam', seller: 'bumbu', name: 'Daun Salam', icon: '🍃', price: 8 },
+  { id: 'bumbu_kayu_manis', seller: 'bumbu', name: 'Kayu Manis', icon: '🍂', price: 22 },
+  { id: 'bumbu_cengkeh', seller: 'bumbu', name: 'Cengkeh', icon: '🌰', price: 24 },
+  { id: 'bumbu_pala', seller: 'bumbu', name: 'Pala', icon: '🌰', price: 26 },
+  /* Bu Sari - sembako */
+  { id: 'sembako_beras', seller: 'sembako', name: 'Beras 1 kg', icon: '🍚', price: 30 },
+  { id: 'sembako_minyak', seller: 'sembako', name: 'Minyak Goreng', icon: '🧴', price: 35 },
+  { id: 'sembako_gula', seller: 'sembako', name: 'Gula Pasir', icon: '🍬', price: 22 },
+  { id: 'sembako_tepung', seller: 'sembako', name: 'Tepung Terigu', icon: '🌾', price: 24 },
+  { id: 'sembako_telur', seller: 'sembako', name: 'Telur 6 Butir', icon: '🥚', price: 28 },
+  { id: 'sembako_santan', seller: 'sembako', name: 'Santan Kelapa', icon: '🥥', price: 18 },
+  { id: 'sembako_kecap', seller: 'sembako', name: 'Kecap Manis', icon: '🍶', price: 20 },
+  { id: 'sembako_skm', seller: 'sembako', name: 'Susu Kental Manis', icon: '🥛', price: 22 },
+  { id: 'sembako_mi', seller: 'sembako', name: 'Mi Kuning', icon: '🍜', price: 12 },
+  { id: 'sembako_tempe', seller: 'sembako', name: 'Tempe', icon: '🟫', price: 15 },
+  { id: 'sembako_tahu', seller: 'sembako', name: 'Tahu Putih', icon: '⬜', price: 15 },
+  { id: 'sembako_ikan', seller: 'sembako', name: 'Ikan Segar', icon: '🐟', price: 40 }
 ];
 
 const PLANETS = [
@@ -1072,7 +1120,7 @@ export function createActivities(ctx) {
     },
     mosque: {
       who: 'Masjid Al-Astra', sub: 'Kota Astravia', icon: '🕌',
-      body: 'Masjid Al-Astra berdiri di sisi timur kota. Kubahnya berwarna hijau laut, dan empat menara menandai waktu salat. Di halaman ada tempat wudu, rak sandal, dan lentera yang menyala sampai malam. Masuklah dengan tenang, lepas alas kaki, dan jaga ketenangan.',
+      body: 'Masjid Al-Astra berdiri di sisi timur kota. Kubahnya berwarna hijau laut, dan empat menara menandai waktu salat. Tempat wudu ada di halaman luar, di sisi selatan masjid, supaya sajadah di dalam tetap kering. Di dalam ruang salat ada tiga rak penuh Al-Qur\u2019an, dan setiap mushaf bisa dibaca. Masuklah dengan tenang, lepas alas kaki, dan jaga ketenangan.',
       actions: [
                 { label: 'Masuk ke Dalam Masjid', primary: true, onClick: () => { ui.closeDialog(); ctx.goto('mosque'); } },
         { label: 'Selesai Berdoa', onClick: () => { ui.closeDialog(); ui.toast('Semoga harimu tenang. 🕌'); } },
@@ -1081,11 +1129,35 @@ export function createActivities(ctx) {
     },
     keeper: {
       who: 'Penjaga Masjid Al-Astra', sub: 'Masjid Al-Astra', icon: '✧',
-      body: 'Selamat datang di Masjid Al-Astra. Di ruang salat ada mihrab dan mimbar, tempat wudu di sisi barat, dan rak Al-Qur\u2019an di sisi timur. Silakan duduk dengan tenang dan jaga ketenangan.',
+      body: 'Selamat datang di Masjid Al-Astra. Di ruang salat ada mihrab dan mimbar. Tempat wudu ada di halaman luar, di sisi selatan masjid, jadi sajadah tidak basah. Di dinding timur, barat, dan selatan ada rak-rak penuh Al-Qur\u2019an; setiap mushaf bisa kamu baca.',
       actions: [
         { label: 'Duduk di Ruang Salat', primary: true, onClick: () => { ui.closeDialog(); openMosquePray(); } },
-        { label: 'Lihat Tempat Wudu', onClick: () => { ui.closeDialog(); openMosqueWudu(); } },
-        { label: 'Lihat Rak Buku', onClick: () => { ui.closeDialog(); openMosqueBooks(); } }
+        { label: 'Lihat Rak Al-Qur\u2019an', onClick: () => { ui.closeDialog(); openMosqueBooks('east'); } },
+        { label: 'Lihat Tempat Wudu (di luar)', onClick: () => { ui.closeDialog(); openMosqueWudu(); } }
+      ]
+    },
+    market_sayur: {
+      who: 'Bu Rani', sub: 'Penjual Sayur & Buah · Nebula Market', icon: '🥬',
+      body: 'Selamat datang di kios saya! Sayur dan buah di sini dipetik segar setiap pagi dari kebun Astravia. Mau masak apa hari ini? Pilih bahan dapurnya, lalu tekan Beli.',
+      actions: [
+        { label: '🛒 Beli Sayur & Buah', primary: true, onClick: () => { ui.closeDialog(); openMarket('sayur'); } },
+        { label: 'Lihat Semua Bahan Dapur', onClick: () => { ui.closeDialog(); openMarket('all'); } }
+      ]
+    },
+    market_bumbu: {
+      who: 'Pak Jaya', sub: 'Penjual Bumbu Dapur · Nebula Market', icon: '🧄',
+      body: 'Bumbu dapur lengkap di kios saya: garam, merica, ketumbar, jahe, kunyit, serai, kayu manis, dan masih banyak lagi. Semua ditimbang segar. Silakan pilih.',
+      actions: [
+        { label: '🧄 Beli Bumbu Dapur', primary: true, onClick: () => { ui.closeDialog(); openMarket('bumbu'); } },
+        { label: 'Lihat Semua Bahan Dapur', onClick: () => { ui.closeDialog(); openMarket('all'); } }
+      ]
+    },
+    market_sembako: {
+      who: 'Bu Sari', sub: 'Penjual Sembako · Nebula Market', icon: '🍚',
+      body: 'Sembako untuk dapurmu ada di sini: beras, minyak goreng, gula, tepung, telur, santan, kecap, tempe, tahu, dan ikan segar. Pilih yang kamu butuhkan, ya.',
+      actions: [
+        { label: '🍚 Beli Sembako', primary: true, onClick: () => { ui.closeDialog(); openMarket('sembako'); } },
+        { label: 'Lihat Semua Bahan Dapur', onClick: () => { ui.closeDialog(); openMarket('all'); } }
       ]
     },
     station_clerk: {
@@ -1972,11 +2044,54 @@ export function createActivities(ctx) {
     if (d) ui.dialog(d);
   }
 
+  /* ---------- market: bahan dapur ---------- */
+  function openMarket(seller = 'all') {
+    const box = el('div', 'space-y-3');
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Nebula Market menjual aneka bahan dapur segar dari tiga penjual. Pilih bahan, lalu tekan Beli. Bahan yang sudah dibeli tersimpan di tas dan tampil di panel Inventaris.'));
+    const head = el('p', 'text-xs text-[#cbb98a]');
+    const tabs = el('div', 'flex gap-2 flex-wrap');
+    const list = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[46vh] overflow-y-auto pr-1');
+    let tab = seller || 'all';
+    const draw = () => {
+      tabs.innerHTML = ''; list.innerHTML = '';
+      const st = getState(); st.kitchenItems = st.kitchenItems || [];
+      [['all', 'Semua Bahan'], ['sayur', '🥬 Sayur & Buah'], ['bumbu', '🧄 Bumbu Dapur'], ['sembako', '🍚 Sembako']].forEach(([id, label]) => {
+        tabs.appendChild(btn(label, 'chip' + (tab === id ? ' active' : ''), () => { tab = id; draw(); }));
+      });
+      head.textContent = `Koinmu: ${st.coins} · Bahan dapur di tas: ${st.kitchenItems.length} · Harga dalam koin`;
+      const items = tab === 'all' ? MARKET_GOODS : MARKET_GOODS.filter((m) => m.seller === tab);
+      items.forEach((item) => {
+        const info0 = MARKET_SELLERS[item.seller];
+        const card = el('div', 'card-item flex items-center gap-3');
+        card.appendChild(el('div', 'text-2xl gold', item.icon));
+        const info = el('div', 'flex-1 min-w-0');
+        info.appendChild(el('p', 'text-sm', item.name));
+        info.appendChild(el('p', 'text-[10px] text-[#9aa0b8]', `${info0.stall} · ${info0.name} · ${item.price} koin`));
+        card.appendChild(info);
+        card.appendChild(btn('Beli', 'btn-gold text-[11px] py-2 px-4', () => {
+          const s = getState(); s.kitchenItems = s.kitchenItems || [];
+          if (!spendCoinsLocal(item.price)) { ui.toast('Koin tidak cukup. Coba bekerja shift di café atau mall dulu.'); return; }
+          s.kitchenItems.push({ id: item.id, name: item.name, icon: item.icon, seller: item.seller, at: Date.now() });
+          commit();
+          addAchievement('market_buy', 'Membeli bahan dapur di Nebula Market');
+          ui.toast(`${item.name} dibeli · masuk tas bahan dapur`);
+          draw();
+        }));
+        list.appendChild(card);
+      });
+      box.appendChild(list);
+    };
+    box.appendChild(head); box.appendChild(tabs);
+    draw();
+    ui.modal({ title: 'NEBULA MARKET · BAHAN DAPUR', content: box, wide: true });
+  }
+  function openMarketSeller(seller) { openDialog('market_' + seller); }
+
   /* ---------- mosque interior panels ---------- */
   function openMosquePray() {
     const box = el('div', 'space-y-3');
     box.appendChild(el('p', 'text-sm leading-relaxed', 'Kamu duduk di saf barisan tengah, menghadap mihrab. Lampu gantung berkilau pelan. Ruang ini dibuat untuk salat dan tafakur yang tenang.'));
-    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Mihrab menandai arah kiblat. Mimbar di sisinya dipakai untuk khotbah Jumat. Karpet saf yang rapi membantu barisan tetap lurus dan nyaman.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Mihrab menandai arah kiblat. Mimbar di sisinya dipakai untuk khotbah Jumat. Karpet saf yang rapi membantu barisan tetap lurus dan nyaman. Tempat wudu ada di halaman luar, jadi sajadah di sini tetap kering.'));
     const row = el('div', 'flex gap-2 flex-wrap');
     row.appendChild(btn('Selesai - Terima kasih', 'btn-gold', () => {
       const st = getState();
@@ -1990,10 +2105,10 @@ export function createActivities(ctx) {
   }
   function openMosqueWudu() {
     const box = el('div', 'space-y-3');
-    box.appendChild(el('p', 'text-sm leading-relaxed', 'Tempat wudu di sisi barat. Airnya jernih dan mengalir pelan sejak pagi. Penjaga masjid selalu memastikan tempat ini bersih untuk semua pengunjung.'));
-    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Setelah wudu, kamu bisa langsung masuk ke ruang salat lewat pintu di sisi selatan.'));
+    box.appendChild(el('p', 'text-sm leading-relaxed', 'Tempat wudu berada di luar ruang salat, di halaman selatan Masjid Al-Astra. Ada bak marmer dengan empat keran air mengalir, lantai keramik anti-slip, bangku kayu, dan atap kanopi. Karena wudu dilakukan di luar, sajadah di dalam masjid tetap kering.'));
+    box.appendChild(el('p', 'text-xs text-[#9aa0b8] leading-relaxed', 'Setelah wudu, bilas kaki di saluran air di tepi depan, lalu masuk ke ruang salat lewat pintu utama yang menghadap plaza.'));
     const row = el('div', 'flex gap-2 flex-wrap');
-    row.appendChild(btn('Selesai Wudu', 'btn-gold', () => { ui.closeModal(); ui.toast('Sudah wudu. Silakan masuk ke ruang salat.'); }));
+    row.appendChild(btn('Selesai Wudu', 'btn-gold', () => { ui.closeModal(); ui.toast('Sudah wudu. Silakan masuk ke ruang salat. Sajadah tetap kering.'); }));
     row.appendChild(btn('Tutup', 'btn-soft', () => ui.closeModal()));
     box.appendChild(row);
     ui.modal({ title: 'TEMPAT WUDU', content: box, wide: false });
@@ -2064,10 +2179,34 @@ export function createActivities(ctx) {
       quranAudio = null;
     }
   }
-  function openMosqueBooks() {
+  /* Tiga rak penuh Al-Qur'an. Setiap mushaf di rak punya nomor, sampul, dan surat yang bisa dibaca. */
+  const QURAN_RACKS = {
+    east: { name: 'Rak Timur', colors: ['Hijau Zamrud', 'Hijau Tua', 'Teal Laut', 'Biru Malam', 'Biru Royal', 'Merah Marun', 'Merah Delima', 'Emas Klasik', 'Nila Gelap', 'Hijau Daun', 'Hijau Pinus', 'Emas Tua'] },
+    west: { name: 'Rak Barat', colors: ['Emas Klasik', 'Hijau Zamrud', 'Nila Gelap', 'Merah Marun', 'Teal Laut', 'Hijau Daun', 'Biru Royal', 'Emas Tua', 'Hijau Tua', 'Merah Delima', 'Biru Malam', 'Hijau Pinus'] },
+    south: { name: 'Rak Selatan', colors: ['Biru Malam', 'Hijau Pinus', 'Merah Delima', 'Hijau Zamrud', 'Emas Tua', 'Teal Laut', 'Nila Gelap', 'Hijau Daun', 'Merah Marun', 'Biru Royal', 'Hijau Tua', 'Emas Klasik'] }
+  };
+  const QURANS_PER_RACK = 40;
+  function quranRackCopies(rack) {
+    const rk = QURAN_RACKS[rack] || QURAN_RACKS.east;
+    const out = [];
+    for (let i = 0; i < QURANS_PER_RACK; i++) {
+      out.push({
+        no: i + 1,
+        label: 'Mushaf ' + String(i + 1).padStart(2, '0'),
+        cover: rk.colors[i % rk.colors.length],
+        surah: i % QURAN_SURAH.length,
+        juz: 1 + (i % 30)
+      });
+    }
+    return out;
+  }
+  function openMosqueBooks(rack = 'east') {
+    if (!QURAN_RACKS[rack]) rack = 'east';
+    const rk = QURAN_RACKS[rack];
+    const copies = quranRackCopies(rack);
     const state0 = getState();
     state0.quranRead = state0.quranRead || [];
-    let current = -1; /* -1 = daftar surat */
+    let current = -1; /* -1 = daftar mushaf di rak, >= 0 = membaca mushaf */
     const box = el('div', 'space-y-3');
     const draw = () => {
       stopQuranAudio();
@@ -2075,24 +2214,32 @@ export function createActivities(ctx) {
       const st = getState();
       st.quranRead = st.quranRead || [];
       if (current < 0) {
-        box.appendChild(el('p', 'text-sm leading-relaxed', 'Di rak ini tersimpan Al-Qur\u2019an bersampul hijau dan emas. Pilih satu surat untuk dibaca di tempat dengan tenang.'));
-        box.appendChild(el('p', 'text-xs text-[#9aa0b8]', `Surat yang sudah dibaca: ${st.quranRead.length}/${QURAN_SURAH.length}`));
-        const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2');
-        QURAN_SURAH.forEach((s, i) => {
+        box.appendChild(el('p', 'text-sm leading-relaxed', `${rk.name} penuh dengan Al-Qur\u2019an. Setiap mushaf di rak ini bisa dibaca. Pilih satu mushaf, lalu baca suratnya dengan tenang di tempat.`));
+        box.appendChild(el('p', 'text-xs text-[#9aa0b8]', `Mushaf di ${rk.name}: ${copies.length} · Surat yang sudah dibaca: ${st.quranRead.length}/${QURAN_SURAH.length}`));
+        const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[48vh] overflow-y-auto pr-1');
+        copies.forEach((copy, i) => {
+          const s = QURAN_SURAH[copy.surah];
           const read = st.quranRead.includes(s.no);
           const card = el('div', 'card-item flex items-center gap-3');
           const info = el('div', 'flex-1 min-w-0');
-          info.appendChild(el('p', 'text-sm gold', `Surat ${s.no}. ${s.name}`));
-          info.appendChild(el('p', 'text-[11px] text-[#9aa0b8]', `${s.arti} · ${s.ayat.length} ayat${read ? ' · Sudah dibaca ✓' : ''}`));
+          info.appendChild(el('p', 'text-sm gold', `${copy.label} · ${copy.cover}`));
+          info.appendChild(el('p', 'text-[11px] text-[#9aa0b8]', `Surat ${s.no}. ${s.name} · Juz ${copy.juz}${read ? ' · Sudah dibaca ✓' : ''}`));
           card.appendChild(info);
           card.appendChild(btn(read ? 'Baca Lagi' : 'Baca', 'btn-gold text-[11px] py-2 px-4', () => { current = i; draw(); }));
           card.appendChild(btn('Flipbook', 'btn-soft text-[11px] py-2 px-3', () => openQuranFlipbook(s)));
           grid.appendChild(card);
         });
         box.appendChild(grid);
+        const rackRow = el('div', 'flex gap-2 flex-wrap justify-center');
+        Object.keys(QURAN_RACKS).forEach((id) => {
+          if (id !== rack) rackRow.appendChild(btn('Pindah ke ' + QURAN_RACKS[id].name, 'btn-soft text-[11px]', () => openMosqueBooks(id)));
+        });
+        box.appendChild(rackRow);
       } else {
-        const s = QURAN_SURAH[current];
+        const copy = copies[current];
+        const s = QURAN_SURAH[copy.surah];
         const read = st.quranRead.includes(s.no);
+        box.appendChild(el('p', 'text-xs text-[#cbb98a] text-center', `${rk.name} · ${copy.label} · Sampul ${copy.cover} · Juz ${copy.juz}`));
         box.appendChild(el('p', 'title-font text-lg gold text-center', `Surat ${s.no}. ${s.name}`));
         box.appendChild(el('p', 'text-xs text-[#9aa0b8] text-center', s.arti + ' · ' + s.ayat.length + ' ayat'));
         const audioRow = el('div', 'flex items-center justify-center gap-2 flex-wrap');
@@ -2141,7 +2288,7 @@ export function createActivities(ctx) {
         box.appendChild(pages);
         box.appendChild(el('p', 'text-[11px] text-[#9aa0b8] text-center', 'Teks Arab dengan terjemahan Bahasa Indonesia. Gulir ke bawah untuk ayat berikutnya.'));
         const row = el('div', 'flex gap-2 flex-wrap justify-center');
-        row.appendChild(btn('← Daftar Surat', 'btn-soft', () => { current = -1; draw(); }));
+        row.appendChild(btn('← Daftar Mushaf', 'btn-soft', () => { current = -1; draw(); }));
         if (!read) {
           row.appendChild(btn('Selesai Membaca ✓', 'btn-gold', () => {
             const st2 = getState();
@@ -2154,8 +2301,10 @@ export function createActivities(ctx) {
             current = -1; draw();
           }));
         }
-        if (current < QURAN_SURAH.length - 1) {
-          row.appendChild(btn('Surat Berikutnya →', 'btn-gold', () => { current++; draw(); }));
+        if (current < copies.length - 1) {
+          row.appendChild(btn('Mushaf Berikutnya →', 'btn-gold', () => { current++; draw(); }));
+        } else {
+          row.appendChild(btn('Kembali ke Daftar Mushaf', 'btn-gold', () => { current = -1; draw(); }));
         }
         box.appendChild(row);
       }
@@ -2164,7 +2313,7 @@ export function createActivities(ctx) {
       box.appendChild(foot);
     };
     draw();
-    ui.modal({ title: 'AL-QUR\u2019AN — RAK MASJID', content: box, wide: true });
+    ui.modal({ title: 'AL-QUR\u2019AN — ' + rk.name.toUpperCase(), content: box, wide: true });
   }
   let _library = ctx.library || null;
   function setLibrary(l) { _library = l; }
@@ -2410,7 +2559,7 @@ export function createActivities(ctx) {
     openAstroWalk, openStories, showStoryNode, openLearning, openShop,
     openPhoneScope, openObsTools, openObsSolar, openObsSky, openObsDome, openObsCharts, openObsRadio, openObsDayNight,
     openCafeMenu, openDialog, plantFlag, collectMeteor, STORIES, openTrainPanel, openAuroraInfo, openAuroraPolar, openAuroraBalloon, openSkyCafe, openSnowPlay, openAuroraMission, openLiftPanel, openAuroraAcademy, openAuroraPlace, openAuroraAcademyPolar, openAuroraAcademyWeather, startTrainTrip, updateTrainTrip,
-    openMosquePray, openMosqueWudu, openMosqueBooks, setLibrary,
+    openMosquePray, openMosqueWudu, openMosqueBooks, openMarket, openMarketSeller, setLibrary,
     openStarBridge, openRareCase, openReadingNook,
     startCafeShift, startFashionShift, closeMini,
     update, rebuildWishStars
