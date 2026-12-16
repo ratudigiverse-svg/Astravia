@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=116';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=114';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=117';
 import { Player } from './player.js?v=116';
 import { ui } from './ui.js?v=110';
 import { CharacterStudio } from './characterUI.js?v=114';
@@ -242,7 +242,7 @@ function attachNameLabel(char, name, role = '') {
   if (nameLabel && nameLabel.parent) nameLabel.parent.remove(nameLabel);
   const lblName = state.role === 'developer' ? devDisplayName() : (name || state.name || 'Explorer');
   nameLabel = makeLabel(lblName, role || (state.role === 'developer' ? 'Developer' : ''));
-  nameLabel.position.set(0, 2.02, 0);
+  nameLabel.position.set(0, 1.75, 0);
   nameLabel.scale.set(1.3, 0.4, 1);
   char.group.add(nameLabel);
   return nameLabel;

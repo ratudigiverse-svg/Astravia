@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
@@ -181,7 +182,16 @@ function addSphere(parent, r, material, x, y, z, seg = 16) {
 function addCyl(parent, rt, rb, h, material, x, y, z, seg = 12) {
   return addMesh(parent, new THREE.CylinderGeometry(rt, rb, h, seg), material, x, y, z);
 }
-function addBox(parent, w, h, d, material, x, y, z) {
+function addBox(parent, w, h, d, material, x = 0, y = 0, z = 0) {
+  const minDim = Math.min(w, h, d);
+  if (minDim >= 0.05) {
+    const radius = Math.min(0.06, minDim * 0.18);
+    try {
+      return addMesh(parent, new RoundedBoxGeometry(w, h, d, 3, radius), material, x, y, z);
+    } catch (e) {
+      return addMesh(parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
+    }
+  }
   return addMesh(parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
 }
 
@@ -224,24 +234,24 @@ function sakuraFaceTexture(cfg){
     const grd=g.createLinearGradient(0,205,0,325);
     grd.addColorStop(0,'#2b1d3a'); grd.addColorStop(0.45,eyeColHex); grd.addColorStop(1,'#d9b8ff');
     g.fillStyle=grd;
-    g.beginPath(); g.ellipse(x,262,38,62,0,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(x,262,34,52,0,0,Math.PI*2); g.fill();
     // white of eye corners
     g.fillStyle='#ffffff';
-    g.beginPath(); g.ellipse(x-22,275,10,20,0,0,Math.PI*2); g.fill();
-    g.beginPath(); g.ellipse(x+22,275,10,20,0,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(x-20,275,9,17,0,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(x+20,275,9,17,0,0,Math.PI*2); g.fill();
     // pupils
     g.fillStyle='#1d1426';
-    g.beginPath(); g.ellipse(x,278,17,30,0,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(x,278,15,26,0,0,Math.PI*2); g.fill();
     // big highlight + small highlight
     g.fillStyle='#ffffff';
-    g.beginPath(); g.ellipse(x-10,232,12,16,0,0,Math.PI*2); g.fill();
-    g.beginPath(); g.ellipse(x+13,296,7,9,0,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(x-9,234,10,13,0,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(x+12,296,6,8,0,0,Math.PI*2); g.fill();
     // thick upper lash
-    g.strokeStyle='#24172e'; g.lineWidth=13;
-    g.beginPath(); g.ellipse(x,262,40,64,0,Math.PI*1.08,Math.PI*1.92); g.stroke();
+    g.strokeStyle='#24172e'; g.lineWidth=12;
+    g.beginPath(); g.ellipse(x,262,36,56,0,Math.PI*1.08,Math.PI*1.92); g.stroke();
     // lower lash thin
-    g.lineWidth=6;
-    g.beginPath(); g.ellipse(x,262,37,60,0,Math.PI*0.15,Math.PI*0.85); g.stroke();
+    g.lineWidth=5;
+    g.beginPath(); g.ellipse(x,262,33,52,0,Math.PI*0.15,Math.PI*0.85); g.stroke();
   });
   const tex=new THREE.CanvasTexture(c); tex.anisotropy=4; tex.colorSpace=THREE.SRGBColorSpace;
   return tex;
@@ -298,7 +308,11 @@ export function createCharacter(config) {
   /* body scale by type */
   const widthScale = bodyType === 'athletic' ? 1.12 : bodyType === 'curvy' ? 1.12 : bodyType === 'slim' ? 0.92 : bodyType === 'petite' ? 0.95 : 1;
   const heightScale = bodyType === 'slim' ? 1.02 : bodyType === 'petite' ? 0.94 : bodyType === 'tall' ? 1.06 : 1;
-  rig.scale.set(widthScale, heightScale, widthScale);
+  /* chibi: badan lebih pendek dan kecil, kepala lebih besar */
+  const chibi = cfg.type !== 'spirit';
+  const bodyW = chibi ? widthScale * 0.86 : widthScale;
+  const bodyH = chibi ? heightScale * 0.72 : heightScale;
+  rig.scale.set(bodyW, bodyH, bodyW);
 
   /* ---------- legs ---------- */
   const legs = {};
@@ -435,7 +449,7 @@ export function createCharacter(config) {
   const faceScale = cfg.faceShape === 'round' ? [1.06, 0.98, 1] : cfg.faceShape === 'heart' ? [1.02, 1, 0.98] : cfg.faceShape === 'angular' ? [0.97, 1.05, 0.98] : [1, 1.03, 1];
   const headMesh = addSphere(head, 0.198, skinMat, 0, 0.19, 0, 22);
   headMesh.scale.set(faceScale[0], faceScale[1], faceScale[2] * 0.95);
-  head.scale.setScalar(1.1);
+  head.scale.setScalar(chibi ? 1.6 : 1.1);
   if (!isHybrid) {
     /* human ears + optional earrings */
     [-1, 1].forEach((s) => {
@@ -583,7 +597,13 @@ export function createCharacter(config) {
         const fin = addMesh(ear, finGeo, wingMat, 0, h * 0.4, 0);
         fin.scale.z = 0.25;
       } else {
-        addCyl(ear, shape === 'long' ? r * 0.55 : 0.012, r, h, skinMat, 0, h * 0.42, 0, 8);
+        if (shape === 'long') {
+          addCyl(ear, r * 0.55, r, h, skinMat, 0, h * 0.42, 0, 8);
+        } else {
+          // rounded, non-pointy ear
+          const eb = addSphere(ear, r, skinMat, 0, h * 0.42, 0, 12);
+          eb.scale.set(0.72, 1.18, 0.62);
+        }
         addCyl(ear, 0.006, r * 0.6, h * 0.72, bellyMat, 0, h * 0.4, 0.012, 8).scale.z = 0.5;
       }
       ear.userData.side = s;
@@ -597,8 +617,11 @@ export function createCharacter(config) {
         horn.position.set(x, y, z);
         head.add(horn);
         const h = 0.2 + Math.random() * 0.08;
-        addMesh(horn, new THREE.ConeGeometry(0.035, h, 5), glowMat, 0, h * 0.45, 0);
-        addMesh(horn, new THREE.ConeGeometry(0.018, h * 0.5, 5), accentMat, 0, h * 0.9, 0);
+        // rounded horn (no sharp tip)
+        const cap = new THREE.CapsuleGeometry(0.032, h * 0.7, 6, 10);
+        addMesh(horn, cap, glowMat, 0, h * 0.45, 0);
+        const cap2 = new THREE.CapsuleGeometry(0.016, h * 0.35, 6, 8);
+        addMesh(horn, cap2, accentMat, 0, h * 0.85, 0);
         horn.rotation.z = -x * 1.6;
         horn.rotation.x = -0.16;
       });
@@ -745,7 +768,7 @@ export function createCharacter(config) {
 
   /* name plate is handled by world/main (sprite), keep char clean */
   root.userData.type = cfg.type;
-  root.userData.height = 1.78 * heightScale;
+  root.userData.height = 1.78 * (chibi ? bodyH : heightScale);
 
   /* ---------------- animation ---------------- */
   let t = Math.random() * 10;

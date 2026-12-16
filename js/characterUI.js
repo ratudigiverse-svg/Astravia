@@ -1,7 +1,7 @@
 import {
   SPECIES, HAIR_STYLES, FACE_SHAPES, BODY_TYPES, EYE_SHAPES, EXPRESSIONS, BROW_STYLES, LIPSTICKS,
   EAR_STYLES, TAIL_TYPES, defaultConfig, randomConfig, speciesPreset
-} from './character.js?v=114';
+} from './character.js?v=117';
 import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=110';
 import { OUTFITS } from './store.js?v=110';
 import { ui } from './ui.js?v=110';
