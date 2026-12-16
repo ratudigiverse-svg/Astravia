@@ -5,7 +5,13 @@ const menuList = document.querySelector('#hudBtns');
 
 if (menuBtn && menuList) {
   const setMenuOpen = (open) => {
+    menuList.classList.remove('flip');
     menuList.hidden = !open;
+    if (open) {
+      /* kalau tidak muat di kanan tombol, buka ke kiri tombol */
+      const r = menuList.getBoundingClientRect();
+      if (r.right > window.innerWidth - 12) menuList.classList.add('flip');
+    }
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     menuBtn.classList.toggle('on', open);
   };
