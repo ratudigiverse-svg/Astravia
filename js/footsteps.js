@@ -26,7 +26,7 @@ function ensure() {
   try {
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = 0.5;
+    master.gain.value = 0.32;
     if (ctx.createDynamicsCompressor) {
       /* kompresor kecil supaya suara langkah tidak pecah saat lari */
       const comp = ctx.createDynamicsCompressor();
@@ -80,7 +80,7 @@ function noiseBurst(t0, dur, type, freq, q, peak, pan) {
   f.Q.value = q;
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(peak, t0 + 0.008);
+  g.gain.linearRampToValueAtTime(peak, t0 + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
   src.connect(f);
   f.connect(g);
@@ -95,7 +95,7 @@ function thump(t0, freq, dur, peak) {
   o.frequency.exponentialRampToValueAtTime(freq * 0.55, t0 + dur);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(peak, t0 + 0.006);
+  g.gain.linearRampToValueAtTime(peak, t0 + 0.009);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
   o.connect(g);
   route(g, 0);
@@ -113,7 +113,7 @@ function playStep(loc, running, speed, pan) {
   if (!canPlay()) return;
   const s = surfaceFor(loc);
   const t0 = ctx.currentTime + 0.001;
-  const vol = Math.min(1.1, 0.5 + speed / 14) * (running ? 1.15 : 1);
+  const vol = Math.min(1.05, 0.55 + speed / 16) * (running ? 1.05 : 1);
   const r = 0.92 + Math.random() * 0.16;
   /* tumit menapak: desis noise yang disaring */
   noiseBurst(t0, s.decay * (running ? 0.85 : 1), 'bandpass', s.band * r * (running ? 1.12 : 1), s.q,
@@ -121,9 +121,9 @@ function playStep(loc, running, speed, pan) {
   /* berat badan: dentum rendah */
   thump(t0, s.thump * r, 0.09, s.gain * vol * 0.55);
   /* ujung kaki menggeser pasir/lantai */
-  noiseBurst(t0 + 0.035, s.decay * 1.1, 'highpass', 1200, 0.6, s.gain * vol * s.grit * 0.35, pan * 0.6);
+  noiseBurst(t0 + 0.035, s.decay * 1.1, 'highpass', 900, 0.6, s.gain * vol * s.grit * 0.22, pan * 0.6);
   /* lari: ada gesekan tambahan saat menolak tanah */
-  if (running) noiseBurst(t0 + 0.09, 0.09, 'bandpass', s.band * 1.6 * r, 1.0, s.gain * vol * 0.28, -pan * 0.5);
+  if (running) noiseBurst(t0 + 0.09, 0.09, 'bandpass', s.band * 1.6 * r, 1.0, s.gain * vol * 0.18, -pan * 0.5);
 }
 
 function playJump(loc) {
@@ -143,7 +143,7 @@ function playJump(loc) {
   f.frequency.exponentialRampToValueAtTime(1500, t0 + 0.28);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, t0 + 0.02);
-  g.gain.linearRampToValueAtTime(0.11, t0 + 0.12);
+  g.gain.linearRampToValueAtTime(0.07, t0 + 0.12);
   g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.34);
   src.connect(f);
   f.connect(g);
@@ -157,9 +157,9 @@ function playLand(loc, impact) {
   const t0 = ctx.currentTime + 0.001;
   /* makin cepat jatuhnya, makin keras bunyinya */
   const k = Math.max(0.35, Math.min(1, impact / 9));
-  noiseBurst(t0, s.decay * 1.5, 'bandpass', s.band * 0.82, s.q * 0.9, s.gain * 1.05 * k, -0.05);
-  thump(t0, s.thump * 0.82, 0.16, s.gain * 0.95 * k);
-  noiseBurst(t0 + 0.012, s.decay * 1.1, 'highpass', 1400, 0.6, s.gain * 0.32 * k * s.grit, 0.08);
+  noiseBurst(t0, s.decay * 1.5, 'bandpass', s.band * 0.82, s.q * 0.9, s.gain * 1.15 * k, -0.05);
+  thump(t0, s.thump * 0.82, 0.16, s.gain * 1.0 * k);
+  noiseBurst(t0 + 0.012, s.decay * 1.1, 'highpass', 1000, 0.6, s.gain * 0.2 * k * s.grit, 0.08);
   /* jatuh dari tinggi: kaki satunya ikut mendarat */
   if (k > 0.7) noiseBurst(t0 + 0.05, 0.1, 'bandpass', s.band * 1.02, s.q, s.gain * 0.45 * k, 0.1);
 }
