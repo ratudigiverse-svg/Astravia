@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { buildAuroraCity, AURORA_CITY, AURORA_SPOTS } from './aurora.js?v=115';
-import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=110';
+import { buildAuroraCity, AURORA_CITY, AURORA_SPOTS } from './aurora.js?v=116';
+import { P, COSMIC_COLORS, makeNebulaTexture, makeLabel, mat, glow, rand, pick, mergeStatic, stoneTexture, marbleTexture, woodTexture, plasterTexture, fabricTexture, curtainTexture, bookSpineTexture } from './theme.js?v=111';
 
 /* ============================================================
    ASTRAVIA world builder

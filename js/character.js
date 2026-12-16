@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import {
   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
-} from './theme.js?v=110';
+} from './theme.js?v=111';
 
 /* ============================================================
    ASTRAVIA modular character system

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ui } from './ui.js?v=110';
-import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=116';
+import { AURORA_LEVELS as AUR_LEVELS } from './world.js?v=117';
 import {
   getState, addCoins, commit, addAchievement, CATALOG, OUTFITS, ownsItem, buyItem, spendCoins
 } from './store.js?v=110';
@@ -863,10 +863,14 @@ export function createActivities(ctx) {
   function openStories() {
     const box = el('div', 'grid grid-cols-1 md:grid-cols-3 gap-3');
     Object.entries(STORIES).forEach(([loc, s]) => {
+      /* textbook entries live in the library reader, not in the story portal */
+      if (s.textbook) return;
+      const startNode = s.nodes?.[s.start] || s.nodes?.start;
+      if (!startNode) return;
       const card = el('div', 'card-item flex flex-col gap-2');
       card.appendChild(el('div', 'text-3xl', s.icon));
       card.appendChild(el('p', 'title-font text-sm', s.title));
-      card.appendChild(el('p', 'text-[11px] text-[#9aa0b8] leading-relaxed', s.nodes.start.text.slice(0, 92) + '…'));
+      card.appendChild(el('p', 'text-[11px] text-[#9aa0b8] leading-relaxed', String(startNode.text || '').slice(0, 92) + '…'));
       card.appendChild(btn('Masuk Cerita', 'btn-gold text-[11px] py-2 px-4', () => {
         ui.closeModal();
         ctx.goto(loc);

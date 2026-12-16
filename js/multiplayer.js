@@ -48,6 +48,7 @@ export const net = {
     return _cid;
   },
   async connect(name, role) {
+    this._closedByUser = false;
     this.name = name || 'Explorer'; this.role = role || 'explorer';
     if (this._ws && this.connected) {
       try { this._hello(); } catch { /* ignore */ }
@@ -83,7 +84,7 @@ export const net = {
             this._hello();
             done({ ok: true });
           } else if (type === 3) { // PUBLISH
-            this._onPublish(payloadOf(e.data));
+            try { this._onPublish(payloadOf(e.data)); } catch { /* ignore broken packets */ }
           }
         };
         ws.onclose = () => {

@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=116';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=117';
+import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=117';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=118';
 import { Player } from './player.js?v=118';
 import { ui } from './ui.js?v=110';
-import { CharacterStudio } from './characterUI.js?v=114';
-import { createActivities, CAFE_MENU } from './activities.js?v=116';
-import { createLibrary } from './library.js?v=116';
+import { CharacterStudio } from './characterUI.js?v=115';
+import { createActivities, CAFE_MENU } from './activities.js?v=117';
+import { createLibrary } from './library.js?v=117';
 import * as store from './store.js?v=110';
-import { net } from './multiplayer.js?v=110';
+import { net } from './multiplayer.js?v=111';
 import { createVoice } from './voice.js?v=110';
 import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=111';
 import { createVR, vrDeviceLabel } from './vr.js?v=119';
@@ -1043,7 +1043,6 @@ function multiplayerPanel() {
   box.className = 'space-y-3';
   const wrap = document.createElement('div');
   wrap.className = 'glass rounded-xl p-4 space-y-2';
-  const cfg = net.config();
   wrap.innerHTML = `
     <p class="text-[10px] tracking-[0.25em] uppercase text-[#cbb98a]">Mode Mabar</p>
     <p class="title-font text-lg">${net.connected ? 'Online — Realtime' : 'Mode Lokal'}</p>
@@ -1054,8 +1053,8 @@ function multiplayerPanel() {
 
   const form = document.createElement('div');
   form.className = 'space-y-2';
-  form.innerHTML = `<input id="mpUrl" class="w-full rounded-xl bg-black/30 border border-[#e8c46a]/25 px-3 py-2 text-xs" placeholder="https://xxxx.supabase.co" value="${cfg ? escapeHtml(cfg.url) : ''}" />
-    <input id="mpKey" class="w-full rounded-xl bg-black/30 border border-[#e8c46a]/25 px-3 py-2 text-xs" placeholder="anon key" value="${cfg ? escapeHtml(cfg.key) : ''}" />`;
+  form.innerHTML = `<input id="mpUrl" class="w-full rounded-xl bg-black/30 border border-[#e8c46a]/25 px-3 py-2 text-xs" placeholder="https://xxxx.supabase.co" value="" />
+    <input id="mpKey" class="w-full rounded-xl bg-black/30 border border-[#e8c46a]/25 px-3 py-2 text-xs" placeholder="anon key" value="" />`;
   box.appendChild(form);
 
   const row = document.createElement('div');
@@ -1065,14 +1064,10 @@ function multiplayerPanel() {
   connect.textContent = net.connected ? 'Putuskan' : 'Hubungkan';
   connect.addEventListener('click', async () => {
     if (net.connected) { net.disconnect(); ui.toast('Koneksi mabar diputus.'); multiplayerPanel(); return; }
-    const url = document.querySelector('#mpUrl')?.value.trim();
-    const key = document.querySelector('#mpKey')?.value.trim();
-    if (!url || !key) { ui.toast('Isi URL dan anon key Supabase. Tanpa itu, mode lokal tetap aktif.'); return; }
-    net.saveConfig(url, key);
     connect.textContent = 'Menghubungkan…';
-    const res = await net.connect(displayName());
+    const res = await net.connect(displayName(), state.role || 'explorer');
     if (res.ok) { ui.toast('Terhubung ke ruang ASTRAVIA.'); multiplayerPanel(); }
-    else { ui.toast('Koneksi gagal. Periksa URL/Key. Mode lokal tetap aktif.'); connect.textContent = 'Hubungkan'; }
+    else { ui.toast('Koneksi gagal. Mode lokal tetap aktif.'); connect.textContent = 'Hubungkan'; }
   });
   row.appendChild(connect);
   const localNote = document.createElement('p');
@@ -1197,7 +1192,9 @@ function vrPanel() {
   ui.modal({ title: 'MODE VR — META QUEST 2', content: box, wide: false });
   document.getElementById('vrGoBtn')?.addEventListener('click', () => {
     ui.closeModal();
-    /* call start() directly in the click so the browser keeps the gesture */
+    /* call start() directly in the click so the browser keeps the gesture;
+       desktop browsers without WebXR fall back to the screen VR mode */
+    if (!vr?.supported) { toggleDesktopVr(); return; }
     Promise.resolve(vr?.start()).then((ok) => { if (!ok) vrPanel(); });
   });
   document.getElementById('vrShareBtn')?.addEventListener('click', () => { shareScreen(); });
