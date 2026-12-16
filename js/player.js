@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { floorHeightAt, stairHeightAt, STAIR } from './world.js?v=116';
 
 const UP = new THREE.Vector3(0, 1, 0);
+/* reusable vectors so the per-frame move code does not allocate */
+const _camDir = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _move = new THREE.Vector3();
 
 export class Player {
   constructor(character) {
@@ -206,11 +210,20 @@ export class Player {
       return;
     }
     /* desired direction relative to camera */
-    const camDir = new THREE.Vector3();
+    const camDir = _camDir;
     camera.getWorldDirection(camDir);
-    camDir.y = 0; camDir.normalize();
-    const right = new THREE.Vector3().crossVectors(camDir, UP).normalize();
-    const move = new THREE.Vector3();
+    camDir.y = 0;
+    /* looking straight up or down: the flattened forward vector vanishes,
+       so use the camera's own up axis to recover the facing direction */
+    if (camDir.lengthSq() < 0.0001) {
+      camDir.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      camDir.y = 0;
+      camDir.negate();
+      if (camDir.lengthSq() < 0.0001) camDir.set(0, 0, -1);
+    }
+    camDir.normalize();
+    const right = _right.crossVectors(camDir, UP).normalize();
+    const move = _move.set(0, 0, 0);
     move.addScaledVector(camDir, input.z || 0);
     move.addScaledVector(right, input.x || 0);
     const moving = move.lengthSq() > 0.0001;

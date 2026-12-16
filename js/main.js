@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=116';
 import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=117';
-import { Player } from './player.js?v=116';
+import { Player } from './player.js?v=118';
 import { ui } from './ui.js?v=110';
 import { CharacterStudio } from './characterUI.js?v=114';
 import { createActivities, CAFE_MENU } from './activities.js?v=116';
@@ -11,7 +11,7 @@ import { createLibrary } from './library.js?v=116';
 import * as store from './store.js?v=110';
 import { net } from './multiplayer.js?v=110';
 import { createVoice } from './voice.js?v=110';
-import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=110';
+import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=111';
 import { createVR, vrDeviceLabel } from './vr.js?v=119';
 
 /* ============================================================
@@ -53,6 +53,8 @@ let vrMirrorInfoAt = 0;
 let vrFullscreenRequested = false;
 let vrAutoFullscreen = false;
 function enterFullscreen() {
+  /* the browser only allows fullscreen from a tap; skip it outside a gesture */
+  if (navigator.userActivation && !navigator.userActivation.isActive) return;
   const el = document.documentElement;
   const rfs = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
   if (!rfs) { ui.toast('Browser ini tidak mendukung layar penuh.'); return; }
@@ -130,6 +132,7 @@ function ensureVrMirror() {
 
 const _mirrorPos = new THREE.Vector3();
 const _mirrorQuat = new THREE.Quaternion();
+const _camTarget = new THREE.Vector3();
 function updateVrMirror(now) {
   /* only a real headset session needs a screen mirror; the desktop screen
      preview already shows the first-person VR camera */
@@ -217,7 +220,7 @@ let gameHidden = document.hidden || false;
 let locationName = 'Kota Astravia';
 let nearestSpot = null;
 let saveTimer = 0;
-let fpsTime = 0, fpsFrames = 0;
+let fpsTime = 0, fpsFrames = 0, qualityCooldown = 0;
 const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
 const input = { x: 0, z: 0, jump: false, run: false };
@@ -232,8 +235,8 @@ let previewAnimTime = 0;
 /* ---------------- renderer / scenes ---------------- */
 function initThree() {
   const canvas = $('#game');
-     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1143,8 +1146,12 @@ function toggleDesktopVr() {
   camera.getWorldDirection(dir);
   dvrYaw = Math.atan2(-dir.x, -dir.z);
   dvrPitch = 0;
-  try { renderer.domElement.requestPointerLock(); } catch { /* ignore */ }
-  ui.toast('Mode layar VR aktif. Tubuh, tangan, dan kaki terlihat. Gerakkan mouse untuk melihat, WASD berjalan, Esc keluar.');
+  freeLookDrag = false;
+  try {
+    const lock = renderer.domElement.requestPointerLock();
+    if (lock && typeof lock.catch === 'function') lock.catch(() => {});
+  } catch { /* ignore: drag look still works */ }
+  ui.toast('Mode layar VR aktif. Tubuh, tangan, dan kaki terlihat. Gerakkan atau seret mouse untuk melihat, WASD berjalan, Esc keluar.');
 }
 
 function vrPanel() {
@@ -1903,7 +1910,7 @@ function bindInput() {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'Space' && !e.repeat) input.jump = true;
     if (e.code === 'KeyE' && !e.repeat) interact();
-    if (e.code === 'Escape') { if (freeLook) setFreeLook(false, true); ui.closeDialog(); ui.closeModal(); closeYouTube(); try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: false, at: Date.now() }); } catch { /* ignore */ } }
+    if (e.code === 'Escape') { if (freeLook) setFreeLook(false, true); if (desktopVr) toggleDesktopVr(); ui.closeDialog(); ui.closeModal(); closeYouTube(); try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: false, at: Date.now() }); } catch { /* ignore */ } }
     if (e.code === 'KeyM' && !e.repeat) showMap();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -2492,7 +2499,7 @@ async function boot() {
   document.addEventListener('pointerlockerror', () => {
     /* pointer lock is not allowed here: keep the mode and look by dragging */
     freeLookWasLocked = false;
-    if (freeLook) ui.toast('Seret mouse ke kiri/kanan/atas/bawah untuk melihat ke segala arah.');
+    if (freeLook || desktopVr) ui.toast('Seret mouse ke kiri/kanan/atas/bawah untuk melihat ke segala arah.');
   });
   renderer.domElement.addEventListener('mousemove', (e) => {
     if (!dvrPointerLocked || !(desktopVr || freeLook)) return;
@@ -2500,13 +2507,13 @@ async function boot() {
   });
   /* drag fallback (also works on touch): press and move to turn the view */
   const lookDown = (e) => {
-    if (!freeLook || dvrPointerLocked) return;
+    if (!(freeLook || desktopVr) || dvrPointerLocked) return;
     if (e.button !== undefined && e.button !== 0) return;
     freeLookDrag = true;
     freeLookPX = e.clientX; freeLookPY = e.clientY;
   };
   const lookMove = (e) => {
-    if (!freeLook || dvrPointerLocked || !freeLookDrag) return;
+    if (!(freeLook || desktopVr) || dvrPointerLocked || !freeLookDrag) return;
     const dx = e.clientX - freeLookPX, dy = e.clientY - freeLookPY;
     freeLookPX = e.clientX; freeLookPY = e.clientY;
     applyLook(dx * 2.2, dy * 2.2);
@@ -2719,7 +2726,7 @@ function loop(now) {
     camera.updateProjectionMatrix();
   } else {
     /* camera follow */
-    const tgt = new THREE.Vector3(player.pos.x, player.pos.y + 1.15, player.pos.z);
+    const tgt = _camTarget.set(player.pos.x, player.pos.y + 1.15, player.pos.z);
     controls.target.lerp(tgt, Math.min(1, dt * 6));
     controls.update();
     if (INTERIORS.includes(currentLoc)) {
@@ -2764,15 +2771,21 @@ function loop(now) {
   /* mirror: the screen shows the VR camera view, locked to the headset */
   updateVrMirror(now);
 
-  /* adaptive quality: keep movement smooth on low-power devices */
+  /* adaptive quality: react faster so slow devices stay smooth without
+     jumping straight back to full resolution */
   if (!vr?.active) {
     fpsFrames++; fpsTime += dt;
-    if (fpsTime > 2.5) {
+    if (fpsTime > 1.5) {
       const fps = fpsFrames / fpsTime;
       fpsFrames = 0; fpsTime = 0;
       const pr = renderer.getPixelRatio();
-      if (fps < 26 && pr > 0.75) renderer.setPixelRatio(Math.max(0.75, pr - 0.12));
-      else if (fps > 55 && pr < maxPixelRatio) renderer.setPixelRatio(Math.min(maxPixelRatio, pr + 0.12));
+      if (fps < 30 && pr > 0.85) {
+        qualityCooldown = 2;
+        renderer.setPixelRatio(Math.max(0.85, pr - 0.1));
+      } else if (fps > 52 && pr < maxPixelRatio) {
+        if (qualityCooldown > 0) qualityCooldown--;
+        else renderer.setPixelRatio(Math.min(maxPixelRatio, pr + 0.08));
+      }
     }
   }
   if (scene) {
@@ -2802,7 +2815,7 @@ function onResize() {
   previewCamera.aspect = camera.aspect;
   previewCamera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.innerWidth < 768 ? 1.5 : maxPixelRatio, maxPixelRatio));
+  /* keep the current adaptive pixel ratio; do not reset it on every resize */
   /* reframe only on real layout changes, not when a phone keyboard opens */
   if (window.innerWidth !== resizeWidth) {
     resizeWidth = window.innerWidth;
@@ -2824,6 +2837,7 @@ window.__ASTRAVIA = {
   get controls() { return controls; },
   get vr() { return vr; },
   get desktopVr() { return desktopVr; },
+  get freeLook() { return freeLook; },
   toggleDesktopVr: () => toggleDesktopVr(),
   get vrMirrorState() {
     const m = vrMirror;

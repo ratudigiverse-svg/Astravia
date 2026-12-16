@@ -362,10 +362,23 @@ export function mergeStatic(root) {
   const done = [];
   groups.forEach((rec) => {
     if (rec.geos.length < 2) { rec.geos.forEach((g) => g.dispose()); return; }
-    const attrNames = rec.geos.map((g) => Object.keys(g.attributes).sort().join(','));
-    if (new Set(attrNames).size > 1) { rec.geos.forEach((g) => g.dispose()); return; }
+    /* mergeGeometries needs matching attribute names, item sizes and
+       index presence; normalise first so a mismatch never logs an error */
+    const anyIndexed = rec.geos.some((g) => g.index);
+    const allIndexed = rec.geos.every((g) => g.index);
+    let geos = rec.geos;
+    if (anyIndexed && !allIndexed) geos = rec.geos.map((g) => (g.index ? g.toNonIndexed() : g));
+    const sig = (g) => Object.keys(g.attributes).sort()
+      .map((k) => k + ':' + g.attributes[k].itemSize + ':' + (g.attributes[k].normalized ? 1 : 0)).join(',');
+    const firstSig = sig(geos[0]);
+    if (geos.some((g) => sig(g) !== firstSig)) {
+      rec.geos.forEach((g) => g.dispose());
+      if (geos !== rec.geos) geos.forEach((g) => g.dispose());
+      return;
+    }
     let merged = null;
-    try { merged = mergeGeometries(rec.geos, false); } catch { merged = null; }
+    try { merged = mergeGeometries(geos, false); } catch { merged = null; }
+    if (geos !== rec.geos) geos.forEach((g) => g.dispose());
     if (!merged) { rec.geos.forEach((g) => g.dispose()); return; }
     const mesh = new THREE.Mesh(merged, rec.mat);
     mesh.userData.shared = true;
