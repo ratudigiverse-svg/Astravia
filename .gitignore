@@ -3,3 +3,6 @@ shots/
 node_modules/
 .DS_Store
 *.log
+
+# salinan sementara untuk deploy
+deploy/public/
