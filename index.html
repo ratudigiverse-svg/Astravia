@@ -1,375 +1,238 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="h-full">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>ASTRAVIA — A Universe of Endless Wonders</title>
-<meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
-<link rel="manifest" href="manifest.webmanifest" />
-<meta name="mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/style.css?v=110" />
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ivory: '#FBF7EE', cream: '#F3E7D6', beige: '#E2D0B6', gold: '#D9B26E',
+          nebula: '#6D4E9E', midnight: '#141C33', ink: '#080C18', lav: '#C6B2E6'
+        },
+        fontFamily: {
+          display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+          body: ['Inter', 'system-ui', 'sans-serif']
+        }
+      }
+    }
+  }
+</script>
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
   }
 }
 </script>
+<style>
+  :root { --gold: #D9B26E; --ivory: #F4EFE6; --midnight: #0E1426; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #080C18; color: #F4EFE6;
+    font-family: Inter, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; }
+  .font-display { font-family: 'Cormorant Garamond', Georgia, serif !important; letter-spacing: .08em; }
+  .glass {
+    background: linear-gradient(160deg, rgba(27,35,62,.82), rgba(12,17,33,.74));
+    border: 1px solid rgba(217,178,110,.24);
+    backdrop-filter: blur(14px) saturate(125%);
+    -webkit-backdrop-filter: blur(14px) saturate(125%);
+    box-shadow: 0 10px 30px rgba(4,8,18,.45);
+  }
+  .glass-soft { background: rgba(20,27,48,.55); border: 1px solid rgba(198,178,230,.16); }
+  .hud-btn {
+    display: inline-flex; align-items: center; gap: .3rem; padding: .38rem .7rem; border-radius: 999px;
+    font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: #F0E4CB;
+    background: linear-gradient(160deg, rgba(34,43,74,.88), rgba(14,19,36,.82));
+    border: 1px solid rgba(217,178,110,.28); transition: .18s; white-space: nowrap; cursor: pointer;
+  }
+  .hud-btn:hover, .hud-btn:focus-visible { background: rgba(217,178,110,.2); border-color: rgba(217,178,110,.65); color: #FFF8E8; outline: none; }
+  .dock-btn {
+    display: inline-flex; flex-direction: column; align-items: center; gap: .1rem; min-width: 54px;
+    padding: .35rem .5rem; border-radius: .85rem; color: #DCD2E8; font-size: 8.5px; letter-spacing: .08em;
+    text-transform: uppercase; border: 1px solid transparent; transition: .18s; cursor: pointer; white-space: nowrap;
+  }
+  .dock-btn b { font-size: 15px; font-weight: 400; line-height: 1; }
+  .dock-btn:hover { background: rgba(217,178,110,.14); color: #FFF3D8; }
+  .dock-btn.active { background: rgba(217,178,110,.2); border-color: rgba(217,178,110,.5); color: #FFF3D8; }
+  .coin { width: 13px; height: 13px; border-radius: 999px; display: inline-block;
+    background: radial-gradient(circle at 35% 30%, #FFF6D4, #D9B26E 58%, #8a6a29);
+    box-shadow: 0 0 10px rgba(217,178,110,.8); }
+  .chip {
+    padding: .38rem .65rem; border-radius: .7rem; font-size: 11px; color: #E7DDEE; cursor: pointer;
+    background: rgba(255,255,255,.045); border: 1px solid rgba(198,178,230,.18); transition: .15s;
+  }
+  .chip:hover { background: rgba(198,178,230,.16); border-color: rgba(198,178,230,.45); }
+  .chip.active { background: linear-gradient(160deg, rgba(217,178,110,.32), rgba(109,78,158,.32));
+    border-color: rgba(217,178,110,.8); color: #FFF6E2; box-shadow: 0 0 14px rgba(217,178,110,.22); }
+  .chip.locked { opacity: .6; }
+  .swatch { width: 26px; height: 26px; border-radius: 999px; border: 2px solid rgba(255,255,255,.25); cursor: pointer; }
+  .swatch.active { border-color: #FFF3D8; box-shadow: 0 0 0 2px rgba(217,178,110,.7); }
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: rgba(217,178,110,.45) transparent; }
+  .scroll-thin::-webkit-scrollbar { width: 6px; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: rgba(217,178,110,.4); border-radius: 99px; }
+  #stage { position: fixed; inset: 0; transition: transform .75s cubic-bezier(.4,0,.2,1), filter .75s ease; will-change: transform; }
+  #stage.zoomed { transform: scale(1.16); filter: blur(7px) brightness(.65); }
+  #fade { position: fixed; inset: 0; background: #05070F; opacity: 0; pointer-events: none; transition: opacity .5s ease; z-index: 45; }
+  #fade.on { opacity: 1; }
+  @keyframes loaderRun { 0% { transform: translateX(-110%); } 100% { transform: translateX(330%); } }
+  .loader-bar { animation: loaderRun 1.7s cubic-bezier(.45,0,.55,1) infinite; }
+  @keyframes softFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  .floaty { animation: softFloat 4s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+  .twinkle { animation: twinkle 3s ease-in-out infinite; }
+  #joy-base { touch-action: none; }
+  #joy-knob { transition: transform .05s linear; box-shadow: 0 0 18px rgba(217,178,110,.45); }
+  .touch-btn {
+    width: 62px; height: 62px; border-radius: 999px; font-size: 9px; letter-spacing: .08em; text-transform: uppercase;
+    display: grid; place-items: center; color: #F4EAD6; background: rgba(24,32,56,.72);
+    border: 1px solid rgba(217,178,110,.4); backdrop-filter: blur(10px); cursor: pointer; user-select: none;
+  }
+  .touch-btn.gold { background: linear-gradient(160deg, rgba(217,178,110,.85), rgba(150,113,49,.85)); color: #16121f; font-weight: 600; }
+  .touch-btn:active { transform: scale(.94); }
+  @media (max-width: 640px) {
+    .hud-btn { padding: .32rem .46rem; font-size: 9px; letter-spacing: .05em; }
+    .hud-btn .lbl { display: none; }
+    #dock { gap: 0; padding: .3rem; }
+    .dock-btn { min-width: 44px; font-size: 7px; padding: .3rem .28rem; border-radius: .65rem; }
+    .dock-btn b { font-size: 13px; }
+  }
+  .starfield-bg {
+    background-image: radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 70% 60%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 40% 80%, #E4D3FF 50%, transparent 51%),
+      radial-gradient(1px 1px at 85% 25%, #FFE9C0 50%, transparent 51%),
+      radial-gradient(1px 1px at 55% 15%, #fff 50%, transparent 51%);
+    background-size: 260px 260px, 340px 340px, 400px 400px, 300px 300px, 220px 220px;
+  }
+  .range-gold { accent-color: #D9B26E; }
+  .fade-in { animation: fadeIn .28s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .pulse-gold { animation: pulseGold 2.4s ease-in-out infinite; }
+  @keyframes pulseGold { 0%,100% { box-shadow: 0 0 0 0 rgba(217,178,110,.5); } 50% { box-shadow: 0 0 0 8px rgba(217,178,110,0); } }
+</style>
 </head>
-<body class="bg-[#0b1020] text-[#f7f1e4]">
-<canvas id="game"></canvas>
-<div class="vignette"></div>
+<body class="h-full font-body overflow-hidden">
 
-<!-- ============ LOADING ============ -->
-<div id="loading" class="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#0b1020]">
-  <div class="stars-mini"></div>
-  <div class="relative z-10 text-center px-6">
-    <div class="brand-mark mx-auto mb-5"></div>
-    <h1 class="title-font text-4xl md:text-6xl tracking-[0.35em] text-[#f7f1e4]">ASTRAVIA</h1>
-    <p class="mt-3 text-[#cbb98a] tracking-[0.25em] text-[10px] md:text-xs uppercase">A Universe of Endless Wonders</p>
-    <div class="loadbar mt-8"><span id="loadFill"></span></div>
-    <p id="loadText" class="mt-3 text-xs text-[#9aa0b8]">Menyiapkan galaksi…</p>
+<div id="stage"></div>
+
+<!-- ======================= HUD ======================= -->
+<div id="hud" class="fixed inset-0 z-20 pointer-events-none">
+  <div class="absolute inset-x-0 top-0 p-2.5 sm:p-4 flex items-start justify-between gap-2">
+    <div class="glass rounded-2xl px-3 py-2">
+      <div class="font-display text-base sm:text-xl tracking-[.35em] text-[#F0DFBC] leading-none">ASTRAVIA</div>
+      <div class="mt-1 text-[7px] sm:text-[8px] tracking-[.24em] text-[#a99bc9]">A UNIVERSE OF ENDLESS WONDERS</div>
+    </div>
+    <div class="flex flex-wrap items-start justify-end gap-1.5 pointer-events-auto max-w-[66%] sm:max-w-none">
+      <div class="glass rounded-full pl-2 pr-2.5 py-1.5 flex items-center gap-1.5">
+        <span class="coin"></span>
+        <span id="hud-coins" class="text-[12px] sm:text-sm font-semibold text-[#F4E2B8] leading-none">500</span>
+      </div>
+      <button class="hud-btn" data-panel="inventory" title="Inventaris"><span>▣</span><span class="lbl">Inventaris</span></button>
+      <button class="hud-btn" data-panel="avatar" title="Avatar"><span>✦</span><span class="lbl">Avatar</span></button>
+      <button class="hud-btn" data-panel="emotes" title="Emote"><span>☺</span><span class="lbl">Emote</span></button>
+      <button class="hud-btn" data-panel="mabar" title="Mabar"><span>⌾</span><span class="lbl">Mabar</span></button>
+      <button class="hud-btn" data-panel="achievements" title="Pencapaian"><span>✧</span><span class="lbl">Pencapaian</span></button>
+      <button class="hud-btn" data-panel="help" title="Bantuan"><span>?</span></button>
+    </div>
   </div>
-</div>
 
-<!-- ============ FADE / TRANSITION ============ -->
-<div id="fade" class="pointer-events-none fixed inset-0 z-[80] bg-[#060a16] opacity-0 transition-opacity duration-500"></div>
+  <div class="absolute inset-x-0 bottom-0 pb-2 sm:pb-4 flex flex-col items-center gap-2 pointer-events-none">
+    <div id="prompt" class="hidden pointer-events-auto glass rounded-full pl-3 pr-3.5 py-1.5 flex items-center gap-2 fade-in">
+      <span class="text-[#F1DCA8] text-[11px] tracking-wide" id="prompt-text">Interaksi</span>
+      <span class="text-[9px] px-1.5 py-0.5 rounded bg-[#D9B26E]/25 border border-[#D9B26E]/50 text-[#F7E9C6]">E</span>
+    </div>
+    <div id="dock" class="pointer-events-auto glass rounded-2xl p-1.5 flex gap-1 max-w-[97vw] overflow-x-auto no-scrollbar">
+      <button class="dock-btn" data-tp="city"><b>◈</b>Kota</button>
+      <button class="dock-btn" data-tp="library"><b>▤</b>Pustaka</button>
+      <button class="dock-btn" data-tp="starwish"><b>✧</b>StarWish</button>
+      <button class="dock-btn" data-tp="astrowalk"><b>◎</b>AstroWalk</button>
+      <button class="dock-btn" data-tp="portal"><b>▭</b>Portal</button>
+      <button class="dock-btn" data-tp="cafe"><b>☕</b>Kafe</button>
+      <button class="dock-btn" data-tp="mall"><b>◇</b>Mall</button>
+      <button class="dock-btn" data-tp="moon"><b>◐</b>Moonwalk</button>
+    </div>
+  </div>
 
-<!-- ============ CHARACTER CREATION ============ -->
-<div id="cc" class="fixed inset-0 z-[70] hidden">
-  <div class="absolute inset-0 bg-gradient-to-b from-[#0b1020]/70 via-[#0b1020]/30 to-[#0b1020]/90"></div>
-  <div class="relative h-full w-full flex flex-col">
-    <div class="flex items-center justify-between gap-2 px-3 md:px-8 pt-3 md:pt-4">
-      <div class="min-w-0">
-        <h2 class="title-font text-[15px] md:text-2xl tracking-[0.12em] md:tracking-[0.25em] whitespace-nowrap">CHARACTER CREATION</h2>
-        <p class="text-[9px] md:text-xs text-[#cbb98a] tracking-[0.16em] md:tracking-[0.2em] uppercase truncate">Bentuk dirimu untuk ASTRAVIA</p>
-      </div>
-      <div class="flex gap-1.5 md:gap-2 shrink-0">
-        <button id="ccRandom" class="chip">Acak</button>
-        <button id="ccReset" class="chip">Reset</button>
-      </div>
+  <div id="touch-layer" class="absolute inset-0 hidden">
+    <div id="joy-base" class="pointer-events-auto absolute left-3 bottom-24 h-28 w-28 rounded-full border border-[#D9B26E]/35 bg-[#131a2e]/55 backdrop-blur-sm">
+      <div id="joy-knob" class="absolute left-1/2 top-1/2 h-12 w-12 -ml-6 -mt-6 rounded-full bg-gradient-to-br from-[#F3E3C0]/90 to-[#B98F4E]/90"></div>
     </div>
-    <div class="cc-body flex-1 flex flex-col md:flex-row gap-2 md:gap-3 p-2 md:p-6 min-h-0">
-      <!-- options -->
-      <div class="cc-panel-wrap w-full md:w-[360px] lg:w-[420px] order-2 md:order-1">
-        <div id="ccPanel" class="glass panel-scroll w-full rounded-2xl p-3 md:p-4 overflow-y-auto max-h-[40vh] md:max-h-none"></div>
-      </div>
-      <!-- preview -->
-      <div id="ccPreview" class="preview-stage flex-1 relative order-1 md:order-2 min-h-0">
-        <div id="ccAnimBar" class="absolute top-1 left-0 right-0 z-10 flex gap-1.5 px-2 overflow-x-auto no-scrollbar justify-start md:top-2 md:justify-center md:flex-wrap">
-          <button class="chip cc-anim shrink-0" data-anim="Idle">Idle</button>
-          <button class="chip cc-anim shrink-0" data-anim="Walk">Walk</button>
-          <button class="chip cc-anim shrink-0" data-anim="Run">Run</button>
-          <button class="chip cc-anim shrink-0" data-anim="Jump">Jump</button>
-          <button class="chip cc-anim shrink-0" data-anim="Sit">Sit</button>
-          <button class="chip cc-anim shrink-0" data-anim="Wave">Wave</button>
-          <button class="chip cc-anim shrink-0" data-anim="Dance">Dance</button>
-        </div>
-        <div class="preview-floor"></div>
-        <div class="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-[#9aa0b8] tracking-[0.2em] uppercase hidden md:block whitespace-nowrap">Geser untuk memutar · Cubit / scroll untuk zoom</div>
-        <div class="absolute top-14 right-3 id-card hidden md:block">
-          <p class="text-[8px] tracking-[0.3em] text-[#cbb98a]">ASTRAVIA</p>
-          <p id="ccName" class="text-sm">Explorer</p>
-          <p id="ccType" class="text-[9px] text-[#9aa0b8]">Human</p>
-        </div>
-      </div>
-    </div>
-    <div class="cc-bottom p-2 md:p-5 flex flex-col md:flex-row gap-2 md:gap-3 items-stretch md:items-center justify-between">
-      <input id="ccNameInput" maxlength="16" placeholder="Nama pemain" enterkeyhint="done" class="glass rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-1 ring-[#e8c46a] w-full md:w-72" />
-      <button id="ccCreate" class="btn-gold w-full md:w-auto">CREATE MY CHARACTER</button>
+    <div class="absolute right-3 bottom-24 flex flex-col items-end gap-2 pointer-events-auto">
+      <button id="btn-jump" class="touch-btn">Lompat</button>
+      <button id="btn-interact" class="touch-btn gold">Aksi</button>
     </div>
   </div>
 </div>
 
-<!-- ============ HUD ============ -->
-<div id="hud" class="fixed inset-0 z-40 pointer-events-none hidden">
-  <!-- top bar: brand and coins on the left, panel buttons on the right -->
-  <div id="hudTop" class="absolute top-0 left-0 right-0 p-2 md:p-5 flex flex-wrap items-start justify-start gap-2 pointer-events-none">
-    <div id="hudLeft" class="flex flex-wrap items-start gap-2 md:gap-3 min-w-0 flex-1 pointer-events-auto">
-      <div class="glass rounded-2xl px-3 py-2 md:px-4 top-brand">
-        <p class="title-font text-sm md:text-lg tracking-[0.3em] leading-none">ASTRAVIA</p>
-        <p class="text-[8px] md:text-[9px] text-[#cbb98a] tracking-[0.22em] uppercase mt-1 brand-sub">Endless Wonders</p>
-      </div>
-      <div class="glass rounded-2xl px-3 py-2 flex items-center gap-2 top-coins">
-        <span class="coin-dot"></span>
-        <span id="hudCoins" class="text-sm md:text-base font-semibold tabular-nums">500</span>
-      </div>
-      <div id="hudLoc" class="glass rounded-2xl px-3 py-2 hidden sm:block">
-        <p class="text-[8px] text-[#cbb98a] tracking-[0.22em] uppercase">Lokasi</p>
-        <p class="text-[11px] leading-tight">Kota Astravia</p>
-      </div>
-      <div id="hudBtns" class="flex flex-row flex-wrap items-start justify-start gap-1 md:gap-2 min-w-0 pointer-events-auto">
-      <button class="hud-btn" data-panel="avatar" title="Avatar" aria-label="Avatar"><span>◍</span><em>Avatar</em></button>
-      <button class="hud-btn" data-panel="inventory" title="Inventaris" aria-label="Inventaris"><span>▤</span><em>Inventaris</em></button>
-      <button class="hud-btn" data-panel="emote" title="Emote" aria-label="Emote"><span>☺</span><em>Emote</em></button>
-      <button class="hud-btn" data-panel="mabar" title="Mabar" aria-label="Mabar"><span>◌</span><em>Mabar</em></button>
-      <button class="hud-btn" data-panel="help" title="Bantuan" aria-label="Bantuan"><span>?</span><em>Bantuan</em></button>
-      <button id="rot360Btn" type="button" class="hud-btn" data-panel="rot360" title="Pandangan bebas 360° — lihat langit dan tanah" aria-label="Pandangan bebas 360 derajat"><span>👁</span><em>360°</em></button>
-      <button id="vrBtn" class="hud-btn vr-btn" data-panel="vr" title="Mode VR Meta Quest 2" aria-label="Mode VR"><span>🥽</span><em>VR</em></button>
-      <button id="ytDevBtn" type="button" class="hud-btn yt-dev-btn hidden" title="Panel YouTube (Developer)" aria-label="Buka panel YouTube"><span>▶</span><em>YouTube</em></button>
-      <button id="musicBtn" type="button" class="hud-btn" title="Musik latar Astravia" aria-label="Musik latar"><span id="musicIcon">🔇</span><em>Musik</em></button>
-      <button id="logoutBtn" type="button" class="hud-btn logout-btn" data-panel="logout" title="Log out" aria-label="Log out"><span>⏻</span><em>Log out</em></button>
-    </div>
-    </div>
-    
-  </div>
-
-  <!-- stamina -->
-  <div class="stamina-hud">
-    <span class="stamina-bolt">⚡</span>
-    <div class="stamina-track"><span id="staminaFill"></span></div>
-  </div>
-
-  <!-- obrolan bersama (satu dunia, satu link) -->
-  <div id="chatBox" class="pointer-events-auto">
-    <div id="chatLog" class="hidden"></div>
-    <div id="chatRow">
-      <input id="chatInput" type="text" maxlength="140" autocomplete="off" placeholder="💬 Tulis pesan… (Enter untuk kirim)" />
-      <button id="chatSend" type="button">Kirim</button>
-      <button id="micBtn" type="button" title="Suara bicara (voice chat)" aria-label="Suara bicara">🎤</button>
-    </div>
-    <p id="chatStatus">Menghubungkan ke satu dunia…</p>
-  </div>
-
-  <!-- quick travel -->
-  <div class="absolute left-0 right-0 bottom-0 px-2 pb-2 md:px-5 md:pb-5 flex flex-col items-center gap-2 pointer-events-none">
-    <div id="prompt" class="prompt hidden pointer-events-auto">
-      <span class="key">E</span><span id="promptText">Interaksi</span>
-    </div>
-    <div id="tpBar" class="tp-bar glass rounded-2xl p-1.5 flex gap-1 pointer-events-auto overflow-x-auto max-w-full no-scrollbar"></div>
-  </div>
-
-  <!-- joystick (touch screens) -->
-  <div id="stickZone" class="touch-only absolute left-3 bottom-[7.5rem] w-32 h-32 pointer-events-auto">
-    <div class="stick-base"><div id="stickKnob" class="stick-knob"></div></div>
-  </div>
-
-  <!-- action (touch screens) -->
-  <div id="touchActions" class="touch-only absolute right-3 bottom-[7.5rem] flex flex-col gap-2 pointer-events-auto">
-    <button id="touchAction" class="touch-btn">Aksi</button>
-    <button id="touchRun" class="touch-btn">Lari</button>
-    <button id="touchJump" class="touch-btn">Lompat</button>
+<!-- ======================= PANELS ======================= -->
+<div id="panel-root" class="fixed inset-0 z-30 hidden">
+  <div class="absolute inset-0 bg-[#050810]/72 backdrop-blur-[3px]" data-close="1"></div>
+  <div class="relative h-full w-full flex items-end sm:items-center justify-center p-1.5 sm:p-6 pointer-events-none">
+    <div id="panel-card" class="pointer-events-auto w-full max-w-3xl max-h-[90vh] sm:max-h-[85vh] rounded-[1.4rem] overflow-hidden flex flex-col fade-in"
+         style="background:linear-gradient(170deg,rgba(24,31,55,.96),rgba(11,16,31,.97));border:1px solid rgba(217,178,110,.28);box-shadow:0 24px 70px rgba(2,5,14,.7);"></div>
   </div>
 </div>
 
-<!-- ============ DIALOG ============ -->
-<div id="dialog" class="fixed inset-0 z-[60] hidden items-end md:items-center justify-center p-0 md:p-6">
-  <div class="glass-strong w-full max-w-2xl rounded-t-2xl md:rounded-2xl p-4 md:p-6 pointer-events-auto max-h-[88dvh] flex flex-col">
-    <div class="flex items-start justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="npcmark" id="dlgIcon">✦</div>
-        <div>
-          <p id="dlgWho" class="title-font text-base md:text-lg">ASTRAVIA</p>
-          <p id="dlgSub" class="text-[10px] text-[#cbb98a] tracking-[0.2em] uppercase"></p>
-        </div>
+<div id="toast-root" class="fixed top-20 right-3 z-40 flex flex-col items-end gap-2 pointer-events-none"></div>
+
+<!-- ======================= CHARACTER CREATION ======================= -->
+<div id="creator" class="fixed inset-0 z-40 hidden">
+  <div class="absolute inset-0 bg-[#070B16]"></div>
+  <div class="absolute inset-0 starfield-bg opacity-40"></div>
+  <div class="relative h-full w-full flex flex-col lg:flex-row">
+    <div class="relative flex-1 min-h-[38vh] lg:min-h-0">
+      <div class="pointer-events-none absolute inset-0" style="background:radial-gradient(ellipse at 50% 40%, rgba(109,78,158,.36), transparent 62%)"></div>
+      <canvas id="creator-canvas" class="absolute inset-0 h-full w-full"></canvas>
+      <div class="absolute top-3 left-3 sm:top-5 sm:left-6">
+        <div class="font-display text-lg sm:text-2xl tracking-[.35em] text-[#F0DFBC]">ASTRAVIA</div>
+        <div class="text-[8px] tracking-[.28em] text-[#a99bc9]">CHARACTER CREATION</div>
       </div>
-      <button id="dlgClose" class="chip">Tutup</button>
+      <div class="absolute top-3 right-3 flex gap-1.5 sm:top-5 sm:right-6">
+        <button class="hud-btn" data-cact="randomize">⟳ Randomize</button>
+        <button class="hud-btn" data-cact="reset">↺ Reset</button>
+      </div>
+      <div id="creator-anim" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1 flex-wrap justify-center max-w-[96%]"></div>
     </div>
-    <div id="dlgBody" class="mt-4 text-sm md:text-[15px] leading-relaxed text-[#eae4d4] panel-scroll overflow-y-auto max-h-[52vh]"></div>
-    <div id="dlgActions" class="mt-4 flex flex-wrap gap-2"></div>
+    <aside class="relative w-full lg:w-[430px] flex flex-col max-h-[60vh] lg:max-h-none"
+           style="background:linear-gradient(170deg,rgba(16,22,41,.97),rgba(8,12,24,.98));border-top:1px solid rgba(217,178,110,.22);">
+      <div class="px-4 pt-3 pb-2 border-b border-[#D9B26E]/15">
+        <div id="creator-title" class="font-display text-[15px] text-[#F2E4C6]">Pilih jenis karakter</div>
+        <div id="creator-sub" class="text-[10px] text-[#a99bc9] mt-0.5">Human atau Hybrid Astral — keduanya hidup di dunia yang sama.</div>
+      </div>
+      <div id="creator-body" class="flex-1 overflow-y-auto scroll-thin px-3 py-3 space-y-3"></div>
+      <div class="p-3 border-t border-[#D9B26E]/15 flex items-center gap-2">
+        <input id="creator-name" maxlength="16" placeholder="Nama penjelajah"
+          class="flex-1 min-w-0 bg-[#0b1122] border border-[#C6B2E6]/25 rounded-xl px-3 py-2 text-[12px] text-[#F4EFE6] outline-none focus:border-[#D9B26E]/70" />
+        <button id="creator-confirm" class="pulse-gold rounded-xl px-4 py-2.5 text-[11px] font-semibold tracking-[.12em] uppercase text-[#1a1420]"
+          style="background:linear-gradient(160deg,#F6E7C4,#D9B26E);">Create My Character</button>
+      </div>
+    </aside>
   </div>
 </div>
 
-<!-- ============ MODAL ============ -->
-<div id="modal" class="fixed inset-0 z-[65] hidden items-end md:items-center justify-center p-0 md:p-6">
-  <div id="modalCard" class="glass-strong relative w-full max-w-3xl rounded-t-2xl md:rounded-2xl p-4 md:p-6 panel-scroll overflow-y-auto max-h-[90dvh]">
-    <div class="flex items-center justify-between mb-3">
-      <h3 id="modalTitle" class="title-font text-lg md:text-2xl tracking-[0.15em]">PANEL</h3>
-      <button id="modalClose" class="chip">✕</button>
+<div id="boot" class="fixed inset-0 z-50 bg-[#080C18] grid place-items-center">
+  <div class="text-center px-6">
+    <div class="font-display text-3xl sm:text-5xl tracking-[.42em] text-[#E9D7B6]">ASTRAVIA</div>
+    <p class="mt-3 text-[9px] sm:text-[10px] tracking-[.35em] text-[#9d8fc0]">A UNIVERSE OF ENDLESS WONDERS</p>
+    <div class="mt-6 h-[2px] w-52 mx-auto bg-[#1d2540] overflow-hidden rounded">
+      <div class="loader-bar h-full w-1/3 bg-gradient-to-r from-transparent via-[#D9B26E] to-transparent"></div>
     </div>
-    <div id="modalBody"></div>
+    <div id="boot-msg" class="mt-4 text-[10px] tracking-[.2em] text-[#6c6688]">Menyiapkan kota…</div>
   </div>
 </div>
 
-<!-- ============ MINIGAME ============ -->
-<div id="mini" class="fixed inset-0 z-[68] hidden items-end md:items-center justify-center p-0 md:p-6">
-  <div class="mini-card glass-strong w-full max-w-3xl rounded-t-2xl md:rounded-2xl p-4 md:p-6 max-h-[90dvh] overflow-y-auto panel-scroll">
-    <div class="flex items-center justify-between gap-2">
-      <div>
-        <p id="miniSub" class="text-[10px] tracking-[0.25em] uppercase text-[#cbb98a]">Shift Kerja</p>
-        <h3 id="miniTitle" class="title-font text-lg md:text-2xl">Mini Game</h3>
-      </div>
-      <div class="flex items-center gap-3">
-        <div class="text-right"><p class="text-[9px] text-[#cbb98a] uppercase tracking-[0.2em]">Waktu</p><p id="miniTime" class="text-xl tabular-nums">30</p></div>
-        <button id="miniQuit" class="chip">Keluar</button>
-      </div>
-    </div>
-    <div id="miniBody" class="mt-4"></div>
-  </div>
-</div>
+<div id="fade"></div>
 
-<!-- ============ FLIPBOOK READER ============ -->
-<div id="reader" class="fixed inset-0 z-[66] hidden items-center justify-center p-2 md:p-6">
-  <div class="reader-bg absolute inset-0"></div>
-  <div id="readerCard" class="glass-strong relative w-full max-w-4xl rounded-3xl p-3 md:p-5 pointer-events-auto">
-    <div class="flex items-center justify-between gap-2 mb-2 md:mb-3">
-      <div class="flex items-center gap-2 md:gap-3 min-w-0">
-        <div class="npcmark shrink-0" id="readerIcon">📖</div>
-        <div class="min-w-0">
-          <p id="readerTitle" class="title-font text-sm md:text-lg truncate">Buku</p>
-          <p id="readerSub" class="text-[9px] md:text-[10px] text-[#cbb98a] tracking-[0.2em] uppercase truncate"></p>
-        </div>
-      </div>
-      <div class="flex gap-1.5 shrink-0">
-        <button id="readerAutoBtn" class="chip active">⏸ Jeda Otomatis</button>
-        <button class="chip reader-close">Tutup</button>
-      </div>
-    </div>
-    <div class="reader-toolbar">
-      <button id="readerPrevBtn" class="chip reader-nav" type="button">‹ Sebelumnya</button>
-      <div class="reader-jump">
-        <label for="readerPageJump">Halaman</label>
-        <input id="readerPageJump" type="number" min="1" inputmode="numeric" autocomplete="off" />
-        <button id="readerPageGo" class="chip" type="button">Pergi</button>
-      </div>
-      <div class="reader-zoomctl" aria-label="Zoom halaman">
-        <button id="readerZoomOut" class="chip reader-iconbtn" type="button" aria-label="Zoom keluar">−</button>
-        <span id="readerZoomLabel">100%</span>
-        <button id="readerZoomIn" class="chip reader-iconbtn" type="button" aria-label="Zoom masuk">+</button>
-      </div>
-      <button id="readerTocBtn" class="chip" type="button" aria-expanded="false">☰ Daftar Isi</button>
-      <button id="readerFullBtn" class="chip" type="button">⛶ Layar Penuh</button>
-      <button id="readerNextBtn" class="chip reader-nav" type="button">Berikutnya ›</button>
-    </div>
-    <div id="readerToc" class="reader-toc hidden" aria-label="Daftar isi dan thumbnail halaman"></div>
-    <div class="reader-stage">
-      <button id="readerPrev" class="reader-arrow" aria-label="Halaman sebelumnya">‹</button>
-      <div class="book-scene" id="bookScene">
-        <div class="book-shadow"></div>
-        <div class="book-zoom" id="bookZoom">
-          <div class="book" id="book">
-            <div class="page-slot page-left" id="pageLeft"></div>
-            <div class="page-slot page-right" id="pageRight"></div>
-            <div class="book-spine"></div>
-            <div class="leaf" id="leaf">
-              <div class="leaf-face leaf-front" id="leafFront"></div>
-              <div class="leaf-face leaf-back" id="leafBack"></div>
-            </div>
-            <div class="corner corner-prev" aria-hidden="true">‹</div>
-            <div class="corner corner-next" aria-hidden="true">›</div>
-          </div>
-        </div>
-      </div>
-      <button id="readerNext" class="reader-arrow" aria-label="Halaman berikutnya">›</button>
-    </div>
-    <div id="readerFinish" class="hidden items-center justify-center gap-2 mt-3 flex-wrap">
-      <button id="readerAgain" class="btn-soft">↺ Baca Lagi</button>
-      <button id="readerEnter" class="btn-gold">✦ Masuk Dunia Cerita</button>
-    </div>
-    <div class="flex items-center gap-3 mt-2 md:mt-3">
-      <p id="readerPageInfo" class="text-[11px] text-[#cbb98a] shrink-0">Halaman 1</p>
-      <div class="reader-progress flex-1"><span id="readerProgFill"></span></div>
-      <p id="readerHint" class="text-[10px] text-[#9aa0b8] hidden sm:block">Klik/tarik sudut halaman, atau geser</p>
-    </div>
-  </div>
-</div>
-
-
-<!-- ============ YOUTUBE SCREEN PLAYER: melayang, tidak menutup game ============ -->
-<div id="ytPlayer" class="yt-dock hidden">
-  <div class="glass-strong yt-box">
-    <div class="yt-head">
-      <div class="min-w-0">
-        <p id="ytTitle" class="title-font yt-title">Layar Kota</p>
-        <p class="yt-sub">▶ Video YouTube di layar kota — <span id="ytState">siap</span></p>
-      </div>
-      <button id="ytClose" class="chip yt-btn-stop shrink-0">✕ Berhenti & Tutup</button>
-    </div>
-    <div class="yt-frame" id="ytFrameWrap"><div id="ytApi"></div></div>
-    <div class="yt-controls">
-      <button id="ytPlayPause" class="btn-gold">⏸ Jeda</button>
-      <button id="ytMiniBtn" class="btn-soft">⤓ Kecilkan</button>
-    </div>
-    <div id="ytOwnerPanel" class="yt-owner">
-      <p class="yt-owner-title">Pengaturan pemilik layar kota</p>
-      <p id="ytOwnerNote" class="yt-owner-note">Hanya pemilik yang bisa mengganti video.</p>
-      <label class="yt-label" id="ytPinLabel">PIN pemilik</label>
-      <input id="ytPinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" class="yt-input" placeholder="PIN pemilik" />
-      <label class="yt-label" id="ytPinConfirmLabel">Ulangi PIN</label>
-      <input id="ytPinConfirm" type="password" inputmode="numeric" autocomplete="off" maxlength="12" class="yt-input" placeholder="Ulangi PIN yang sama" />
-      <label class="yt-label">Link YouTube baru</label>
-      <input id="ytLinkInput" type="text" inputmode="url" autocomplete="off" class="yt-input" placeholder="Tempel link YouTube, contoh: https://www.youtube.com/watch?v=..." disabled />
-      <label class="yt-label">Judul tampil</label>
-      <input id="ytVideoTitle" type="text" maxlength="60" autocomplete="off" class="yt-input" placeholder="Judul video" disabled />
-      <p class="yt-owner-note">PIN disimpan hanya di perangkat ini. Ingat PIN-nya baik-baik. Bila lupa, beri tahu saya untuk mengatur ulang dari kode game.</p>
-    </div>
-    <p id="ytHint" class="yt-hint">Kamu tetap bisa berjalan dan memutar kamera. Video tetap terputar saat diperkecil. Tekan Esc atau tombol Kecilkan untuk memperkecil.</p>
-  </div>
-</div>
-
-
-<!-- ============ ACCOUNT GATE: Sign In / Sign Up sebelum masuk game ============ -->
-<div id="authGate" class="fixed inset-0 z-[95] hidden items-center justify-center p-3 md:p-6">
-  <div class="auth-bg absolute inset-0"></div>
-  <div class="glass-strong auth-card relative w-full max-w-md rounded-3xl p-5 md:p-7">
-    <p class="text-center text-[10px] tracking-[0.35em] uppercase text-[#cbb98a]">A Universe of Endless Wonders</p>
-    <h1 class="title-font text-center text-3xl md:text-4xl mt-2">ASTRAVIA</h1>
-    <p class="text-center text-sm text-[#d8dcf2] mt-2">Buat akun, atau langsung main sebagai Tamu. Semua pemain bertemu di <b>satu dunia</b> dan bisa chat bersama.</p>
-    <div class="flex gap-2 mt-5">
-      <button id="authTabIn" type="button" class="btn-gold flex-1">Sign In</button>
-      <button id="authTabUp" type="button" class="btn-soft flex-1">Buat Akun</button>
-    </div>
-    <div id="authSignIn" class="mt-4 space-y-3">
-      <label class="yt-label" for="authInEmail">Email</label>
-      <input id="authInEmail" type="email" autocomplete="email" class="yt-input auth-input" placeholder="email@kamu.com" />
-      <label class="yt-label" for="authInPass">Kata sandi</label>
-      <input id="authInPass" type="password" autocomplete="current-password" class="yt-input auth-input" placeholder="Kata sandi akunmu" />
-      <button id="authInBtn" type="button" class="btn-gold w-full auth-big">Sign In — Masuk Astravia</button>
-    </div>
-    <div id="authSignUp" class="mt-4 space-y-3 hidden">
-      <label class="yt-label" for="authUpName">Nama pemain (Explorer)</label>
-      <input id="authUpName" type="text" maxlength="16" autocomplete="nickname" class="yt-input auth-input" placeholder="Contoh: Bintang" />
-      <p class="yt-label">Kamu perempuan atau laki-laki?</p>
-      <div class="flex gap-2" id="authGenderRow">
-        <button type="button" id="authGenderF" class="btn-gold flex-1 auth-big">👩 Perempuan</button>
-        <button type="button" id="authGenderM" class="btn-soft flex-1 auth-big">👨 Laki-laki</button>
-      </div>
-      <label class="yt-label" for="authUpEmail">Email</label>
-      <input id="authUpEmail" type="email" autocomplete="email" class="yt-input auth-input" placeholder="email@kamu.com" />
-      <label class="yt-label" for="authUpPass">Buat kata sandi (min. 4 karakter)</label>
-      <input id="authUpPass" type="password" autocomplete="new-password" class="yt-input auth-input" placeholder="Kata sandi baru" />
-      <label class="yt-label" for="authUpConfirm">Ulangi kata sandi</label>
-      <input id="authUpConfirm" type="password" autocomplete="new-password" class="yt-input auth-input" placeholder="Ulangi kata sandi yang sama" />
-      <button id="authUpBtn" type="button" class="btn-gold w-full auth-big">Buat Akun Explorer</button>
-    </div>
-    <p id="authMsg" class="auth-msg" role="alert"></p>
-    <button id="authGuestBtn" type="button" class="btn-soft w-full auth-big mt-3">Main sebagai Tamu — tanpa akun</button>
-    <div class="auth-divider"><span>atau</span></div>
-    <div id="authDevBox" class="mt-1 space-y-3">
-      <label class="yt-label" id="authDevPinLabel" for="authDevPin">PIN pemilik — wajib untuk masuk sebagai Astra Develop</label>
-      <input id="authDevPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" class="yt-input auth-input" placeholder="Masukkan PIN pemilik" />
-      <label class="yt-label" id="authDevPinConfirmLabel" for="authDevPinConfirm" style="display:none">Ulangi PIN pemilik</label>
-      <input id="authDevPinConfirm" type="password" inputmode="numeric" autocomplete="off" maxlength="12" class="yt-input auth-input" placeholder="Ulangi PIN yang sama" style="display:none" />
-      <button id="authDevBtn" type="button" class="btn-soft w-full auth-big">Saya pemilik — masuk sebagai Astra Develop</button>
-      <div id="authDevSlots" class="space-y-2" style="display:none">
-        <p class="text-center text-[12px] text-[#cbb98a]">Pilih akun Astra Develop di perangkat ini:</p>
-        <button id="authDev1Btn" type="button" class="btn-gold w-full auth-big">Astra Develop 1</button>
-        <button id="authDev2Btn" type="button" class="btn-soft w-full auth-big">Astra Develop 2</button>
-      </div>
-    </div>
-    <p class="text-center text-[11px] text-[#9aa0b8] mt-3 leading-relaxed">Di perangkat ini bisa ada dua akun Astra Develop (1 dan 2). Keduanya memakai PIN pemilik yang sama dan keduanya bisa membuka panel video layar kota. Pemain lain hanya menonton dari layar besar di atas kota.</p>
-  </div>
-</div>
-
-<!-- toast -->
-<div id="toastWrap" class="fixed top-20 md:top-24 left-1/2 -translate-x-1/2 z-[75] flex flex-col gap-2 items-center pointer-events-none"></div>
-<div id="emoteLayer" class="fixed inset-0 z-[45] pointer-events-none"></div>
-
-<!-- satu dunia: semua pemain memakai ruang kota yang sama -->
-
-<!-- ============ PUTAR HP: wajib landscape di HP ============ -->
-<div id="rotateGate" class="rotate-gate" aria-hidden="true">
-  <div class="rotate-box glass-strong">
-    <div class="rotate-icon" aria-hidden="true"><span class="rotate-phone">▯</span><span class="rotate-arrow">⟳</span></div>
-    <h2 class="title-font">Putar HP kamu</h2>
-    <p>ASTRAVIA dimainkan menyamping (landscape).<br/>Putar HP ke posisi menyamping untuk masuk.</p>
-  </div>
-</div>
-
-<script type="module" src="js/main.js?v=123"></script>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
