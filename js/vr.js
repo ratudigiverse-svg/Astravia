@@ -5,17 +5,17 @@
    - no room-scale boundary: bounded-floor is never requested, walking is free
      with the left stick, and physical steps inside the tracking space move
      the visible body with the headset
-   - left stick: walk, right stick: snap turn
+   - left stick: walk, right stick: smooth 360° turn (hold to spin, any angle)
    - trigger: interact, A/X: jump, B/Y: sprint / close 2D panel, thumbstick click: sprint
    - left grip: travel to next location, right grip: recenter view
+   - head tracking: free look at the sky and the ground
    - floating 3D HUD panel (canvas texture) readable inside the headset
    - mirrored screen keeps working; player position stays synced through the
      existing multiplayer room (net.sendPos) */
 import * as THREE from 'three';
 
-const TURN_ANGLE = Math.PI / 6;      /* 30 degrees per snap */
+const TURN_SPEED = 2.4;              /* radians per second while the right stick is held */
 const DEADZONE = 0.2;
-const TURN_THRESHOLD = 0.55;
 const TRAVEL_ORDER = ['city', 'library', 'cafe', 'mall', 'mosque'];
 
 export function vrDeviceLabel() {
@@ -50,14 +50,13 @@ export function createVR(opts) {
     lastError: '',
     device: vrDeviceLabel(),
     move: { x: 0, z: 0 },
+    turn: 0,
     running: false
   };
 
   let session = null;
   let starting = false;
   const prevButtons = new WeakMap();
-  let snapArmed = true;
-  let lastTurnAt = 0;
   let panelTimer = 0;
   let panelKey = '';
   let pulseUntil = 0;
@@ -221,13 +220,13 @@ export function createVR(opts) {
 
     ctx.fillStyle = '#cbb98a';
     ctx.font = '500 25px system-ui, sans-serif';
-    ctx.fillText('Stick kiri: jalan bebas  ·  Stick kanan: putar  ·  A/X: lompat', 44, 296);
+    ctx.fillText('Stick kiri: jalan bebas  ·  Stick kanan: putar 360°  ·  A/X: lompat', 44, 296);
     ctx.fillText('Trigger: aksi  ·  B/Y: lari / tutup  ·  Tombol stick: lari', 44, 336);
     ctx.fillText('Grip kiri: pindah lokasi  ·  Grip kanan: reset arah', 44, 376);
 
     ctx.fillStyle = 'rgba(159,224,255,0.85)';
     ctx.font = '600 24px system-ui, sans-serif';
-    ctx.fillText('Sinkron real-time: posisi, avatar, chat, video & aktivitas', 44, 434);
+    ctx.fillText('Lihat bebas: kepala untuk langit & tanah, stick kanan putar 360°', 44, 434);
     panelTex.needsUpdate = true;
   }
 
@@ -335,8 +334,8 @@ export function createVR(opts) {
       setFirstPersonBody(player, true);
       panel.visible = true;
       api.move.x = 0; api.move.z = 0;
+      api.turn = 0;
       api.running = false;
-      snapArmed = true;
       prevButtonsSnapshotClear();
       document.body.classList.add('vr-active');
 
@@ -370,6 +369,7 @@ export function createVR(opts) {
     api.active = false;
     session = null;
     api.move.x = 0; api.move.z = 0;
+    api.turn = 0;
     api.running = false;
     document.body.classList.remove('vr-active');
     panel.visible = false;
@@ -414,28 +414,17 @@ export function createVR(opts) {
     prevButtons.set(gp, state);
 
     /* thumbstick movement */
-    let mx = 0, my = 0, tx = 0;
+    let mx = 0, my = 0;
     if (Math.abs(ax) > DEADZONE || Math.abs(ay) > DEADZONE) {
       mx = Math.abs(ax) > DEADZONE ? ax : 0;
       my = Math.abs(ay) > DEADZONE ? ay : 0;
-      tx = mx;
     }
     if (hand === 'left') {
       api.move.x += mx;
       api.move.z += -my;
     } else if (hand === 'right') {
-      /* snap turn with a latch so one push = one turn */
-      if (Math.abs(tx) > TURN_THRESHOLD) {
-        if (snapArmed && now - lastTurnAt > 260) {
-          const step = Math.sign(tx) * TURN_ANGLE;
-          rig.rotation.y -= step;
-          lastTurnAt = now;
-          snapArmed = false;
-          haptic(src, 0.25, 25);
-        }
-      } else if (Math.abs(tx) < 0.25) {
-        snapArmed = true;
-      }
+      /* smooth turn: hold the stick to rotate the view to any angle, 360° */
+      api.turn += mx;
     }
 
     /* trigger: interact; on an open dialog/panel it picks the main action */
@@ -490,6 +479,8 @@ export function createVR(opts) {
     const now = performance.now();
 
     rig.position.set(player.pos.x, player.pos.y, player.pos.z);
+    /* smooth 360° turn from the right stick (value collected last frame) */
+    if (Math.abs(api.turn) > DEADZONE) rig.rotation.y -= api.turn * TURN_SPEED * dt;
 
     /* body faces where the headset looks */
     camera.getWorldDirection(tmpDir);
@@ -517,7 +508,7 @@ export function createVR(opts) {
       );
     }
 
-    api.move.x = 0; api.move.z = 0;
+    api.move.x = 0; api.move.z = 0; api.turn = 0;
     const sources = session?.inputSources || [];
     for (let i = 0; i < sources.length; i++) {
       const src = sources[i];

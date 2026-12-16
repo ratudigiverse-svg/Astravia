@@ -12,7 +12,7 @@ import * as store from './store.js?v=110';
 import { net } from './multiplayer.js?v=110';
 import { createVoice } from './voice.js?v=110';
 import { makeLabel, makeBubbleTexture, makeNebulaTexture, disposeObject, rand, pick } from './theme.js?v=110';
-import { createVR, vrDeviceLabel } from './vr.js?v=114';
+import { createVR, vrDeviceLabel } from './vr.js?v=119';
 
 /* ============================================================
    ASTRAVIA — main
@@ -44,7 +44,12 @@ let mode = 'game';
 let currentLoc = 'city';
 let transitioning = false;
 let desktopVr = false;
+let freeLook = false;                /* pandangan bebas 360°: lihat ke segala arah, termasuk langit dan tanah */
+let freeLookWasLocked = false;
+let freeLookDrag = false, freeLookPX = 0, freeLookPY = 0;
 let vrMirror = null;
+let vrMirrorLastAt = 0;
+let vrMirrorInfoAt = 0;
 let vrFullscreenRequested = false;
 let vrAutoFullscreen = false;
 function enterFullscreen() {
@@ -75,14 +80,134 @@ function forceLandscape() {
   } catch { /* ignore */ }
 }
 document.addEventListener('pointerdown', forceLandscape, { passive: true });
+/* Live VR mirror: the screen shows the exact view of the VR camera.
+   The mirror has its own WebGL renderer and camera, so it works while
+   WebXR renders the stereo eyes and stays locked to the headset pose on
+   every frame (position, rotation and lens). */
 function ensureVrMirror() {
   if (vrMirror) return vrMirror;
-  const c = document.createElement('canvas');
-  c.id = 'vrMirror';
-  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:none;background:#000;';
-  document.body.append(c);
-  vrMirror = c;
-  return c;
+  const wrap = document.createElement('div');
+  wrap.id = 'vrMirror';
+  wrap.setAttribute('aria-hidden', 'true');
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:2;display:none;background:#04060d;pointer-events:none;overflow:hidden;font-family:system-ui,sans-serif;';
+  const view = document.createElement('canvas');
+  view.id = 'vrMirrorView';
+  view.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+  wrap.appendChild(view);
+  const frame = document.createElement('div');
+  frame.style.cssText = 'position:absolute;inset:0;border:2px solid rgba(232,196,106,.28);box-shadow:inset 0 0 120px rgba(4,7,16,.55);';
+  wrap.appendChild(frame);
+  const badge = document.createElement('div');
+  badge.style.cssText = 'position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:7px 16px;border-radius:999px;background:rgba(8,12,26,.74);border:1px solid rgba(232,196,106,.5);color:#f7f1e4;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;';
+  badge.innerHTML = '<span id="vrMirrorDot" style="width:8px;height:8px;border-radius:50%;background:#7fe0b0;box-shadow:0 0 10px #7fe0b0;"></span><span id="vrMirrorBadgeText">LIVE · Sinkron dengan VR</span>';
+  wrap.appendChild(badge);
+  const foot = document.createElement('div');
+  foot.id = 'vrMirrorFoot';
+  foot.style.cssText = 'position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(8,12,26,.68);border:1px solid rgba(232,196,106,.28);color:#cbb98a;font-size:12px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;';
+  wrap.appendChild(foot);
+  document.body.appendChild(wrap);
+
+  const mr = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance', alpha: false });
+  mr.setPixelRatio(1);
+  mr.outputColorSpace = THREE.SRGBColorSpace;
+  mr.toneMapping = THREE.ACESFilmicToneMapping;
+  mr.toneMappingExposure = renderer.toneMappingExposure;
+  /* shadows stay off in the mirror so the headset keeps full frame rate */
+  mr.shadowMap.enabled = false;
+  const cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.08, 700);
+  /* the main scene environment belongs to the main WebGL context; the
+     mirror renderer builds its own copy for its context */
+  let env = null;
+  try {
+    const pmrem = new THREE.PMREMGenerator(mr);
+    env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  } catch { env = null; }
+
+  vrMirror = { wrap, view, badge, foot, renderer: mr, cam, env, lastW: 0, lastH: 0 };
+  return vrMirror;
+}
+
+const _mirrorPos = new THREE.Vector3();
+const _mirrorQuat = new THREE.Quaternion();
+function updateVrMirror(now) {
+  /* only a real headset session needs a screen mirror; the desktop screen
+     preview already shows the first-person VR camera */
+  const live = !!vr?.active;
+  if (!live) {
+    if (vrMirror && vrMirror.wrap.style.display !== 'none') vrMirror.wrap.style.display = 'none';
+    if (vrFullscreenRequested) {
+      vrFullscreenRequested = false;
+      if (vrAutoFullscreen) {
+        vrAutoFullscreen = false;
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            const ex = document.exitFullscreen || document.webkitExitFullscreen;
+            if (ex) Promise.resolve(ex.call(document)).catch(() => {});
+          }
+        } catch { /* ignore */ }
+      }
+    }
+    return;
+  }
+  const m = ensureVrMirror();
+  if (m.wrap.style.display !== 'block') m.wrap.style.display = 'block';
+  if (vr?.active && !vrFullscreenRequested) { vrFullscreenRequested = true; vrAutoFullscreen = true; enterFullscreen(); }
+
+  /* pixel size follows the window; capped so the mirror pass stays light */
+  const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+  const maxW = vr?.active ? 960 : 1280;
+  const scale = Math.min(1, maxW / w);
+  const rw = Math.max(2, Math.round(w * scale)), rh = Math.max(2, Math.round(h * scale));
+  if (m.lastW !== rw || m.lastH !== rh) {
+    m.lastW = rw; m.lastH = rh;
+    m.renderer.setSize(rw, rh, false);
+  }
+
+  const cam = m.cam;
+  cam.aspect = w / h;
+  /* copy the pose and lens of the real WebXR head camera */
+  const xrCam = renderer.xr.getCamera && renderer.xr.getCamera();
+  if (xrCam) {
+    xrCam.getWorldPosition(_mirrorPos);
+    xrCam.getWorldQuaternion(_mirrorQuat);
+    const eye = xrCam.cameras && xrCam.cameras[0];
+    cam.fov = eye ? eye.fov : 90;
+    cam.near = eye ? eye.near : camera.near;
+    cam.far = eye ? eye.far : camera.far;
+  } else {
+    camera.getWorldPosition(_mirrorPos);
+    camera.getWorldQuaternion(_mirrorQuat);
+    cam.fov = camera.fov || 75;
+    cam.near = camera.near;
+    cam.far = camera.far;
+  }
+  cam.position.copy(_mirrorPos);
+  cam.quaternion.copy(_mirrorQuat);
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld(true);
+
+  /* in the headset the mirror updates at ~30 fps so VR keeps full speed;
+     on a normal screen it follows every frame */
+  if (vr?.active && now - vrMirrorLastAt < 28) return;
+  vrMirrorLastAt = now;
+
+  const keepEnv = scene.environment;
+  if (m.env && keepEnv !== m.env) scene.environment = m.env;
+  try { m.renderer.render(scene, cam); } catch { /* mirror is non-critical */ }
+  if (m.env) scene.environment = keepEnv;
+
+  /* live info strip */
+  if (now - vrMirrorInfoAt > 300) {
+    vrMirrorInfoAt = now;
+    const clock = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const badgeText = m.badge.querySelector('#vrMirrorBadgeText');
+    if (badgeText) badgeText.textContent = 'LIVE · Sinkron dengan VR · ' + (vr?.device || vrDeviceLabel());
+    const hint = vr?.active
+      ? 'Kepala: lihat bebas · Stick kiri: jalan · Stick kanan: putar 360° · Trigger: aksi'
+      : 'Mouse: lihat 360° · WASD: jalan · Shift: lari · Esc: keluar';
+    m.foot.textContent = displayName() + ' · ' + locationName + ' · ' + clock + ' · ' + hint;
+  }
 }
 let dvrYaw = 0, dvrPitch = 0;
 let dvrPointerLocked = false;
@@ -150,8 +275,10 @@ function initThree() {
   controls.enablePan = false;
   controls.minDistance = 3.4;
   controls.maxDistance = 11;
-  controls.minPolarAngle = 0.25;
-  controls.maxPolarAngle = 1.49;
+  /* full 360° view: orbit all the way around (left/right) and from
+     straight above to straight below (up/down) */
+  controls.minPolarAngle = 0.001;
+  controls.maxPolarAngle = Math.PI - 0.001;
   controls.rotateSpeed = 0.65;
   controls.zoomSpeed = 0.8;
   controls.target.set(0, 1.2, 20);
@@ -167,8 +294,8 @@ function initThree() {
   previewControls.enablePan = false;
   previewControls.minDistance = 2.0;
   previewControls.maxDistance = 12;
-  previewControls.minPolarAngle = 0.35;
-  previewControls.maxPolarAngle = 1.62;
+  previewControls.minPolarAngle = 0.001;
+  previewControls.maxPolarAngle = Math.PI - 0.001;
   previewControls.target.set(0, 1.0, 0);
 
   previewScene.environment = envTex;
@@ -993,6 +1120,7 @@ function vrStart() {
 
 function toggleDesktopVr() {
   if (mode !== 'game' || !player) { ui.toast('Masuk ke dunia dulu sebelum mengaktifkan VR.'); return; }
+  if (freeLook) setFreeLook(false, true);
   if (desktopVr) {
     desktopVr = false;
     player.character.setFirstPerson?.(false);
@@ -1037,7 +1165,7 @@ function vrPanel() {
         <li>Buka <b>Meta Quest Browser</b>, lalu buka: <span class="text-[#e8c46a]">https://ratudigiverse-svg.github.io/Astravia/</span></li>
         <li>Buat akun atau masuk di headset, lalu buat karakter sampai berada di kota.</li>
         <li>Tekan tombol <b>🥽 VR</b> di pojok kanan atas. Mode VR langsung aktif penuh tanpa panel perantara.</li>
-        <li>Di dalam headset, pakai controller Quest 2. Layar perangkat lain tetap menjadi tampilan cermin.</li>
+        <li>Di dalam headset, pakai controller Quest 2. Layar ini langsung menjadi cermin VR: menampilkan pandangan yang sama dengan headset secara sinkron, lengkap dengan lokasi, nama, dan jam.</li>
       </ol>
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Tubuh & gerak bebas</p>
@@ -1045,7 +1173,7 @@ function vrPanel() {
       <p class="text-xs text-[#cbb98a] mt-1">Tidak ada batas area roomscale dari aplikasi. Stick kiri membawamu berjalan bebas ke seluruh Astravia tanpa terikat ukuran ruangan, dan langkah fisik di sekitar headset membuat tubuh avatar ikut bergerak bersama kepalamu.</p>
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Kontrol controller Quest 2</p>
-      <p class="text-xs text-[#cbb98a]">Stick kiri: jalan bebas · Stick kanan: putar 30° · Trigger: aksi atau lanjut dialog · A/X: lompat · B/Y: lari atau tutup panel · Tekan stick: lari · Grip kiri: pindah lokasi · Grip kanan: reset arah.</p>
+      <p class="text-xs text-[#cbb98a]">Stick kiri: jalan bebas · Stick kanan: putar arah pandang 360° secara halus · Kepala: lihat langit dan tanah bebas · Trigger: aksi atau lanjut dialog · A/X: lompat · B/Y: lari atau tutup panel · Tekan stick: lari · Grip kiri: pindah lokasi · Grip kanan: reset arah.</p>
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Sinkronisasi real-time</p>
       <p class="text-xs text-[#cbb98a]">Saat VR aktif, posisi pemain, avatar, nama, emote, dan aktivitas tetap dikirim ke ruang multiplayer yang sama. Pemain lain di HP/PC melihat avatarmu bergerak seperti biasa, dan kamu melihat mereka di dalam VR.</p>
@@ -1054,7 +1182,7 @@ function vrPanel() {
       <p class="text-xs text-[#cbb98a]">Kalau tidak punya headset, tekan tombol <b>🥽 VR</b> di kanan atas untuk masuk mode layar VR: tampilan orang pertama dengan tangan dan kaki terlihat, mouse untuk melihat, WASD untuk berjalan, Esc untuk keluar.</p>
     </div>
     <div class="card-item"><p class="gold text-sm mb-1">Bagikan tampilan VR</p>
-      <p class="text-xs text-[#cbb98a]">Saat mode VR aktif, tekan tombol di bawah untuk menangkap layar/tab ini, lalu bagikan lewat Zoom/Meet/WhatsApp Web atau cast ke TV agar orang lain melihat apa yang Anda lihat.</p>
+      <p class="text-xs text-[#cbb98a]">Saat mode VR aktif, layar ini otomatis menjadi cermin VR yang sinkron dengan pandangan headset. Tekan tombol di bawah untuk menangkap layar/tab ini, lalu bagikan lewat Zoom/Meet/WhatsApp Web atau cast ke TV agar orang lain melihat apa yang Anda lihat.</p>
       <button id="vrShareBtn" class="btn-soft w-full mt-2">📺 Bagikan Layar VR</button>
       <button id="vrFsBtn" class="btn-soft w-full mt-2">⛶ Layar Penuh</button>
     </div>
@@ -1069,12 +1197,58 @@ function vrPanel() {
   document.getElementById('vrFsBtn')?.addEventListener('click', () => { enterFullscreen(); });
 }
 
+/* ---------- pandangan bebas 360° (orang pertama, lihat langit & tanah) ---------- */
+function setFreeLook(on, silent) {
+  on = !!on;
+  if (on) {
+    if (mode !== 'game' || !player) { if (!silent) ui.toast('Masuk ke dunia dulu sebelum memakai pandangan 360°.'); return; }
+    if (vr?.active) { if (!silent) ui.toast('Matikan mode VR dulu sebelum memakai pandangan 360°.'); return; }
+    if (desktopVr) toggleDesktopVr();
+  }
+  if (on === freeLook) return;
+  freeLook = on;
+  const btn = $('#rot360Btn');
+  if (btn) btn.classList.toggle('on', on);
+  if (on) {
+    freeLookWasLocked = false;
+    freeLookDrag = false;
+    player.group.visible = true;
+    player.character.setFirstPerson?.(true);
+    if (nameLabel) nameLabel.visible = false;
+    controls.enabled = false;
+    /* start from the current view direction so the view does not jump */
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    dvrYaw = Math.atan2(-dir.x, -dir.z);
+    dvrPitch = Math.asin(Math.max(-1, Math.min(1, dir.y)));
+    try {
+      const lock = renderer.domElement.requestPointerLock();
+      /* some browsers reject the promise instead of firing pointerlockerror;
+         the mode stays active and the drag fallback takes over */
+      if (lock && typeof lock.catch === 'function') lock.catch(() => { freeLookWasLocked = false; });
+    } catch { /* ignore: drag fallback still works */ }
+    if (!silent) ui.toast('Pandangan 360° aktif. Gerakkan mouse untuk melihat langit dan tanah, WASD berjalan, Esc keluar.');
+  } else {
+    freeLookDrag = false;
+    freeLookWasLocked = false;
+    player.character.setFirstPerson?.(false);
+    if (nameLabel) nameLabel.visible = true;
+    player.group.visible = true;
+    controls.enabled = true;
+    try { if (document.pointerLockElement === renderer.domElement) document.exitPointerLock(); } catch { /* ignore */ }
+    try { resetCamera([player.pos.x, player.pos.y, player.pos.z]); } catch { /* ignore */ }
+    if (!silent) ui.toast('Pandangan 360° selesai.');
+  }
+}
+function toggleFreeLook() { setFreeLook(!freeLook); }
+
 function helpPanel() {
   const box = document.createElement('div');
   box.className = 'space-y-3 text-sm leading-relaxed';
   box.innerHTML = `
     <div class="card-item"><p class="gold text-sm mb-1">Kontrol</p>
-      <p class="text-xs text-[#cbb98a]">WASD / panah: bergerak · Shift: berlari · Space: lompat · E: interaksi · Mouse: putar kamera · Scroll: zoom.</p>
+      <p class="text-xs text-[#cbb98a]">WASD / panah: bergerak · Shift: berlari · Space: lompat · E: interaksi · Mouse (seret): putar kamera 360° ke segala arah · Scroll: zoom.</p>
+      <p class="text-xs text-[#cbb98a] mt-1">Tombol 👁 360° di kanan atas: mode pandangan bebas orang pertama. Gerakkan mouse untuk menoleh ke segala arah 360° dan mendongak atau menunduk sampai melihat langit dan tanah. WASD tetap berjalan. Tekan Esc untuk keluar. Di mode VR juga bisa: mouse di layar VR, kepala dan stick kanan di headset.</p>
       <p class="text-xs text-[#cbb98a] mt-1">Lari memakai stamina. Bar ⚡ di kiri atas menunjukkan sisa stamina.</p>
       <p class="text-xs text-[#cbb98a] mt-1">Di layar sentuh: joystick kiri, tombol Aksi, Lari & Lompat di kanan.</p>
       <p class="text-xs text-[#cbb98a] mt-1">Meta Quest 2 / VR: tombol 🥽 VR di kanan atas. Kamu melihat tubuh, tangan, dan kaki sendiri. Stick kiri jalan bebas tanpa batas roomscale, stick kanan putar, Trigger aksi, A/X lompat, B/Y lari, Grip kiri pindah lokasi, Grip kanan reset arah.</p></div>
@@ -1729,7 +1903,7 @@ function bindInput() {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'Space' && !e.repeat) input.jump = true;
     if (e.code === 'KeyE' && !e.repeat) interact();
-    if (e.code === 'Escape') { ui.closeDialog(); ui.closeModal(); closeYouTube(); try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: false, at: Date.now() }); } catch { /* ignore */ } }
+    if (e.code === 'Escape') { if (freeLook) setFreeLook(false, true); ui.closeDialog(); ui.closeModal(); closeYouTube(); try { net.sendVideo({ id: ytGetCurrent().id, title: ytGetCurrent().title, playing: false, at: Date.now() }); } catch { /* ignore */ } }
     if (e.code === 'KeyM' && !e.repeat) showMap();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -1841,6 +2015,7 @@ function bindInput() {
       else if (p === 'emote') emotePanel();
       else if (p === 'mabar') multiplayerPanel();
       else if (p === 'help') helpPanel();
+      else if (p === 'rot360') toggleFreeLook();
       else if (p === 'vr') vrStart();
       else if (p === 'logout') logOut();
     };
@@ -2300,17 +2475,47 @@ async function boot() {
 
   try { startSharedRoom(); } catch { /* ignore */ }
   bindInput();
-  /* desktop VR: pointer lock + mouse look */
+  /* desktop VR and free look 360°: pointer lock + mouse look, with a drag fallback */
+  const applyLook = (dx, dy) => {
+    dvrYaw -= dx * 0.0025;
+    dvrPitch -= dy * 0.0025;
+    /* full look up to the sky and down to the ground; yaw turns 360° */
+    if (dvrPitch < -Math.PI / 2) dvrPitch = -Math.PI / 2;
+    if (dvrPitch > Math.PI / 2) dvrPitch = Math.PI / 2;
+  };
   document.addEventListener('pointerlockchange', () => {
     dvrPointerLocked = (document.pointerLockElement === renderer.domElement);
+    if (dvrPointerLocked) freeLookWasLocked = true;
+    /* leaving pointer lock (Esc) ends the free look mode cleanly */
+    else if (freeLook && freeLookWasLocked) { freeLookWasLocked = false; setFreeLook(false, true); }
+  });
+  document.addEventListener('pointerlockerror', () => {
+    /* pointer lock is not allowed here: keep the mode and look by dragging */
+    freeLookWasLocked = false;
+    if (freeLook) ui.toast('Seret mouse ke kiri/kanan/atas/bawah untuk melihat ke segala arah.');
   });
   renderer.domElement.addEventListener('mousemove', (e) => {
-    if (!desktopVr || !dvrPointerLocked) return;
-    dvrYaw -= (e.movementX || 0) * 0.0025;
-    dvrPitch -= (e.movementY || 0) * 0.0025;
-    if (dvrPitch < -1.2) dvrPitch = -1.2;
-    if (dvrPitch > 1.2) dvrPitch = 1.2;
+    if (!dvrPointerLocked || !(desktopVr || freeLook)) return;
+    applyLook(e.movementX || 0, e.movementY || 0);
   });
+  /* drag fallback (also works on touch): press and move to turn the view */
+  const lookDown = (e) => {
+    if (!freeLook || dvrPointerLocked) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    freeLookDrag = true;
+    freeLookPX = e.clientX; freeLookPY = e.clientY;
+  };
+  const lookMove = (e) => {
+    if (!freeLook || dvrPointerLocked || !freeLookDrag) return;
+    const dx = e.clientX - freeLookPX, dy = e.clientY - freeLookPY;
+    freeLookPX = e.clientX; freeLookPY = e.clientY;
+    applyLook(dx * 2.2, dy * 2.2);
+  };
+  const lookUp = () => { freeLookDrag = false; };
+  renderer.domElement.addEventListener('pointerdown', lookDown);
+  window.addEventListener('pointermove', lookMove);
+  window.addEventListener('pointerup', lookUp);
+  window.addEventListener('pointercancel', lookUp);
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -2504,8 +2709,8 @@ function loop(now) {
   if (vr?.active) {
     /* XR headset drives the camera; the rig follows the player */
     vr.update(dt, elapsed);
-  } else if (desktopVr) {
-    /* first-person desktop VR preview */
+  } else if (desktopVr || freeLook) {
+    /* first-person desktop VR preview / pandangan bebas 360° */
     player.facing = dvrYaw;
     player.group.rotation.y = dvrYaw;
     camera.position.set(player.pos.x, player.pos.y + 1.6, player.pos.z);
@@ -2524,6 +2729,10 @@ function loop(now) {
       /* perpustakaan punya 3 tingkat: kamera boleh naik sampai galeri atas */
       camera.position.y = Math.min(camera.position.y, currentLoc === 'library' ? 13.2 : 8.6);
     }
+    /* 360° view: keep the camera just above the floor so turning
+       under the player never puts it inside the ground */
+    const minCamY = player.pos.y + 0.3;
+    if (camera.position.y < minCamY) camera.position.y = minCamY;
   }
 
   updateProximity();
@@ -2552,31 +2761,8 @@ function loop(now) {
   }
 
   renderer.render(scene, camera);
-  /* mirror: keep the device screen in sync with the VR view */
-  const _mirror = ensureVrMirror();
-  if (vr?.active) {
-    if (!vrFullscreenRequested) { vrFullscreenRequested = true; vrAutoFullscreen = true; enterFullscreen(); }
-    _mirror.style.display = 'block';
-    const mw = _mirror.clientWidth || window.innerWidth;
-    const mh = _mirror.clientHeight || window.innerHeight;
-    if (_mirror.width !== mw || _mirror.height !== mh) { _mirror.width = mw; _mirror.height = mh; }
-    const mctx = _mirror.getContext('2d');
-    try { mctx.drawImage(renderer.domElement, 0, 0, mw, mh); } catch { /* ignore */ }
-  } else {
-    _mirror.style.display = 'none';
-    if (vrFullscreenRequested) {
-      vrFullscreenRequested = false;
-      if (vrAutoFullscreen) {
-        vrAutoFullscreen = false;
-        try {
-          if (document.fullscreenElement || document.webkitFullscreenElement) {
-            const ex = document.exitFullscreen || document.webkitExitFullscreen;
-            if (ex) Promise.resolve(ex.call(document)).catch(() => {});
-          }
-        } catch { /* ignore */ }
-      }
-    }
-  }
+  /* mirror: the screen shows the VR camera view, locked to the headset */
+  updateVrMirror(now);
 
   /* adaptive quality: keep movement smooth on low-power devices */
   if (!vr?.active) {
@@ -2637,6 +2823,12 @@ window.__ASTRAVIA = {
   get camera() { return camera; },
   get controls() { return controls; },
   get vr() { return vr; },
+  get desktopVr() { return desktopVr; },
+  toggleDesktopVr: () => toggleDesktopVr(),
+  get vrMirrorState() {
+    const m = vrMirror;
+    return m ? { visible: m.wrap.style.display === 'block', w: m.lastW, h: m.lastH, cam: m.cam.position.toArray(), quat: m.cam.quaternion.toArray(), fov: m.cam.fov } : { visible: false };
+  },
   get world() { return world; },
     openYouTube,
   closeYouTube,
