@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { floorHeightAt, stairHeightAt, STAIR } from './world.js?v=117';
+import { updateFootsteps } from './footsteps.js?v=1';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /* reusable vectors so the per-frame move code does not allocate */
@@ -189,6 +190,7 @@ export class Player {
     this.animName = 'walk';
     this.group.position.set(this.pos.x, this.pos.y, this.pos.z);
     this.group.rotation.y = this.facing;
+    updateFootsteps(dt, this);
     this.character.update(dt, { anim: 'walk', speed: sp });
   }
 
@@ -321,6 +323,7 @@ export class Player {
     } else {
       this.animName = 'idle';
     }
+    updateFootsteps(dt, this);
     this.character.update(dt, { anim: this.animName, speed: this.speed });
     this.jumpQueued = false;
   }
