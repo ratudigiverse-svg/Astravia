@@ -26,7 +26,7 @@ function ensure() {
   try {
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = 0.32;
+    master.gain.value = 0.26;
     if (ctx.createDynamicsCompressor) {
       /* kompresor kecil supaya suara langkah tidak pecah saat lari */
       const comp = ctx.createDynamicsCompressor();
@@ -113,7 +113,7 @@ function playStep(loc, running, speed, pan) {
   if (!canPlay()) return;
   const s = surfaceFor(loc);
   const t0 = ctx.currentTime + 0.001;
-  const vol = Math.min(1.05, 0.55 + speed / 16) * (running ? 1.05 : 1);
+  const vol = Math.min(1.05, 0.55 + speed / 16) * (running ? 0.72 : 1);
   const r = 0.92 + Math.random() * 0.16;
   /* tumit menapak: desis noise yang disaring */
   noiseBurst(t0, s.decay * (running ? 0.85 : 1), 'bandpass', s.band * r * (running ? 1.12 : 1), s.q,
@@ -123,7 +123,7 @@ function playStep(loc, running, speed, pan) {
   /* ujung kaki menggeser pasir/lantai */
   noiseBurst(t0 + 0.035, s.decay * 1.1, 'highpass', 900, 0.6, s.gain * vol * s.grit * 0.22, pan * 0.6);
   /* lari: ada gesekan tambahan saat menolak tanah */
-  if (running) noiseBurst(t0 + 0.09, 0.09, 'bandpass', s.band * 1.6 * r, 1.0, s.gain * vol * 0.18, -pan * 0.5);
+  if (running) noiseBurst(t0 + 0.09, 0.09, 'bandpass', s.band * 1.6 * r, 1.0, s.gain * vol * 0.12, -pan * 0.5);
 }
 
 function playJump(loc) {
