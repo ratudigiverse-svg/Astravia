@@ -12,11 +12,20 @@ const A = () => window.__ASTRAVIA || {};
    baru akan muncul sebagai pemberitahuan (lencana + banner) sampai pemain membukanya. */
 const ANNOUNCEMENTS = [
   {
+    id: '2026-12-22-pesawat',
+    date: '22 Desember 2026',
+    title: 'Tombol kotak pesan pindah ke pojok kanan atas',
+    lines: [
+      'Kotak Pesan & Pengumuman sekarang punya tombol sendiri berbentuk pesawat kertas di pojok kanan atas layar. Tombol ini selalu terlihat saat bermain.',
+      'Kalau ada pengumuman baru atau pesan dari teman, lencana angka di tombol pesawat kertas akan menyala.'
+    ]
+  },
+  {
     id: '2026-12-22-pesan',
     date: '22 Desember 2026',
     title: 'Kotak Pesan & Pengumuman sudah aktif',
     lines: [
-      'Semua pemberitahuan update sekarang muncul di sini. Kalau ada pengumuman baru, lencana di menu ✉ Pesan dan banner di menu utama akan menyala.',
+      'Semua pemberitahuan update sekarang muncul di sini. Kalau ada pengumuman baru, lencana di tombol pesawat kertas dan banner di menu utama akan menyala.',
       'Tab Obrolan bisa dipakai untuk membaca dan mengirim pesan ke teman yang online di dunia yang sama.'
     ]
   },
@@ -39,7 +48,10 @@ try { const raw = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); if (Array.
 const inbox = { messages: [], unreadChat: 0, tab: null, refs: null };
 
 function displayName() {
-  try { const m = $('#homeName'); if (m && m.textContent) return m.textContent; } catch { /* ignore */ }
+  try {
+    const m = /#homeName/ && $('#homeName');
+    if (m && m.textContent) return m.textContent;
+  } catch { /* ignore */ }
   return net.name || 'Explorer';
 }
 
@@ -209,55 +221,53 @@ function openFromHome() {
   setTimeout(() => openInbox(), 120);
 }
 
-/* pasang tombol Pesan, tombol home, dan banner pemberitahuan bila belum ada di HTML */
+/* pasang tombol pesawat kertas di pojok kanan atas + banner pemberitahuan di menu utama */
 function ensureUI() {
-  if (!document.getElementById('inboxStyle')) {
+  /* tombol lama di dalam bar menu / menu utama tidak dipakai lagi */
+  document.querySelectorAll('#hudBtns [data-panel="inbox"], #home [data-home="inbox"]').forEach((el) => el.remove());
+
+  if (!$('#inboxFabStyle')) {
     const st = document.createElement('style');
-    st.id = 'inboxStyle';
-    st.textContent = '#hud #hudBtns .hud-btn .hud-badge{position:absolute;right:10px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#e8c46a;color:#1a1408;font-size:10px;font-weight:700;font-style:normal;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(232,196,106,.65)}#hud #hudBtns .hud-btn .hud-badge[hidden]{display:none!important}';
+    st.id = 'inboxFabStyle';
+    st.textContent = `
+      #inboxFab{position:fixed;top:14px;right:14px;z-index:55;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;padding:0;cursor:pointer;pointer-events:auto;background:linear-gradient(150deg,rgba(42,52,86,.92),rgba(12,17,33,.95));border:1px solid rgba(232,196,106,.55);backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(3,6,16,.5),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+      #inboxFab svg{width:26px;height:26px;display:block;color:#e8c46a;filter:drop-shadow(0 2px 6px rgba(232,196,106,.45));transition:transform .25s ease}
+      #inboxFab:hover{border-color:#e8c46a;transform:translateY(-1px);box-shadow:0 12px 32px rgba(3,6,16,.55),0 0 20px rgba(232,196,106,.3)}
+      #inboxFab:hover svg{transform:translate(2px,-2px) rotate(-6deg)}
+      #inboxFab:active{transform:scale(.94)}
+      #inboxBadge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:#e8c46a;color:#1a1408;font-size:11px;font-weight:700;font-style:normal;display:inline-flex;align-items:center;justify-content:center;border:2px solid #0c1121;box-shadow:0 0 12px rgba(232,196,106,.8)}
+      #inboxBadge[hidden]{display:none!important}
+      @media (max-width:767px){#inboxFab{top:10px;right:10px;width:44px;height:44px;border-radius:14px}#inboxFab svg{width:23px;height:23px}}
+    `;
     document.head.appendChild(st);
   }
-  const btns = $('#hudBtns');
-  if (btns) {
-    let b = btns.querySelector('[data-panel="inbox"]');
-    if (!b) {
-      b = document.createElement('button');
-      b.className = 'hud-btn';
-      b.dataset.panel = 'inbox';
-      b.title = 'Pesan & Pengumuman';
-      b.setAttribute('aria-label', 'Pesan');
-      b.innerHTML = '<span>✉</span><em>Pesan</em><i id="inboxBadge" class="hud-badge" hidden></i>';
-      btns.insertBefore(b, btns.firstChild);
-    }
-    if (!b.dataset.inboxBound) {
-      b.dataset.inboxBound = '1';
-      let lastAt = 0;
-      b.addEventListener('click', (e) => {
-        const now = performance.now();
-        if (now - lastAt < 300) return;
-        lastAt = now;
-        e.preventDefault();
-        openInbox();
-      });
-    }
+
+  let fab = $('#inboxFab');
+  if (!fab) {
+    fab = document.createElement('button');
+    fab.id = 'inboxFab';
+    fab.type = 'button';
+    fab.title = 'Pesan & Pengumuman';
+    fab.setAttribute('aria-label', 'Pesan & Pengumuman');
+    fab.innerHTML = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21.6 2.4L2.7 10.1c-.9.4-.8 1.7.1 2l6.5 2.1 2.1 6.5c.3.9 1.6 1 2 .1l8.2-18.4c.3-.8-.4-1.4-1.2-1z" fill="currentColor"/><path d="M9.3 14.2L19.4 4.5" stroke="#0c1121" stroke-width="1.5" stroke-linecap="round"/></svg><i id="inboxBadge" hidden></i>`;
+    document.body.appendChild(fab);
   }
+  if (!fab.dataset.inboxBound) {
+    fab.dataset.inboxBound = '1';
+    let lastAt = 0;
+    fab.addEventListener('click', (e) => {
+      const now = performance.now();
+      if (now - lastAt < 300) return;
+      lastAt = now;
+      e.preventDefault();
+      openInbox();
+    });
+  }
+
   const home = $('#home');
   if (home) {
     const stack = home.querySelector('.mt-6.w-full.max-w-sm') || home.querySelector('[data-home="play"]')?.parentElement;
     if (stack) {
-      let hb = stack.querySelector('[data-home="inbox"]');
-      if (!hb) {
-        hb = document.createElement('button');
-        hb.type = 'button';
-        hb.dataset.home = 'inbox';
-        hb.className = 'btn-soft w-full';
-        hb.textContent = '✉ Pesan & Pengumuman';
-        stack.appendChild(hb);
-      }
-      if (!hb.dataset.inboxBound) {
-        hb.dataset.inboxBound = '1';
-        hb.addEventListener('click', (e) => { e.preventDefault(); openFromHome(); });
-      }
       let notice = $('#homeNotice');
       if (!notice) {
         notice = document.createElement('button');
