@@ -57,9 +57,11 @@
       </div>
     </div>
     <div class="cc-body flex-1 flex flex-col md:flex-row gap-2 md:gap-3 p-2 md:p-6 min-h-0">
+      <!-- options -->
       <div class="cc-panel-wrap w-full md:w-[360px] lg:w-[420px] order-2 md:order-1">
         <div id="ccPanel" class="glass panel-scroll w-full rounded-2xl p-3 md:p-4 overflow-y-auto max-h-[40vh] md:max-h-none"></div>
       </div>
+      <!-- preview -->
       <div id="ccPreview" class="preview-stage flex-1 relative order-1 md:order-2 min-h-0">
         <div id="ccAnimBar" class="absolute top-1 left-0 right-0 z-10 flex gap-1.5 px-2 overflow-x-auto no-scrollbar justify-start md:top-2 md:justify-center md:flex-wrap">
           <button class="chip cc-anim shrink-0" data-anim="Idle">Idle</button>
@@ -88,6 +90,7 @@
 
 <!-- ============ HUD ============ -->
 <div id="hud" class="fixed inset-0 z-40 pointer-events-none hidden">
+  <!-- top bar: brand and coins on the left, panel buttons on the right -->
   <div id="hudTop" class="absolute top-0 left-0 right-0 p-2 md:p-5 flex flex-wrap items-start justify-start gap-2 pointer-events-none">
     <div id="hudLeft" class="flex flex-wrap items-start gap-2 md:gap-3 min-w-0 flex-1 pointer-events-auto">
       <div class="glass rounded-2xl px-3 py-2 md:px-4 top-brand">
@@ -122,13 +125,16 @@
       </div>
       </div>
     </div>
+    
   </div>
 
+  <!-- stamina -->
   <div class="stamina-hud">
     <span class="stamina-bolt">⚡</span>
     <div class="stamina-track"><span id="staminaFill"></span></div>
   </div>
 
+  <!-- obrolan bersama (satu dunia, satu link) -->
   <div id="chatBox" class="pointer-events-auto">
     <div id="chatLog" class="hidden"></div>
     <div id="chatRow">
@@ -139,6 +145,7 @@
     <p id="chatStatus">Menghubungkan ke satu dunia…</p>
   </div>
 
+  <!-- quick travel -->
   <div class="absolute left-0 right-0 bottom-0 px-2 pb-2 md:px-5 md:pb-5 flex flex-col items-center gap-2 pointer-events-none">
     <div id="prompt" class="prompt hidden pointer-events-auto">
       <span class="key">E</span><span id="promptText">Interaksi</span>
@@ -146,10 +153,12 @@
     <div id="tpBar" class="tp-bar glass rounded-2xl p-1.5 flex gap-1 pointer-events-auto overflow-x-auto max-w-full no-scrollbar"></div>
   </div>
 
+  <!-- joystick (touch screens) -->
   <div id="stickZone" class="touch-only absolute left-3 bottom-[7.5rem] w-32 h-32 pointer-events-auto">
     <div class="stick-base"><div id="stickKnob" class="stick-knob"></div></div>
   </div>
 
+  <!-- action (touch screens) -->
   <div id="touchActions" class="touch-only absolute right-3 bottom-[7.5rem] flex flex-col gap-2 pointer-events-auto">
     <button id="touchAction" class="touch-btn">Aksi</button>
     <button id="touchRun" class="touch-btn">Lari</button>
@@ -157,6 +166,7 @@
   </div>
 </div>
 
+<!-- ============ DIALOG ============ -->
 <div id="dialog" class="fixed inset-0 z-[60] hidden items-end md:items-center justify-center p-0 md:p-6">
   <div class="glass-strong w-full max-w-2xl rounded-t-2xl md:rounded-2xl p-4 md:p-6 pointer-events-auto max-h-[88dvh] flex flex-col">
     <div class="flex items-start justify-between gap-3">
@@ -174,6 +184,7 @@
   </div>
 </div>
 
+<!-- ============ MODAL ============ -->
 <div id="modal" class="fixed inset-0 z-[65] hidden items-end md:items-center justify-center p-0 md:p-6">
   <div id="modalCard" class="glass-strong relative w-full max-w-3xl rounded-t-2xl md:rounded-2xl p-4 md:p-6 panel-scroll overflow-y-auto max-h-[90dvh]">
     <div class="flex items-center justify-between mb-3">
@@ -184,6 +195,7 @@
   </div>
 </div>
 
+<!-- ============ MINIGAME ============ -->
 <div id="mini" class="fixed inset-0 z-[68] hidden items-end md:items-center justify-center p-0 md:p-6">
   <div class="mini-card glass-strong w-full max-w-3xl rounded-t-2xl md:rounded-2xl p-4 md:p-6 max-h-[90dvh] overflow-y-auto panel-scroll">
     <div class="flex items-center justify-between gap-2">
@@ -200,11 +212,12 @@
   </div>
 </div>
 
+<!-- ============ FLIPBOOK READER ============ -->
 <div id="reader" class="fixed inset-0 z-[66] hidden items-center justify-center p-2 md:p-6">
   <div class="reader-bg absolute inset-0"></div>
   <div id="readerCard" class="glass-strong relative w-full max-w-4xl rounded-3xl p-3 md:p-5 pointer-events-auto">
     <div class="flex items-center justify-between gap-2 mb-2 md:mb-3">
-      <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center gap-2 md:gap-3 min-w-0">
         <div class="npcmark shrink-0" id="readerIcon">📖</div>
         <div class="min-w-0">
           <p id="readerTitle" class="title-font text-sm md:text-lg truncate">Buku</p>
@@ -257,7 +270,7 @@
       <button id="readerAgain" class="btn-soft">↺ Baca Lagi</button>
       <button id="readerEnter" class="btn-gold">✦ Masuk Dunia Cerita</button>
     </div>
-    <div class="flex items-center justify-between gap-3 mt-2 md:mt-3">
+    <div class="flex items-center gap-3 mt-2 md:mt-3">
       <p id="readerPageInfo" class="text-[11px] text-[#cbb98a] shrink-0">Halaman 1</p>
       <div class="reader-progress flex-1"><span id="readerProgFill"></span></div>
       <p id="readerHint" class="text-[10px] text-[#9aa0b8] hidden sm:block">Klik/tarik sudut halaman, atau geser</p>
@@ -265,6 +278,8 @@
   </div>
 </div>
 
+
+<!-- ============ YOUTUBE SCREEN PLAYER: melayang, tidak menutup game ============ -->
 <div id="ytPlayer" class="yt-dock hidden">
   <div class="glass-strong yt-box">
     <div class="yt-head">
@@ -279,7 +294,7 @@
       <button id="ytPlayPause" class="btn-gold">⏸ Jeda</button>
       <button id="ytMiniBtn" class="btn-soft">⤓ Kecilkan</button>
     </div>
-    <div class="yt-owner-panel" class="yt-owner">
+    <div id="ytOwnerPanel" class="yt-owner">
       <p class="yt-owner-title">Pengaturan pemilik layar kota</p>
       <p id="ytOwnerNote" class="yt-owner-note">Hanya pemilik yang bisa mengganti video.</p>
       <label class="yt-label" id="ytPinLabel">PIN pemilik</label>
@@ -296,13 +311,15 @@
   </div>
 </div>
 
+
+<!-- ============ MENU UTAMA (home screen) ============ -->
 <div id="home" class="fixed inset-0 z-[72] hidden">
   <div class="auth-bg absolute inset-0"></div>
   <div class="stars-mini"></div>
   <div class="relative h-full w-full flex flex-col items-center justify-center px-4 py-6 overflow-y-auto panel-scroll">
     <div class="text-center">
       <div class="brand-mark mx-auto mb-4"></div>
-      <h1 class="title-font text-4xl md:text-6xl tracking-[0.35em] text-[#f7f1e4]">ASTRAVIA</h1>
+      <h1 class="title-font text-4xl md:text-6xl tracking-[0.3em] text-[#f7f1e4]">ASTRAVIA</h1>
       <p class="mt-2 text-[#cbb98a] tracking-[0.25em] text-[10px] md:text-xs uppercase">A Universe of Endless Wonders</p>
       <p class="mt-4 text-sm text-[#d8dcf2]">Halo, <b id="homeName">Explorer</b> · <span class="gold"><span id="homeCoins">0</span> koin</span></p>
       <p id="homeQuestSummary" class="mt-1 text-[11px] text-[#cbb98a]"></p>
@@ -321,6 +338,7 @@
   </div>
 </div>
 
+<!-- ============ ACCOUNT GATE: Sign In / Sign Up sebelum masuk game ============ -->
 <div id="authGate" class="fixed inset-0 z-[95] hidden items-center justify-center p-3 md:p-6">
   <div class="auth-bg absolute inset-0"></div>
   <div class="glass-strong auth-card relative w-full max-w-md rounded-3xl p-5 md:p-7">
@@ -362,13 +380,29 @@
       <input id="authDevPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" class="yt-input auth-input" placeholder="Masukkan PIN pemilik" />
       <label class="yt-label" id="authDevPinConfirmLabel" for="authDevPinConfirm" style="display:none">Ulangi PIN pemilik</label>
       <input id="authDevPinConfirm" type="password" inputmode="numeric" autocomplete="off" maxlength="12" class="yt-input auth-input" placeholder="Ulangi PIN yang sama" style="display:none" />
-      <label class="yt-label">Link YouTube baru</label>
-      <input id="ytLinkInput" type="text" inputmode="url" autocomplete="off" class="yt-input" placeholder="Tempel link YouTube, contoh: https://www.youtube.com/watch?v=..." disabled />
-      <label class="yt-label">Judul tampil</label>
-      <input id="ytVideoTitle" type="text" maxlength="60" autocomplete="off" class="yt-input" placeholder="Judul video" disabled />
-      <p class="yt-owner-note">PIN disimpan hanya di perangkat ini. Ingat PIN-nya baik-baik. Bila lupa, beri tahu saya untuk mengatur ulang dari kode game.</p>
+      <button id="authDevBtn" type="button" class="btn-soft w-full auth-big">Saya pemilik — masuk sebagai Astra Develop</button>
+      <div id="authDevSlots" class="space-y-2" style="display:none">
+        <p class="text-center text-[12px] text-[#cbb98a]">Pilih akun Astra Develop di perangkat ini:</p>
+        <button id="authDev1Btn" type="button" class="btn-gold w-full auth-big">Astra Develop 1</button>
+        <button id="authDev2Btn" type="button" class="btn-soft w-full auth-big">Astra Develop 2</button>
+      </div>
     </div>
-    <p id="ytHint" class="yt-hint">Kamu tetap bisa berjalan dan memutar kamera. Video tetap terputar saat diperkecil. Tekan Esc atau tombol Kecilkan untuk memperkecil.</p>
+    <p class="text-center text-[11px] text-[#9aa0b8] mt-3 leading-relaxed">Di perangkat ini bisa ada dua akun Astra Develop (1 dan 2). Keduanya memakai PIN pemilik yang sama dan keduanya bisa membuka panel video layar kota. Pemain lain hanya menonton dari layar besar di atas kota.</p>
+  </div>
+</div>
+
+<!-- toast -->
+<div id="toastWrap" class="fixed top-20 md:top-24 left-1/2 -translate-x-1/2 z-[75] flex flex-col gap-2 items-center pointer-events-none"></div>
+<div id="emoteLayer" class="fixed inset-0 z-[45] pointer-events-none"></div>
+
+<!-- satu dunia: semua pemain memakai ruang kota yang sama -->
+
+<!-- ============ PUTAR HP: wajib landscape di HP ============ -->
+<div id="rotateGate" class="rotate-gate" aria-hidden="true">
+  <div class="rotate-box glass-strong">
+    <div class="rotate-icon" aria-hidden="true"><span class="rotate-phone">▯</span><span class="rotate-arrow">⟳</span></div>
+    <h2 class="title-font">Putar HP kamu</h2>
+    <p>ASTRAVIA dimainkan menyamping (landscape).<br/>Putar HP ke posisi menyamping untuk masuk.</p>
   </div>
 </div>
 
