@@ -1,7 +1,7 @@
 import {
   SPECIES, HAIR_STYLES, FACE_SHAPES, BODY_TYPES, EYE_SHAPES, EXPRESSIONS, BROW_STYLES, LIPSTICKS,
   EAR_STYLES, TAIL_TYPES, defaultConfig, randomConfig, speciesPreset, SHOES, SOCKS
-} from './character.js?v=126';
+} from './character.js?v=130';
 import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=111';
 import { OUTFITS } from './store.js?v=110';
 import { ui } from './ui.js?v=110';
@@ -261,7 +261,7 @@ export class CharacterStudio {
     ]));
     p.appendChild(this.row('Tanda Kepala', [
       this.chip('Bulan', (c.faceMark || 'moon') === 'moon', () => { c.faceMark = 'moon'; this.refresh(); }),
-      this.chip('Bintang', c.faceMark === 'star', () => { c.faceMark = 'star'; this.refresh(); }),
+      this.chip('Bulan', c.faceMark === 'star', () => { c.faceMark = 'star'; this.refresh(); }),
       this.chip('Tanpa', c.faceMark === 'none', () => { c.faceMark = 'none'; this.refresh(); })
     ]));
     p.appendChild(this.row('Cahaya', [
