@@ -1,7 +1,7 @@
 import {
   SPECIES, HAIR_STYLES, FACE_SHAPES, BODY_TYPES, EYE_SHAPES, EXPRESSIONS, BROW_STYLES, LIPSTICKS,
   EAR_STYLES, TAIL_TYPES, defaultConfig, randomConfig, speciesPreset, SHOES, SOCKS
-} from './character.js?v=120';
+} from './character.js?v=124';
 import { COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS } from './theme.js?v=111';
 import { OUTFITS } from './store.js?v=110';
 import { ui } from './ui.js?v=110';
@@ -222,7 +222,7 @@ export class CharacterStudio {
     Object.entries(SPECIES).forEach(([key, s]) => {
       const card = document.createElement('button');
       card.className = 'card-item text-left' + (c.species === key ? ' ring-1 ring-[#e8c46a]' : '');
-      card.innerHTML = `<p class=\"text-sm gold\">${s.name}</p><p class=\"text-[10px] text-[#9aa0b8]\">${s.mix}</p><p class=\"text-[10px] mt-1 leading-snug text-[#cbb98a]\">${s.desc}</p>`;
+      card.innerHTML = `<p class="text-sm gold">${s.name}</p><p class="text-[10px] text-[#9aa0b8]">${s.mix}</p><p class="text-[10px] mt-1 leading-snug text-[#cbb98a]">${s.desc}</p>`;
       card.addEventListener('click', () => { this.cfg = speciesPreset(c, key); this.refresh(); });
       grid.appendChild(card);
     });
