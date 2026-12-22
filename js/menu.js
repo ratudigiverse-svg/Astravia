@@ -58,3 +58,6 @@ if (!document.querySelector('link[rel="icon"]')) {
   icon.href = 'favicon.svg';
   document.head.appendChild(icon);
 }
+
+/* muat kotak Pesan & Pengumuman */
+try { import('./inbox.js?v=1').catch(() => {}); } catch { /* ignore */ }
