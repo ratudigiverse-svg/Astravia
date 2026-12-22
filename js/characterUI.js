@@ -123,7 +123,6 @@ export class CharacterStudio {
     if (this.el.nameCard) this.el.nameCard.textContent = c.name || 'Explorer';
     if (this.el.typeCard) this.el.typeCard.textContent = c.type === 'spirit' ? 'Roh Bulan Astral' : c.type === 'hybrid' ? 'Hybrid Astral · ' + (SPECIES[c.species]?.name || '') : 'Human';
 
-    /* category */
     p.appendChild(this.row('Kategori Karakter', [
       this.chip('Human', c.type === 'human', () => { this.cfg = { ...c, type: 'human', species: 'human' }; this.refresh(); }),
       this.chip('Hybrid Astral', c.type === 'hybrid', () => {
@@ -144,7 +143,6 @@ export class CharacterStudio {
     if (c.type === 'spirit') { p.scrollTop = scroll; requestAnimationFrame(this.syncFade); return; }
 
     p.appendChild(this.divider());
-    /* outfit common */
     p.appendChild(this.row('Outfit',
       OUTFITS.map((o) => this.chip(o.name.replace(' Outfit', ''), c.outfit === o.id,
         () => { c.outfit = o.id; this.refresh(); }, this.isLocked('outfit', o.id)))
@@ -222,7 +220,7 @@ export class CharacterStudio {
     Object.entries(SPECIES).forEach(([key, s]) => {
       const card = document.createElement('button');
       card.className = 'card-item text-left' + (c.species === key ? ' ring-1 ring-[#e8c46a]' : '');
-      card.innerHTML = `<p class="text-sm gold">${s.name}</p><p class="text-[10px] text-[#9aa0b8]">${s.mix}</p><p class="text-[10px] mt-1 leading-snug text-[#cbb98a]">${s.desc}</p>`;
+      card.innerHTML = `<p class=\"text-sm gold\">${s.name}</p><p class=\"text-[10px] text-[#9aa0b8]\">${s.mix}</p><p class=\"text-[10px] mt-1 leading-snug text-[#cbb98a]\">${s.desc}</p>`;
       card.addEventListener('click', () => { this.cfg = speciesPreset(c, key); this.refresh(); });
       grid.appendChild(card);
     });
