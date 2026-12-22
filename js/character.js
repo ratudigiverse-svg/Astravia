@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createAnimeHuman, SHOES, SOCKS } from './characterAnime.js?v=3';
+export { SHOES, SOCKS } from './characterAnime.js?v=3';
 import {
   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
@@ -101,11 +104,11 @@ export function defaultConfig(type = 'human', species = 'lunara') {
   }
   return {
     type: 'human', name: 'Explorer', species: 'human', gender: 'perempuan', body: 'normal',
-    faceShape: 'oval', skin: 'Peach', hairStyle: 'long', hairColor: 'Espresso',
-    eyeShape: 'almond', eyeColor: 'Violet', expression: 'smile',
+    faceShape: 'oval', skin: 'Peach', hairStyle: 'long', hairColor: 'Silver',
+    eyeShape: 'almond', eyeColor: 'Ice', expression: 'smile',
     freckles: false, faceMark: 'none', browStyle: 'natural',
-    outfit: 'casual', outfitColor: 'Cosmic Purple', accentColor: 'Champagne Gold',
-    accessory: '', hat: '', shoes: 'sneaker'
+    outfit: 'gown', outfitColor: 'Champagne', accentColor: 'Champagne Gold',
+    accessory: 'jewelry', hat: '', shoes: 'sandals', socks: 'none'
   };
 }
 
@@ -269,6 +272,7 @@ function addFlat(parent,w,h,mat,x,y,z){ const m=new THREE.Mesh(new THREE.PlaneGe
 export function createCharacter(config) {
   const cfg = { ...defaultConfig(config?.type || 'human'), ...config };
   if (cfg.type === 'spirit') return createSpirit(cfg);
+  if (cfg.type !== 'hybrid') return createAnimeHuman(cfg);
   const root = new THREE.Group();
   const rig = new THREE.Group();
   root.add(rig);
@@ -1252,11 +1256,14 @@ function ribbonGeometry(points, { segments = 18, width = 0.07, twist = 0 } = {})
   return geo;
 }
 
-/* Optional GLB avatar loading with a safe procedural fallback. */
+/* Proper GLB/GLTF rigged avatar loading with procedural fallback.
+   Supports skeletal animation (mixer + clip actions), morph targets for
+   expressions, and material color customization from config. */
 export function loadGLB(url) {
   return new Promise((resolve) => {
     try {
       const loader = new GLTFLoader();
+      try { loader.setMeshoptDecoder(MeshoptDecoder); } catch (e) { /* ignore */ }
       loader.load(url, (gltf) => resolve(gltf), undefined, () => resolve(null));
     } catch (e) { resolve(null); }
   });
@@ -1265,9 +1272,10 @@ export function loadGLB(url) {
 export async function createAvatarWithFallback(config, glbUrl = 'assets/avatar.glb') {
   const gltf = await loadGLB(glbUrl);
   const built = createCharacter(config);
-  if (gltf && gltf.scene) {
+  if (!gltf || !gltf.scene) return built;
+  try {
     const holder = new THREE.Group();
-    const src = gltf.scene;
+    const src = gltf.scene.clone(true);
     const bbox = new THREE.Box3().setFromObject(src);
     const size = bbox.getSize(new THREE.Vector3());
     const s = 1.75 / Math.max(0.001, size.y);
@@ -1275,18 +1283,54 @@ export async function createAvatarWithFallback(config, glbUrl = 'assets/avatar.g
     bbox.setFromObject(src);
     src.position.y = -bbox.min.y;
     holder.add(src);
+
+    const outfitColor = (config && config.outfitColor) ? config.outfitColor : null;
+    src.traverse((o) => {
+      if (o.isMesh && o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => {
+          if (m.color && outfitColor && m.name && /cloth|outfit|shirt|dress/i.test(m.name)) {
+            m.color.set(outfitColor);
+          }
+        });
+      }
+    });
+
     let mixer = null;
+    const actions = {};
     if (gltf.animations && gltf.animations.length) {
       mixer = new THREE.AnimationMixer(src);
-      gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
+      gltf.animations.forEach((clip) => {
+        const a = mixer.clipAction(clip);
+        actions[clip.name] = a;
+        a.play();
+      });
     }
+    const morphMeshes = [];
+    src.traverse((o) => { if (o.isMesh && o.morphTargetDictionary) morphMeshes.push(o); });
+
+    function setExpression(name) {
+      morphMeshes.forEach((m) => {
+        const dict = m.morphTargetDictionary || {};
+        Object.keys(dict).forEach((k) => {
+          const idx = dict[k];
+          if (m.morphTargetInfluences) m.morphTargetInfluences[idx] = (k.toLowerCase().includes(name.toLowerCase()) ? 1 : 0);
+        });
+      });
+    }
+
     return {
-      group: holder, config, mixer,
-      update(dt, st) { if (mixer) mixer.update(dt); },
+      group: holder, config, mixer, actions, morphMeshes,
+      update(dt, st) {
+        if (mixer) mixer.update(dt);
+        if (st && st.emote) setExpression(st.emote);
+      },
+      setEmote(name) { setExpression(name); },
       dispose() { disposeObject(holder); }
     };
+  } catch (e) {
+    return built;
   }
-  return built;
 }
 
 export function createNPC(name, cfg, emote = '✦') {
