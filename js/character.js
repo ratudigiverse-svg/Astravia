@@ -450,6 +450,13 @@ export function createCharacter(config) {
   const headMesh = addSphere(head, 0.198, skinMat, 0, 0.19, 0, 22);
   headMesh.scale.set(faceScale[0], faceScale[1], faceScale[2] * 0.95);
   head.scale.setScalar(chibi ? 1.6 : 1.1);
+  /* front surface of the head ellipsoid: keeps face features in front for every face shape */
+  const headRx = 0.198 * faceScale[0], headRy = 0.198 * faceScale[1], headRz = 0.198 * faceScale[2] * 0.95;
+  const headSurfaceZ = (x, y) => {
+    const nx = x / headRx, ny = (y - 0.19) / headRy;
+    return headRz * Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+  };
+  const FACE_LIFT = 0.004;
   if (!isHybrid) {
     /* human ears + optional earrings */
     [-1, 1].forEach((s) => {
@@ -477,8 +484,19 @@ export function createCharacter(config) {
   const eyes = new THREE.Group();
   head.add(eyes);
   const faceMatFlat = sakuraFaceMat(cfg);
-  const facePlane = addFlat(head, 0.34, 0.34, faceMatFlat, 0, 0.185, 0.175);
-  facePlane.rotation.x = -0.04;
+  /* curved face patch that hugs the head surface, so round / oval / heart / angular heads never cover the eyes */
+  const FACE_SIZE = 0.34, FACE_Y = 0.185;
+  const faceGeo = new THREE.PlaneGeometry(FACE_SIZE, FACE_SIZE, 16, 16);
+  const facePos = faceGeo.attributes.position;
+  for (let i = 0; i < facePos.count; i++) {
+    const fx = facePos.getX(i), fy = FACE_Y + facePos.getY(i);
+    facePos.setZ(i, headSurfaceZ(fx, fy) + FACE_LIFT);
+  }
+  facePos.needsUpdate = true;
+  faceGeo.computeBoundingSphere();
+  const facePlane = new THREE.Mesh(faceGeo, faceMatFlat);
+  facePlane.position.set(0, FACE_Y, 0);
+  head.add(facePlane);
   const mouth = new THREE.Group(); mouth.position.set(0, 0.1, 0.18); head.add(mouth);
   /* freckles and a small face mark */
   if (cfg.freckles) {
@@ -486,13 +504,13 @@ export function createCharacter(config) {
     [[0.1, 0.178, 0.165], [0.125, 0.168, 0.155], [0.085, 0.158, 0.172], [0.145, 0.185, 0.14],
      [-0.1, 0.178, 0.165], [-0.125, 0.168, 0.155], [-0.085, 0.158, 0.172], [-0.145, 0.185, 0.14],
      [0, 0.163, 0.196], [0.03, 0.158, 0.192], [-0.03, 0.158, 0.192]].forEach(([x, y, z]) => {
-      addSphere(head, 0.0065, fMat, x, y, z, 6);
+      addSphere(head, 0.0065, fMat, x, y, headSurfaceZ(x, y) + FACE_LIFT + 0.001, 6);
     });
   }
   if (cfg.faceMark === 'star') {
-    addMesh(head, new THREE.OctahedronGeometry(0.024), glowMat, 0.135, 0.262, 0.15).scale.set(1, 1, 0.4);
+    addMesh(head, new THREE.OctahedronGeometry(0.024), glowMat, 0.135, 0.262, headSurfaceZ(0.135, 0.262) + FACE_LIFT + 0.001).scale.set(1, 1, 0.4);
   } else if (cfg.faceMark === 'moon') {
-    const moon = addMesh(head, new THREE.TorusGeometry(0.024, 0.007, 5, 12, Math.PI * 1.4), accentMat, -0.135, 0.262, 0.15);
+    const moon = addMesh(head, new THREE.TorusGeometry(0.024, 0.007, 5, 12, Math.PI * 1.4), accentMat, -0.135, 0.262, headSurfaceZ(-0.135, 0.262) + FACE_LIFT + 0.001);
     moon.rotation.z = -0.7;
   }
 
