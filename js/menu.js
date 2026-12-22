@@ -49,3 +49,12 @@ if (menuBtn && menuList) {
     if (e.key === 'Escape' && !menuList.hidden) setMenuOpen(false);
   });
 }
+
+/* favicon: pasang link ikon bila halaman belum punya */
+if (!document.querySelector('link[rel="icon"]')) {
+  const icon = document.createElement('link');
+  icon.rel = 'icon';
+  icon.type = 'image/svg+xml';
+  icon.href = 'favicon.svg';
+  document.head.appendChild(icon);
+}
