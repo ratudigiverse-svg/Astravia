@@ -20,11 +20,15 @@ jobs:
         run: |
           curl -sL "https://astravia-baru-oz1wwp-preview.freebuff.site/index.html" -o index.html
           wc -c index.html
+      - name: Download main.js
+        run: |
+          curl -sL "https://astravia-baru-oz1wwp-preview.freebuff.site/js/main.js" -o js/main.js
+          wc -c js/main.js
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add js/characterAnime.js index.html
+          git add js/characterAnime.js index.html js/main.js
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Sync characterAnime.js and index.html from deployed site"
           git push
