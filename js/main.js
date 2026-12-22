@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=117';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=126';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=130';
 import { Player } from './player.js?v=118';
 import { ui } from './ui.js?v=110';
 import { CharacterStudio } from './characterUI.js?v=118';
@@ -311,6 +311,10 @@ function initThree() {
   const pBack = new THREE.SpotLight(0x9d86dd, 80, 18, 0.9, 0.6, 1.6);
   pBack.position.set(-2.6, 3.2, -2.6);
   previewScene.add(pBack);
+  /* soft front fill so the face and clothing folds read clearly while customizing */
+  const pFill = new THREE.DirectionalLight(0xfff2df, 1.35);
+  pFill.position.set(0.6, 1.55, 5.0);
+  previewScene.add(pFill);
 
   /* preview platform */
   const platform = new THREE.Mesh(
