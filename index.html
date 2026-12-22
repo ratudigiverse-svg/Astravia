@@ -111,6 +111,10 @@
       <button class="hud-btn" data-panel="emote" title="Emote" aria-label="Emote"><span>☺</span><em>Emote</em></button>
       <button class="hud-btn" data-panel="mabar" title="Mabar" aria-label="Mabar"><span>◌</span><em>Mabar</em></button>
       <button class="hud-btn" data-panel="help" title="Bantuan" aria-label="Bantuan"><span>?</span><em>Bantuan</em></button>
+      <button class="hud-btn" data-panel="map" title="Peta & teleport cepat" aria-label="Peta"><span>🗺</span><em>Peta</em></button>
+      <button class="hud-btn" data-panel="shop" title="Toko" aria-label="Toko"><span>🛍</span><em>Toko</em></button>
+      <button class="hud-btn" data-panel="quests" title="Misi Harian" aria-label="Misi Harian"><span>📜</span><em>Misi</em></button>
+      <button class="hud-btn" data-panel="home" title="Menu Utama" aria-label="Menu Utama"><span>⌂</span><em>Menu Utama</em></button>
       <button id="rot360Btn" type="button" class="hud-btn" data-panel="rot360" title="Pandangan bebas 360° — lihat langit dan tanah" aria-label="Pandangan bebas 360 derajat"><span>👁</span><em>360°</em></button>
       <button id="vrBtn" class="hud-btn vr-btn" data-panel="vr" title="Mode VR Meta Quest 2" aria-label="Mode VR"><span>🥽</span><em>VR</em></button>
       <button id="ytDevBtn" type="button" class="hud-btn yt-dev-btn hidden" title="Panel YouTube (Developer)" aria-label="Buka panel YouTube"><span>▶</span><em>YouTube</em></button>
@@ -306,6 +310,31 @@
 </div>
 
 
+<!-- ============ MENU UTAMA (home screen) ============ -->
+<div id="home" class="fixed inset-0 z-[72] hidden">
+  <div class="auth-bg absolute inset-0"></div>
+  <div class="stars-mini"></div>
+  <div class="relative h-full w-full flex flex-col items-center justify-center px-4 py-6 overflow-y-auto panel-scroll">
+    <div class="text-center">
+      <div class="brand-mark mx-auto mb-4"></div>
+      <h1 class="title-font text-4xl md:text-6xl tracking-[0.3em] text-[#f7f1e4]">ASTRAVIA</h1>
+      <p class="mt-2 text-[#cbb98a] tracking-[0.25em] text-[10px] md:text-xs uppercase">A Universe of Endless Wonders</p>
+      <p class="mt-4 text-sm text-[#d8dcf2]">Halo, <b id="homeName">Explorer</b> · <span class="gold"><span id="homeCoins">0</span> koin</span></p>
+      <p id="homeQuestSummary" class="mt-1 text-[11px] text-[#cbb98a]"></p>
+    </div>
+    <div class="mt-6 w-full max-w-sm flex flex-col gap-2.5">
+      <button type="button" data-home="play" class="btn-gold w-full">▶ Mulai Bermain</button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" data-home="map" class="btn-soft">🗺 Peta &amp; Teleport</button>
+        <button type="button" data-home="shop" class="btn-soft">🛍 Toko</button>
+        <button type="button" data-home="quests" class="btn-soft">📜 Misi Harian</button>
+        <button type="button" data-home="help" class="btn-soft">? Bantuan</button>
+      </div>
+    </div>
+    <p class="mt-5 text-[10px] text-[#9aa0b8] tracking-[0.2em] uppercase text-center">Satu dunia untuk semua penjelajah</p>
+  </div>
+</div>
+
 <!-- ============ ACCOUNT GATE: Sign In / Sign Up sebelum masuk game ============ -->
 <div id="authGate" class="fixed inset-0 z-[95] hidden items-center justify-center p-3 md:p-6">
   <div class="auth-bg absolute inset-0"></div>
@@ -376,5 +405,6 @@
 
 <script type="module" src="js/main.js?v=126"></script>
 <script type="module" src="js/menu.js?v=2"></script>
+<script type="module" src="js/extras.js?v=1"></script>
 </body>
 </html>
