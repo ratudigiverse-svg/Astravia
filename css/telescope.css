@@ -68,6 +68,8 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+  /* sisakan ruang untuk tombol Tutup di kanan atas agar tidak menimpa panel status */
+  padding-right: 112px;
 }
 .tel-panel {
   background: rgba(8, 16, 36, 0.62);
@@ -229,7 +231,7 @@
 }
 
 @media (max-width: 600px) {
+  .tel-hud-top { padding-right: 98px; }
   .tel-panel { min-width: 120px; font-size: 11px; padding: 6px 8px; }
   .tel-infocard { width: 220px; }
 }
-"
