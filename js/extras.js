@@ -104,18 +104,42 @@ window.addEventListener('keydown', (e) => {
 }, true);
 
 /* ---------------- peta & teleport cepat ---------------- */
+/* posisi tiap lokasi pada gambar peta (persen dari kotak peta) */
+const MAP_SHAPE = [
+  { id: 'story_hist', short: 'SEJARAH', x: 3, y: 4, w: 21 },
+  { id: 'library', short: 'PERPUSTAKAAN', x: 27, y: 4, w: 21 },
+  { id: 'story_atom', short: 'FABEL ATOM', x: 51, y: 4, w: 21 },
+  { id: 'story_nusa', short: 'NUSANTARA', x: 75, y: 4, w: 22 },
+  { id: 'observatory', short: 'OBSERVATORIUM', x: 11, y: 22, w: 22 },
+  { id: 'outdoor', short: 'OUTDOOR', x: 39, y: 22, w: 22 },
+  { id: 'mosque', short: 'MASJID', x: 67, y: 22, w: 22 },
+  { id: 'cafe', short: 'KAFE', x: 3, y: 41, w: 19 },
+  { id: 'city', short: 'KOTA ASTRAVIA', x: 36, y: 39, w: 28, main: true },
+  { id: 'mall', short: 'MALL', x: 78, y: 41, w: 19 },
+  { id: 'galaxy', short: 'GALAXY GALLERY', x: 7, y: 60, w: 24 },
+  { id: 'moon', short: 'MOONWALK', x: 38, y: 60, w: 24 },
+  { id: 'station', short: 'STASIUN', x: 69, y: 60, w: 24 },
+  { id: 'academy', short: 'AKADEMI AURORA', x: 20, y: 79, w: 26 },
+  { id: 'aurora', short: 'KOTA AURORA', x: 54, y: 79, w: 26 }
+];
+
 function showMap() {
   const box = document.createElement('div');
   box.className = 'space-y-3';
   const map = document.createElement('div');
   map.className = 'rounded-xl overflow-hidden border border-[#e8c46a]/30';
-  map.style.cssText = 'background:radial-gradient(circle at 50% 40%, #222b52, #0d1428 75%); min-height:240px; position:relative;';
-  map.innerHTML = `
-    <div style="position:absolute;left:50%;top:8%;transform:translateX(-50%);width:34%;height:20%;border:1px solid rgba(232,196,106,.5);border-radius:10px;background:rgba(247,241,228,.1);display:grid;place-items:center;font-size:11px;color:#e8c46a">PERPUSTAKAAN</div>
-    <div style="position:absolute;left:6%;top:44%;width:24%;height:18%;border:1px solid rgba(232,196,106,.4);border-radius:10px;background:rgba(217,167,199,.12);display:grid;place-items:center;font-size:11px">CAFÉ</div>
-    <div style="position:absolute;right:6%;top:44%;width:24%;height:18%;border:1px solid rgba(232,196,106,.4);border-radius:10px;background:rgba(143,123,214,.12);display:grid;place-items:center;font-size:11px">MALL</div>
-    <div style="position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:30%;height:16%;border:1px solid rgba(232,196,106,.4);border-radius:10px;background:rgba(127,185,174,.12);display:grid;place-items:center;font-size:11px">OUTDOOR</div>
-    <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;border:1px solid #e8c46a;display:grid;place-items:center;color:#e8c46a;font-size:18px">✦</div>`;
+  map.style.cssText = 'background:radial-gradient(circle at 50% 40%, #222b52, #0d1428 75%); height:300px; position:relative;';
+  map.innerHTML = MAP_SHAPE.map((s) => {
+    const loc = MAP_LOCATIONS.find((m) => m.id === s.id);
+    const icon = loc ? loc.icon : '✦';
+    const style = s.main
+      ? 'border:1px solid #e8c46a;border-radius:12px;background:rgba(232,196,106,.16);color:#f3dfa6;box-shadow:0 0 16px rgba(232,196,106,.25);'
+      : 'border:1px solid rgba(232,196,106,.4);border-radius:10px;background:rgba(247,241,228,.07);color:#eae4d4;';
+    return `<div style="position:absolute;left:${s.x}%;top:${s.y}%;width:${s.w}%;height:13%;${style}display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:2px;overflow:hidden;">
+      <span style="font-size:${s.main ? 16 : 13}px;line-height:1;">${icon}</span>
+      <span style="font-size:clamp(6.5px,1.5vw,10px);letter-spacing:.04em;line-height:1.1;">${esc(s.short)}</span>
+    </div>`;
+  }).join('');
   box.appendChild(map);
   const info = document.createElement('p');
   info.className = 'text-xs text-[#cbb98a]';
