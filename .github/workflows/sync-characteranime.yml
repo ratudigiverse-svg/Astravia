@@ -1,0 +1,30 @@
+name: Sync character files from deployed site
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download characterAnime.js
+        run: |
+          curl -sL "https://astravia-baru-oz1wwp-preview.freebuff.site/js/characterAnime.js" -o js/characterAnime.js
+          wc -c js/characterAnime.js
+      - name: Download index.html
+        run: |
+          curl -sL "https://astravia-baru-oz1wwp-preview.freebuff.site/index.html" -o index.html
+          wc -c index.html
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add js/characterAnime.js index.html
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Sync characterAnime.js and index.html from deployed site"
+          git push
