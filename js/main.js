@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=117';
-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=124';
+import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=126';
 import { Player } from './player.js?v=118';
 import { ui } from './ui.js?v=110';
 import { CharacterStudio } from './characterUI.js?v=118';
@@ -2378,7 +2378,7 @@ function authFinishAfterSignIn() {
     try { ytSyncDevButton(); } catch { /* ignore */ }
   } else {
     mode = 'preview';
-    const cfg = randomConfig(defaultConfig('human'));
+    const cfg = defaultConfig('human');
     cfg.name = displayName();
     buildPreview(cfg);
     ui.setLoading(1, 'Buat karaktermu');
@@ -2593,7 +2593,7 @@ async function boot() {
     try { ytSyncDevButton(); } catch { /* ignore */ }
   } else {
     mode = 'preview';
-    const cfg = randomConfig(defaultConfig('human'));
+    const cfg = defaultConfig('human');
     cfg.name = displayName();
     buildPreview(cfg);
     ui.setLoading(1, 'Buat karaktermu');

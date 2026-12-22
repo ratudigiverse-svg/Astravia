@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createAnimeHuman, SHOES, SOCKS } from './characterAnime.js?v=3';
-export { SHOES, SOCKS } from './characterAnime.js?v=3';
+import { createAnimeHuman, SHOES, SOCKS } from './characterAnime.js?v=5';
+export { SHOES, SOCKS } from './characterAnime.js?v=5';
 import {
   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
