@@ -26,6 +26,10 @@ index 323ac01..dd7f9d2 100644
  import {
    P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
    makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
+diff --git a/js/characterAnime.js b/js/characterAnime.js
+index 719ef5e..aa71def 100644
+--- a/js/characterAnime.js
++++ b/js/characterAnime.js
 @@ -33,6 +33,11 @@ function ball(parent, rx, ry, rz, material, x = 0, y = 0, z = 0, seg = 24) {
    m.scale.set(rx, ry, rz);
    return m;
