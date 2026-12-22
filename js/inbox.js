@@ -83,7 +83,16 @@ function updateHomeNotice() {
   }
 }
 
-function updateAll() { updateBadge(); updateHomeNotice(); }
+function updateAll() {
+  updateBadge();
+  updateHomeNotice();
+  /* sembunyikan tombol pesawat kertas saat panel/modal lain terbuka */
+  const fab = $('#inboxFab');
+  if (fab) {
+    const layerOpen = ['#modal', '#dialog'].some((s) => { const el = $(s); return el && !el.classList.contains('hidden'); });
+    fab.style.display = layerOpen ? 'none' : '';
+  }
+}
 
 function fmtTime(t) {
   try { return new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
@@ -230,7 +239,7 @@ function ensureUI() {
     const st = document.createElement('style');
     st.id = 'inboxFabStyle';
     st.textContent = `
-      #inboxFab{position:fixed;top:14px;right:14px;z-index:55;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;padding:0;cursor:pointer;pointer-events:auto;background:linear-gradient(150deg,rgba(42,52,86,.92),rgba(12,17,33,.95));border:1px solid rgba(232,196,106,.55);backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(3,6,16,.5),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+      #inboxFab{position:fixed;top:14px;right:14px;z-index:75;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;padding:0;cursor:pointer;pointer-events:auto;background:linear-gradient(150deg,rgba(42,52,86,.92),rgba(12,17,33,.95));border:1px solid rgba(232,196,106,.55);backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(3,6,16,.5),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
       #inboxFab svg{width:26px;height:26px;display:block;color:#e8c46a;filter:drop-shadow(0 2px 6px rgba(232,196,106,.45));transition:transform .25s ease}
       #inboxFab:hover{border-color:#e8c46a;transform:translateY(-1px);box-shadow:0 12px 32px rgba(3,6,16,.55),0 0 20px rgba(232,196,106,.3)}
       #inboxFab:hover svg{transform:translate(2px,-2px) rotate(-6deg)}
