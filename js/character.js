@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createAnimeHuman, SHOES, SOCKS } from './characterAnime.js?v=5';
-export { SHOES, SOCKS } from './characterAnime.js?v=5';
+import { createAnimeHuman, createAnimeHybrid, SHOES, SOCKS } from './characterAnime.js?v=10';
+export { SHOES, SOCKS } from './characterAnime.js?v=10';
 import {
   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
@@ -211,23 +211,18 @@ function sakuraFaceTexture(cfg){
   const hairHex = '#'+new THREE.Color(col(HAIR_COLORS,cfg.hairColor,0x4a3128)).getHexString();
   const lipHexV = cfg.lipstick ? '#'+new THREE.Color(lipHex(cfg.lipstickColor||'Pink')).getHexString() : '#b35a66';
   g.clearRect(0,0,512,512);
-  // mouth: small open smile like Sakura characters
   g.fillStyle=lipHexV;
   g.beginPath(); g.ellipse(256,392,26,18,0,0,Math.PI*2); g.fill();
   g.fillStyle='rgba(255,240,245,0.9)';
   g.beginPath(); g.ellipse(256,398,18,7,0,0,Math.PI*2); g.fill();
   if(cfg.expression==='laugh'){ g.fillStyle=lipHexV; g.beginPath(); g.ellipse(256,390,42,26,0,0,Math.PI*2); g.fill(); }
   if(cfg.expression==='surprised'){ g.fillStyle=lipHexV; g.beginPath(); g.ellipse(256,396,14,20,0,0,Math.PI*2); g.fill(); }
-  // blush
   g.fillStyle='rgba(240,140,160,0.42)';
   [150,362].forEach(x=>{ g.beginPath(); g.ellipse(x,352,34,14,0,0,Math.PI*2); g.fill(); });
-  // nose: tiny line
   g.strokeStyle='rgba(170,110,90,0.55)'; g.lineWidth=5; g.beginPath(); g.moveTo(256,330); g.lineTo(250,344); g.stroke();
-  // brows
   g.strokeStyle=hairHex; g.lineWidth=9; g.lineCap='round';
   g.beginPath(); g.moveTo(132,212); g.quadraticCurveTo(176,190,222,206); g.stroke();
   g.beginPath(); g.moveTo(290,206); g.quadraticCurveTo(336,190,380,212); g.stroke();
-  // eyes: tall oval anime eyes, upper lash line, iris gradient, highlights
   [176,336].forEach((x,idx)=>{
     const closed = cfg.expression==='wink' && idx===1;
     if(closed){
@@ -238,21 +233,16 @@ function sakuraFaceTexture(cfg){
     grd.addColorStop(0,'#2b1d3a'); grd.addColorStop(0.45,eyeColHex); grd.addColorStop(1,'#d9b8ff');
     g.fillStyle=grd;
     g.beginPath(); g.ellipse(x,262,34,52,0,0,Math.PI*2); g.fill();
-    // white of eye corners
     g.fillStyle='#ffffff';
     g.beginPath(); g.ellipse(x-20,275,9,17,0,0,Math.PI*2); g.fill();
     g.beginPath(); g.ellipse(x+20,275,9,17,0,0,Math.PI*2); g.fill();
-    // pupils
     g.fillStyle='#1d1426';
     g.beginPath(); g.ellipse(x,278,15,26,0,0,Math.PI*2); g.fill();
-    // big highlight + small highlight
     g.fillStyle='#ffffff';
     g.beginPath(); g.ellipse(x-9,234,10,13,0,0,Math.PI*2); g.fill();
     g.beginPath(); g.ellipse(x+12,296,6,8,0,0,Math.PI*2); g.fill();
-    // thick upper lash
     g.strokeStyle='#24172e'; g.lineWidth=12;
     g.beginPath(); g.ellipse(x,262,36,56,0,Math.PI*1.08,Math.PI*1.92); g.stroke();
-    // lower lash thin
     g.lineWidth=5;
     g.beginPath(); g.ellipse(x,262,33,52,0,Math.PI*0.15,Math.PI*0.85); g.stroke();
   });
@@ -272,6 +262,7 @@ function addFlat(parent,w,h,mat,x,y,z){ const m=new THREE.Mesh(new THREE.PlaneGe
 export function createCharacter(config) {
   const cfg = { ...defaultConfig(config?.type || 'human'), ...config };
   if (cfg.type === 'spirit') return createSpirit(cfg);
+  if (cfg.type === 'hybrid') return createAnimeHybrid(cfg);
   if (cfg.type !== 'hybrid') return createAnimeHuman(cfg);
   const root = new THREE.Group();
   const rig = new THREE.Group();
@@ -279,8 +270,7 @@ export function createCharacter(config) {
 
   const isHybrid = cfg.type === 'hybrid';
   /* pakaian baru dihapus: save lama yang memakai id itu kembali ke Elegant/Casual */
-  if (['campus','campusF','campusM','dress','gown','maid','gym','ymca','party'].includes(cfg.outfit)) cfg.outfit = female0(cfg) ? 'elegant' : 'casual';
-  function female0(c){ return (c.gender||'perempuan') !== 'laki-laki'; }
+  if (['campus','campusF','campusM','dress','gown','maid','gym','ymca','party'].includes(cfg.outfit)) cfg.outfit = (cfg.gender||'perempuan') !== 'laki-laki' ? 'elegant' : 'casual';
   const female = cfg.gender !== 'laki-laki';
   const bodyType = cfg.body || (female ? 'normal' : 'athletic');
   const skinColor = col(SKIN_TONES, cfg.skin, 0xf0c9a8);
@@ -309,16 +299,13 @@ export function createCharacter(config) {
     transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.3
   });
 
-  /* body scale by type */
   const widthScale = bodyType === 'athletic' ? 1.12 : bodyType === 'curvy' ? 1.12 : bodyType === 'slim' ? 0.92 : bodyType === 'petite' ? 0.95 : 1;
   const heightScale = bodyType === 'slim' ? 1.02 : bodyType === 'petite' ? 0.94 : bodyType === 'tall' ? 1.06 : 1;
-  /* chibi: badan lebih pendek dan kecil, kepala lebih besar */
   const chibi = cfg.type !== 'spirit';
   const bodyW = chibi ? widthScale * 0.86 : widthScale;
   const bodyH = chibi ? heightScale * 0.72 : heightScale;
   rig.scale.set(bodyW, bodyH, bodyW);
 
-  /* ---------- legs ---------- */
   const legs = {};
   const pantsMat = (cfg.outfit === 'astronaut') ? newMat(0xe9e2d3, { roughness: 0.6 })
     : (cfg.outfit === 'elegant') ? clothMat : newMat(new THREE.Color(outfitColor).multiplyScalar(0.45), { roughness: 0.65 });
@@ -354,23 +341,19 @@ export function createCharacter(config) {
       train.position.set(0, 0.5, -0.28); train.rotation.x = 0.35; rig.add(train);
     }
   }
-  /* hips */
   addSphere(rig, 0.15, pantsMat, 0, 0.84, 0).scale.set(1, 0.55, 0.78);
   if (!isDress) addCyl(rig, 0.172, 0.158, 0.1, pantsMat, 0, 0.85, 0, 14).scale.z = 0.8;
 
-  /* ---------- torso ---------- */
   const torso = new THREE.Group();
   rig.add(torso);
   const torsoMesh = addCyl(torso, 0.185, 0.155, 0.46, clothMat, 0, 1.06, 0, 14);
   torsoMesh.scale.z = 0.72;
   addSphere(torso, 0.19, clothMat, 0, 1.25, 0).scale.set(1, 0.55, 0.72);
-  /* neckline / belly accent */
   addBox(torso, 0.13, 0.05, 0.06, bellyMat, 0, 1.3, 0.11);
   if (cfg.outfit !== 'astronaut') addCyl(torso, 0.1, 0.105, 0.045, accentMat, 0, 1.325, 0, 12).scale.z = 0.78;
   if (isHybrid) {
     addSphere(torso, 0.11, bellyMat, 0, 1.0, 0.075).scale.set(1, 1.1, 0.35);
   }
-  /* outfit details */
   if (cfg.outfit === 'futuristic') {
     addBox(torso, 0.2, 0.012, 0.02, glowMat, 0, 1.18, 0.145);
     addBox(torso, 0.012, 0.22, 0.02, glowMat, 0.08, 1.07, 0.14);
@@ -401,14 +384,12 @@ export function createCharacter(config) {
     addCyl(torso, 0.19, 0.19, 0.07, accentMat, 0, 0.87, 0).scale.z = 0.75;
     addSphere(torso, 0.04, glowMat, 0, 1.31, 0.15);
   } else {
-    /* casual */
     const emblem = addBox(torso, 0.075, 0.075, 0.02, accentMat, 0, 1.11, 0.148);
     emblem.rotation.z = Math.PI / 4;
     addBox(torso, 0.2, 0.018, 0.02, accentMat, 0, 0.9, 0.145);
     addBox(torso, 0.16, 0.05, 0.12, newMat(0xe9dfc9, { roughness: 0.7 }), 0, 1.325, -0.01);
   }
 
-  /* ---------- arms ---------- */
   const arms = {};
   const sleeveMat = isDress ? skinMat : clothMat;
   ['L', 'R'].forEach((side) => {
@@ -431,7 +412,6 @@ export function createCharacter(config) {
       shoulder.add(fin);
     }
     if (cfg.outfit !== 'elegant') addCyl(shoulder, 0.052, 0.052, 0.028, accentMat, 0, -0.455, 0, 10);
-    /* thumb so the hands read as hands */
     const thumb = addSphere(shoulder, 0.022, skinMat, 0.045 * s, -0.535, 0.018, 8);
     thumb.scale.set(0.8, 1, 0.8);
     if (isHybrid) {
@@ -443,7 +423,6 @@ export function createCharacter(config) {
     arms[side] = shoulder;
   });
 
-  /* ---------- head ---------- */
   const headPivot = new THREE.Group();
   headPivot.position.set(0, 1.38, 0);
   rig.add(headPivot);
@@ -454,7 +433,6 @@ export function createCharacter(config) {
   const headMesh = addSphere(head, 0.198, skinMat, 0, 0.19, 0, 22);
   headMesh.scale.set(faceScale[0], faceScale[1], faceScale[2] * 0.95);
   head.scale.setScalar(chibi ? 1.6 : 1.1);
-  /* front surface of the head ellipsoid: keeps face features in front for every face shape */
   const headRx = 0.198 * faceScale[0], headRy = 0.198 * faceScale[1], headRz = 0.198 * faceScale[2] * 0.95;
   const headSurfaceZ = (x, y) => {
     const nx = x / headRx, ny = (y - 0.19) / headRy;
@@ -462,7 +440,6 @@ export function createCharacter(config) {
   };
   const FACE_LIFT = 0.004;
   if (!isHybrid) {
-    /* human ears + optional earrings */
     [-1, 1].forEach((s) => {
       const ear = addSphere(head, 0.05, skinMat, 0.192 * s, 0.185, -0.005, 12);
       ear.scale.set(0.5, 0.85, 0.66);
@@ -472,10 +449,8 @@ export function createCharacter(config) {
     });
   }
   if (isHybrid) {
-    /* muzzle / fur mask */
     addSphere(head, 0.11, bellyMat, 0, 0.115, 0.13).scale.set(1, 0.8, 0.6);
     addSphere(head, 0.03, darkMat, 0, 0.14, 0.225).scale.set(1.2, 0.8, 0.8);
-    /* cheek fur tufts */
     [-1, 1].forEach((s) => {
       const tuft = addMesh(head, new THREE.ConeGeometry(0.038, 0.11, 4), skinMat, 0.165 * s, 0.12, 0.075);
       tuft.rotation.z = s * 1.15;
@@ -484,11 +459,9 @@ export function createCharacter(config) {
       tuft2.rotation.z = s * 1.3;
     });
   }
-  /* Sakura flat anime face — one curved plane with painted eyes (SSS style) */
   const eyes = new THREE.Group();
   head.add(eyes);
   const faceMatFlat = sakuraFaceMat(cfg);
-  /* curved face patch that hugs the head surface, so round / oval / heart / angular heads never cover the eyes */
   const FACE_SIZE = 0.34, FACE_Y = 0.185;
   const faceGeo = new THREE.PlaneGeometry(FACE_SIZE, FACE_SIZE, 16, 16);
   const facePos = faceGeo.attributes.position;
@@ -502,7 +475,6 @@ export function createCharacter(config) {
   facePlane.position.set(0, FACE_Y, 0);
   head.add(facePlane);
   const mouth = new THREE.Group(); mouth.position.set(0, 0.1, 0.18); head.add(mouth);
-  /* freckles and a small face mark */
   if (cfg.freckles) {
     const fMat = newMat(isHybrid ? 0xf3e2cf : 0xb9826a, { roughness: 0.85 });
     [[0.1, 0.178, 0.165], [0.125, 0.168, 0.155], [0.085, 0.158, 0.172], [0.145, 0.185, 0.14],
@@ -518,7 +490,6 @@ export function createCharacter(config) {
     moon.rotation.z = -0.7;
   }
 
-  /* ---------- human hair ---------- */
   const hairParts = [];
   if (!isHybrid) {
     const style = ['sakura','butterfly','wolfcut','hime','sidetail'].includes(cfg.hairStyle) ? 'long' : (cfg.hairStyle || 'short');
@@ -600,7 +571,6 @@ export function createCharacter(config) {
     if (hairParts.length) hairParts.forEach((p) => { p.userData.baseRotZ = p.rotation.z; });
   }
 
-  /* ---------- hybrid ears / horns ---------- */
   const ears = [];
   if (isHybrid) {
     const earStyle = cfg.earStyle || 'pointed';
@@ -622,7 +592,6 @@ export function createCharacter(config) {
         if (shape === 'long') {
           addCyl(ear, r * 0.55, r, h, skinMat, 0, h * 0.42, 0, 8);
         } else {
-          // rounded, non-pointy ear
           const eb = addSphere(ear, r, skinMat, 0, h * 0.42, 0, 12);
           eb.scale.set(0.72, 1.18, 0.62);
         }
@@ -639,7 +608,6 @@ export function createCharacter(config) {
         horn.position.set(x, y, z);
         head.add(horn);
         const h = 0.2 + Math.random() * 0.08;
-        // rounded horn (no sharp tip)
         const cap = new THREE.CapsuleGeometry(0.032, h * 0.7, 6, 10);
         addMesh(horn, cap, glowMat, 0, h * 0.45, 0);
         const cap2 = new THREE.CapsuleGeometry(0.016, h * 0.35, 6, 8);
@@ -650,7 +618,6 @@ export function createCharacter(config) {
     }
   }
 
-  /* ---------- tails ---------- */
   const tails = [];
   if (isHybrid && cfg.tailType !== 'none') {
     const count = cfg.tailCount || 1;
@@ -692,7 +659,6 @@ export function createCharacter(config) {
     }
   }
 
-  /* ---------- wings ---------- */
   const wings = [];
   if (isHybrid && cfg.wings) {
     [-1, 1].forEach((s) => {
@@ -716,7 +682,6 @@ export function createCharacter(config) {
     });
   }
 
-  /* ---------- cosmic pattern + ornaments ---------- */
   const effectMats = [glowMat];
   if (isHybrid && cfg.pattern) {
     const dotGeo = new THREE.SphereGeometry(0.008, 6, 6);
@@ -728,7 +693,6 @@ export function createCharacter(config) {
       m.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad * 0.7);
       rig.add(m);
     }
-    /* nebula gradient patch */
     const smear = addSphere(rig, 0.19, new THREE.MeshBasicMaterial({ color: 0x8f7bd6, transparent: true, opacity: 0.14 }), 0.05, 1.1, 0.02, 12);
     smear.scale.set(1.0, 1.2, 0.9);
     effectMats.push(dotMat);
@@ -743,7 +707,6 @@ export function createCharacter(config) {
     addMesh(rig, new THREE.TorusGeometry(0.14, 0.008, 4, 18), accentMat, 0, 1.32, 0).rotation.x = Math.PI / 2;
   }
 
-  /* ---------- accessories ---------- */
   const acc = cfg.accessory;
   if (acc === 'glasses' || acc === 'headphones' || acc === 'bag' || acc === 'hat' || acc === 'jewelry' || acc === 'wings' || acc === 'horns_crystal') {
     if (acc === 'glasses') {
@@ -782,17 +745,13 @@ export function createCharacter(config) {
       addMesh(rig, new THREE.OctahedronGeometry(0.03), glowMat, 0, 1.27, 0.13);
     }
   } else if (isHybrid && (cfg.wings || cfg.horns > 0)) {
-    /* hybrid already has these parts */
   } else if (!isHybrid && !acc) {
-    /* default small pendant */
     addMesh(rig, new THREE.OctahedronGeometry(0.018), accentMat, 0, 1.28, 0.13);
   }
 
-  /* name plate is handled by world/main (sprite), keep char clean */
   root.userData.type = cfg.type;
   root.userData.height = 1.78 * (chibi ? bodyH : heightScale);
 
-  /* ---------------- animation ---------------- */
   let t = Math.random() * 10;
   const target = { legL: 0, legR: 0, armL: 0, armR: 0, armLz: 0, armRz: 0, bob: 0, lean: 0, headY: 0, hipY: 0 };
   let blinkTimer = 2 + Math.random() * 3;
@@ -868,7 +827,6 @@ export function createCharacter(config) {
     rig.rotation.x = d(rig.rotation.x, target.lean);
     headPivot.rotation.y = d(headPivot.rotation.y, target.headY);
 
-    /* hybrid life */
     ears.forEach((ear, i) => {
       ear.rotation.x = Math.sin(t * 2.2 + i) * 0.08 - (anim === 'jump' ? 0.18 : 0);
     });
@@ -888,7 +846,6 @@ export function createCharacter(config) {
     glowMat.emissiveIntensity = 1.1 + Math.sin(t * 2.5) * 0.35;
     wingMat.emissiveIntensity = 0.7 + Math.sin(t * 2 + 1) * 0.3;
 
-    /* blink, wink and laugh squint */
     blinkTimer -= dt;
     if (blinkTimer < 0) { blinkTimer = 2.5 + Math.random() * 4; }
     const blink = blinkTimer < 0.12 ? 0.15 : 1;
@@ -902,8 +859,6 @@ export function createCharacter(config) {
     group: root,
     config: cfg,
     parts: { rig, torso, arms, legs, headPivot },
-    /* first-person VR: the head, chest and hip shell are hidden so the
-       player sees their own hands and feet from inside the avatar */
     setFirstPerson(on) {
       headPivot.visible = !on;
       torso.visible = !on;
@@ -924,10 +879,6 @@ export function createCharacter(config) {
   };
 }
 
-/* ============================================================
-   Roh Bulan — floating jellyfish spirit (spirit type)
-   ============================================================ */
-
 let spiritGlowTex = null;
 function spiritGlowTexture() {
   if (spiritGlowTex) return spiritGlowTex;
@@ -944,7 +895,6 @@ function spiritGlowTexture() {
   return spiritGlowTex;
 }
 
-/* Flat petal silhouette, used for the skirt rings. */
 function makePetalGeometry(w = 0.115, h = 0.52) {
   const s = new THREE.Shape();
   s.moveTo(0, 0);
@@ -953,7 +903,6 @@ function makePetalGeometry(w = 0.115, h = 0.52) {
   return new THREE.ShapeGeometry(s, 14);
 }
 
-/* Crescent moon made from a thick open ring band. */
 function makeCrescentGeometry(r = 0.1, inner = 0.62, start = 0.22, sweep = 1.55) {
   const geo = new THREE.RingGeometry(r * inner, r, 30, 1, Math.PI * start, Math.PI * sweep);
   geo.scale(1, 1.12, 1);
@@ -993,14 +942,12 @@ function createSpirit(cfg) {
   const blushMat = new THREE.MeshBasicMaterial({ color: 0xf3a6c8, transparent: true, opacity: 0.5 });
   const starMat = new THREE.MeshBasicMaterial({ color: 0xfdfbff, transparent: true, opacity: 0.95 });
 
-  /* ---------- head dome ---------- */
   const head = new THREE.Group();
   head.position.y = 1.36;
   rig.add(head);
   const domeMat = bodyMat.clone();
   addSphere(head, 0.42, domeMat, 0, 0, 0, 28).scale.set(1, 1.03, 0.98);
 
-  /* closed, gentle eyes */
   [-1, 1].forEach((s) => {
     const eye = addMesh(head, new THREE.TorusGeometry(0.075, 0.011, 6, 18, Math.PI), faceMat, 0.15 * s, 0.02, 0.365);
     eye.rotation.y = -0.26 * s;
@@ -1009,16 +956,13 @@ function createSpirit(cfg) {
     lash.rotation.z = s * 1.0;
   });
 
-  /* soft smile */
   const mouth = addMesh(head, new THREE.TorusGeometry(0.038, 0.008, 5, 12, Math.PI), faceMat, 0, -0.15, 0.372);
   mouth.rotation.z = Math.PI;
 
-  /* blush */
   [-1, 1].forEach((s) => {
     addSphere(head, 0.055, blushMat, 0.225 * s, -0.075, 0.325, 10).scale.set(1, 0.7, 0.3);
   });
 
-  /* forehead mark */
   const markY = 0.245;
   const markPivot = new THREE.Group();
   markPivot.position.set(0, markY, 0.365);
@@ -1036,11 +980,9 @@ function createSpirit(cfg) {
     st.scale.set(0.6, 1, 0.25);
   }
 
-  /* collar + moon clasp */
   addMesh(rig, new THREE.TorusGeometry(0.235, 0.026, 6, 26), moonMat, 0, 0.95, 0).rotation.x = Math.PI / 2;
   addMesh(rig, makeCrescentGeometry(0.06, 0.5, 0.2, 1.5), moonMat, 0, 0.95, 0.235);
 
-  /* ---------- petal skirt ---------- */
   const petalGeo = makePetalGeometry(0.16, 0.55);
   const petals = [];
   addCyl(rig, 0.28, 0.19, 0.22, petalDeep, 0, 1.02, 0, 20);
@@ -1063,7 +1005,6 @@ function createSpirit(cfg) {
     }
   });
 
-  /* ---------- ribbon tentacles ---------- */
   const tentacles = [];
   const tentMat = bodyMat.clone();
   tentMat.opacity = 0.78;
@@ -1093,7 +1034,6 @@ function createSpirit(cfg) {
     tentacles.push({ group, tube, phase: i * 0.6, speed: 1 + (i % 3) * 0.12 });
   }
 
-  /* ---------- halo, aura, sparkles ---------- */
   const haloMat = new THREE.MeshStandardMaterial({
     color: 0xd9c8ff, emissive: 0xb9a0ff, emissiveIntensity: 1.5,
     roughness: 0.25, transparent: true, opacity: 0.9
@@ -1110,7 +1050,6 @@ function createSpirit(cfg) {
   aura.scale.set(2.2, 2.5, 1);
   rig.add(aura);
 
-  /* sparkle trail shed while walking/running (world space, fades out) */
   const trail = [];
   const trailGeo = new THREE.OctahedronGeometry(0.05, 0);
   for (let i = 0; i < 26; i++) {
@@ -1131,7 +1070,6 @@ function createSpirit(cfg) {
     stars.push(st);
   }
 
-  /* ---------- animation ---------- */
   let t = Math.random() * 10;
   let emoteT = 0;
 
@@ -1210,8 +1148,6 @@ function createSpirit(cfg) {
     group: root,
     config: cfg,
     parts: { rig, head },
-    /* the spirit has no hands or feet; hide its floating body in VR so the
-       dome and tentacles never block the first-person view */
     setFirstPerson(on) { rig.visible = !on; },
     update(dt, state = {}) { t += dt; setPose(dt, state); },
     setEmote() { emoteT = 1; },
@@ -1219,7 +1155,6 @@ function createSpirit(cfg) {
   };
 }
 
-/* Flat ribbon tube built along a curve, tapering to the tip. */
 function ribbonGeometry(points, { segments = 18, width = 0.07, twist = 0 } = {}) {
   const curve = new THREE.CatmullRomCurve3(points);
   const frames = curve.computeFrenetFrames(segments, false);
@@ -1256,9 +1191,6 @@ function ribbonGeometry(points, { segments = 18, width = 0.07, twist = 0 } = {})
   return geo;
 }
 
-/* Proper GLB/GLTF rigged avatar loading with procedural fallback.
-   Supports skeletal animation (mixer + clip actions), morph targets for
-   expressions, and material color customization from config. */
 export function loadGLB(url) {
   return new Promise((resolve) => {
     try {
