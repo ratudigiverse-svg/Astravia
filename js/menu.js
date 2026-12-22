@@ -60,4 +60,4 @@ if (!document.querySelector('link[rel="icon"]')) {
 }
 
 /* muat kotak Pesan & Pengumuman */
-try { import('./inbox.js?v=1').catch(() => {}); } catch { /* ignore */ }
+try { import('./inbox.js?v=2').catch(() => {}); } catch { /* ignore */ }
