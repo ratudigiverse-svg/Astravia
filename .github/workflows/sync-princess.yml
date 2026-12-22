@@ -1,0 +1,25 @@
+name: sync-princess
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  sync:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Apply pending patch
+        run: |
+          if [ -f _princess.patch ]; then
+            git apply _princess.patch
+            rm -f _princess.patch .github/workflows/sync-princess.yml
+            git config user.name "astravia-sync-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "feat: aktifkan karakter anime princess di GitHub Pages"
+            git push
+          fi

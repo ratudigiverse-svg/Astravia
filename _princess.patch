@@ -1,0 +1,185 @@
+diff --git a/index.html b/index.html
+index 795c7ac..54830eb 100644
+--- a/index.html
++++ b/index.html
+@@ -5,13 +5,15 @@
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+ <title>ASTRAVIA — A Universe of Endless Wonders</title>
+ <meta name="description" content="ASTRAVIA: kota futuristik 3D untuk menjelajah, bermain, dan belajar." />
++<link rel="icon" type="image/svg+xml" href="favicon.svg" />
++<link rel="apple-touch-icon" href="favicon.svg" />
+ <link rel="manifest" href="manifest.webmanifest" />
+ <meta name="mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+ <script src="https://cdn.tailwindcss.com"></script>
+ <link rel="stylesheet" href="css/style.css?v=110" />
+-<link rel="stylesheet" href="css/menu.css?v=2" />
++<link rel="stylesheet" href="css/menu.css?v=3" />
+ <script type="importmap">
+ {
+   "imports": {
+@@ -330,6 +332,7 @@
+         <button type="button" data-home="quests" class="btn-soft">📜 Misi Harian</button>
+         <button type="button" data-home="help" class="btn-soft">? Bantuan</button>
+       </div>
++      <button type="button" id="homeNotice" class="hidden w-full rounded-xl border border-[#e8c46a]/55 bg-[#e8c46a]/10 px-4 py-2.5 text-left text-xs text-[#f3dfa6] hover:bg-[#e8c46a]/20"></button>
+     </div>
+     <p class="mt-5 text-[10px] text-[#9aa0b8] tracking-[0.2em] uppercase text-center">Satu dunia untuk semua penjelajah</p>
+   </div>
+@@ -403,8 +406,9 @@
+   </div>
+ </div>
+ 
+-<script type="module" src="js/main.js?v=128"></script>
+-<script type="module" src="js/menu.js?v=2"></script>
+-<script type="module" src="js/extras.js?v=1"></script>
++<script type="module" src="js/main.js?v=132"></script>
++<script type="module" src="js/menu.js?v=5"></script>
++<script type="module" src="js/extras.js?v=2"></script>
++<script type="module" src="js/inbox.js?v=2"></script>
+ </body>
+ </html>
+diff --git a/js/character.js b/js/character.js
+index ec13f23..323ac01 100644
+--- a/js/character.js
++++ b/js/character.js
+@@ -1,6 +1,9 @@
+ import * as THREE from 'three';
+ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
++import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
++import { createAnimeHuman, SHOES, SOCKS } from './characterAnime.js?v=3';
++export { SHOES, SOCKS } from './characterAnime.js?v=3';
+ import {
+   P, COSMIC_COLORS, SKIN_TONES, HAIR_COLORS, EYE_COLORS,
+   makeBubbleTexture, clamp, lerp, pick, rand, disposeObject
+@@ -101,11 +104,11 @@ export function defaultConfig(type = 'human', species = 'lunara') {
+   }
+   return {
+     type: 'human', name: 'Explorer', species: 'human', gender: 'perempuan', body: 'normal',
+-    faceShape: 'oval', skin: 'Peach', hairStyle: 'long', hairColor: 'Espresso',
+-    eyeShape: 'almond', eyeColor: 'Violet', expression: 'smile',
++    faceShape: 'oval', skin: 'Peach', hairStyle: 'long', hairColor: 'Silver',
++    eyeShape: 'almond', eyeColor: 'Ice', expression: 'smile',
+     freckles: false, faceMark: 'none', browStyle: 'natural',
+-    outfit: 'casual', outfitColor: 'Cosmic Purple', accentColor: 'Champagne Gold',
+-    accessory: '', hat: '', shoes: 'sneaker'
++    outfit: 'gown', outfitColor: 'Champagne', accentColor: 'Champagne Gold',
++    accessory: 'jewelry', hat: '', shoes: 'sandals', socks: 'none'
+   };
+ }
+ 
+@@ -269,6 +272,7 @@ function addFlat(parent,w,h,mat,x,y,z){ const m=new THREE.Mesh(new THREE.PlaneGe
+ export function createCharacter(config) {
+   const cfg = { ...defaultConfig(config?.type || 'human'), ...config };
+   if (cfg.type === 'spirit') return createSpirit(cfg);
++  if (cfg.type !== 'hybrid') return createAnimeHuman(cfg);
+   const root = new THREE.Group();
+   const rig = new THREE.Group();
+   root.add(rig);
+@@ -1252,11 +1256,14 @@ function ribbonGeometry(points, { segments = 18, width = 0.07, twist = 0 } = {})
+   return geo;
+ }
+ 
+-/* Optional GLB avatar loading with a safe procedural fallback. */
++/* Proper GLB/GLTF rigged avatar loading with procedural fallback.
++   Supports skeletal animation (mixer + clip actions), morph targets for
++   expressions, and material color customization from config. */
+ export function loadGLB(url) {
+   return new Promise((resolve) => {
+     try {
+       const loader = new GLTFLoader();
++      try { loader.setMeshoptDecoder(MeshoptDecoder); } catch (e) { /* ignore */ }
+       loader.load(url, (gltf) => resolve(gltf), undefined, () => resolve(null));
+     } catch (e) { resolve(null); }
+   });
+@@ -1265,9 +1272,10 @@ export function loadGLB(url) {
+ export async function createAvatarWithFallback(config, glbUrl = 'assets/avatar.glb') {
+   const gltf = await loadGLB(glbUrl);
+   const built = createCharacter(config);
+-  if (gltf && gltf.scene) {
++  if (!gltf || !gltf.scene) return built;
++  try {
+     const holder = new THREE.Group();
+-    const src = gltf.scene;
++    const src = gltf.scene.clone(true);
+     const bbox = new THREE.Box3().setFromObject(src);
+     const size = bbox.getSize(new THREE.Vector3());
+     const s = 1.75 / Math.max(0.001, size.y);
+@@ -1275,18 +1283,54 @@ export async function createAvatarWithFallback(config, glbUrl = 'assets/avatar.g
+     bbox.setFromObject(src);
+     src.position.y = -bbox.min.y;
+     holder.add(src);
++
++    const outfitColor = (config && config.outfitColor) ? config.outfitColor : null;
++    src.traverse((o) => {
++      if (o.isMesh && o.material) {
++        const mats = Array.isArray(o.material) ? o.material : [o.material];
++        mats.forEach((m) => {
++          if (m.color && outfitColor && m.name && /cloth|outfit|shirt|dress/i.test(m.name)) {
++            m.color.set(outfitColor);
++          }
++        });
++      }
++    });
++
+     let mixer = null;
++    const actions = {};
+     if (gltf.animations && gltf.animations.length) {
+       mixer = new THREE.AnimationMixer(src);
+-      gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
++      gltf.animations.forEach((clip) => {
++        const a = mixer.clipAction(clip);
++        actions[clip.name] = a;
++        a.play();
++      });
+     }
++    const morphMeshes = [];
++    src.traverse((o) => { if (o.isMesh && o.morphTargetDictionary) morphMeshes.push(o); });
++
++    function setExpression(name) {
++      morphMeshes.forEach((m) => {
++        const dict = m.morphTargetDictionary || {};
++        Object.keys(dict).forEach((k) => {
++          const idx = dict[k];
++          if (m.morphTargetInfluences) m.morphTargetInfluences[idx] = (k.toLowerCase().includes(name.toLowerCase()) ? 1 : 0);
++        });
++      });
++    }
++
+     return {
+-      group: holder, config, mixer,
+-      update(dt, st) { if (mixer) mixer.update(dt); },
++      group: holder, config, mixer, actions, morphMeshes,
++      update(dt, st) {
++        if (mixer) mixer.update(dt);
++        if (st && st.emote) setExpression(st.emote);
++      },
++      setEmote(name) { setExpression(name); },
+       dispose() { disposeObject(holder); }
+     };
++  } catch (e) {
++    return built;
+   }
+-  return built;
+ }
+ 
+ export function createNPC(name, cfg, emote = '✦') {
+diff --git a/js/main.js b/js/main.js
+index f86d3ab..035b98e 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -2,10 +2,10 @@ import * as THREE from 'three';
+ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+ import { createWorld, LOC_META, SPOTS, YOUTUBE_VIDEO, COLLIDERS, STAIR, stairHeightAt, GALAXY_EXHIBITS } from './world.js?v=117';
+-import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=119';
++import { createCharacter, defaultConfig, randomConfig, SPECIES, HAIR_STYLES } from './character.js?v=124';
+ import { Player } from './player.js?v=118';
+ import { ui } from './ui.js?v=110';
+-import { CharacterStudio } from './characterUI.js?v=117';
++import { CharacterStudio } from './characterUI.js?v=118';
+ import { createActivities, CAFE_MENU } from './activities.js?v=117';
+ import { createLibrary } from './library.js?v=117';
+ import * as store from './store.js?v=110';
