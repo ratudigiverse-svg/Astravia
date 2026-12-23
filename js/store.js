@@ -1,4 +1,4 @@
-/* ASTRAVIA save + economy system */
+/* ASTRAVIA save + economy system (Synced with Firebase Firestore) */
 const KEY = 'astravia.save.v1';
 
 export const OUTFITS = [
@@ -49,8 +49,69 @@ function freshState() {
 let state = freshState();
 const listeners = new Set();
 
+/* --- Firebase Firestore Bridge --- */
+let fsApi = null;
+async function getFs() {
+  if (fsApi) return fsApi;
+  if (!window.firebaseDB) return null;
+  try {
+    const cdn = "https://www.gstatic." + "com/firebasejs/10.12.2/";
+    const mod = await import(cdn + "firebase-firestore.js");
+    fsApi = { db: window.firebaseDB, ...mod };
+    return fsApi;
+  } catch (e) {
+    console.warn("Firestore module skip:", e);
+    return null;
+  }
+}
+
+function getCloudDocId() {
+  const acc = getActiveAccount();
+  if (!acc || acc.guest) return null;
+  return acc.email ? acc.email.toLowerCase().replace(/[^a-z0-9@._-]/g, '_') : acc.id;
+}
+
+async function syncToCloud() {
+  const fs = await getFs();
+  const docId = getCloudDocId();
+  if (!fs || !docId) return;
+  try {
+    const ref = fs.doc(fs.db, 'players', docId);
+    await fs.setDoc(ref, { ...state, updatedAt: Date.now() }, { merge: true });
+  } catch (e) {
+    console.warn("Cloud save error:", e);
+  }
+}
+
+async function loadFromCloud(docId) {
+  const fs = await getFs();
+  if (!fs || !docId) return false;
+  try {
+    const ref = fs.doc(fs.db, 'players', docId);
+    const snap = await fs.getDoc(ref);
+    if (snap.exists()) {
+      const cloudData = snap.data();
+      state = {
+        ...freshState(),
+        ...cloudData,
+        totals: { ...freshState().totals, ...(cloudData.totals || {}) }
+      };
+      saveLocalOnly();
+      emitChange();
+      return true;
+    }
+  } catch (e) {
+    console.warn("Cloud load error:", e);
+  }
+  return false;
+}
+
 export function onSaveChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export function emitChange() { listeners.forEach((f) => { try { f(state); } catch (e) { console.warn(e); } }); }
+
+function saveLocalOnly() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.warn('Save failed', e); }
+}
 
 export function load() {
   try {
@@ -60,12 +121,15 @@ export function load() {
       state = { ...freshState(), ...parsed, totals: { ...freshState().totals, ...(parsed.totals || {}) } };
     }
   } catch (e) { console.warn('Save load failed', e); }
+  const docId = getCloudDocId();
+  if (docId) {
+    setTimeout(() => { loadFromCloud(docId); }, 800);
+  }
   return state;
 }
+
 export function getState() { return state; }
-export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.warn('Save failed', e); }
-}
+export function save() { saveLocalOnly(); syncToCloud(); }
 export function commit() { save(); emitChange(); }
 
 export function addCoins(n, silent = false) {
@@ -98,10 +162,8 @@ export function addAchievement(id, label) {
   state.achievements.push({ id, label, at: Date.now() });
   commit(); return true;
 }
-/* ---------------- local accounts (Sign Up / Sign In on this device) ----------------
-   Visitors create an Explorer account. The device owner account has the
-   'developer' role and is displayed as "Astra Develop". One game save is
-   shared on the device; the active account decides the role + video panel. */
+
+/* ---------------- local + cloud accounts ---------------- */
 const ACCOUNTS_KEY = 'astravia.accounts.v1';
 
 export function loadAccounts() {
@@ -118,6 +180,25 @@ export function getActiveAccount() {
   const data = loadAccounts();
   return data.accounts.find((a) => a.id === data.activeId) || null;
 }
+
+async function syncAccountMetaToCloud(account) {
+  const fs = await getFs();
+  if (!fs || !account || account.guest) return;
+  const docId = account.email ? account.email.toLowerCase().replace(/[^a-z0-9@._-]/g, '_') : account.id;
+  try {
+    const ref = fs.doc(fs.db, 'accounts', docId);
+    await fs.setDoc(ref, {
+      id: account.id,
+      name: account.name,
+      email: account.email || '',
+      passHash: account.passHash || '',
+      role: account.role || 'explorer',
+      gender: account.gender || 'perempuan',
+      createdAt: account.createdAt || Date.now()
+    }, { merge: true });
+  } catch (e) { console.warn("Account cloud sync error:", e); }
+}
+
 export function signUpAccount({ name, email, passHash, gender }) {
   const data = loadAccounts();
   const cleanEmail = String(email || '').trim().toLowerCase();
@@ -136,8 +217,13 @@ export function signUpAccount({ name, email, passHash, gender }) {
   data.accounts.push(account);
   data.activeId = account.id;
   saveAccounts(data);
+  state.name = account.name;
+  state.role = 'explorer';
+  syncAccountMetaToCloud(account);
+  syncToCloud();
   return { ok: true, account };
 }
+
 export function signInAccount(email, passHash) {
   const data = loadAccounts();
   const cleanEmail = String(email || '').trim().toLowerCase();
@@ -145,8 +231,11 @@ export function signInAccount(email, passHash) {
   if (!account) return { ok: false, error: 'Email atau kata sandi salah. Belum punya akun? Tekan Buat Akun.' };
   data.activeId = account.id;
   saveAccounts(data);
+  const docId = cleanEmail.replace(/[^a-z0-9@._-]/g, '_');
+  loadFromCloud(docId);
   return { ok: true, account };
 }
+
 export const DEVELOPER_LIMIT = 2;
 export function developerAccounts() {
   return loadAccounts().accounts.filter((a) => a.role === 'developer');
@@ -160,12 +249,10 @@ export function createDeveloperAccountNumber(devNo) {
   data.accounts.push(account);
   data.activeId = account.id;
   saveAccounts(data);
+  syncAccountMetaToCloud(account);
   return { ok: true, account };
 }
 export function activateDeveloperAccount() {
-  /* There can be TWO Astra Develop accounts on this device. Both use the
-     same owner PIN, but each one gets its own number (1 or 2) so two
-     devices can both be Astra Develop and meet in the city. */
   const data = loadAccounts();
   const existing = data.accounts.filter((a) => a.role === 'developer');
   let account = existing.find((a) => a.id === data.activeId) || existing[0] || null;
@@ -182,6 +269,7 @@ export function activateDeveloperAccount() {
   account.name = 'Astra Develop';
   data.activeId = account.id;
   saveAccounts(data);
+  syncAccountMetaToCloud(account);
   return account;
 }
 export function activateDeveloperAccountNumber(devNo) {
@@ -199,8 +287,6 @@ export function signOutAccount() {
   data.activeId = null;
   saveAccounts(data);
 }
-/* Guest play: no email, no password. One shared guest account per device;
-   the game save stays on this device like every other account. */
 export function enterAsGuest() {
   const data = loadAccounts();
   let account = data.accounts.find((a) => a.guest);
@@ -220,9 +306,6 @@ export function enterAsGuest() {
   saveAccounts(data);
   return { ok: true, account };
 }
-/* Change password for the signed-in visitor account. The caller passes
-   hashed values, so no plain password is ever stored here. Guest and
-   developer accounts have no password and always fail this check. */
 export function changeActivePassword(oldHash, newHash) {
   const data = loadAccounts();
   const account = data.accounts.find((a) => a.id === data.activeId) || null;
@@ -233,6 +316,7 @@ export function changeActivePassword(oldHash, newHash) {
   if (account.passHash !== oldHash) return { ok: false, error: 'Kata sandi lama salah. Coba lagi.' };
   account.passHash = newHash;
   saveAccounts(data);
+  syncAccountMetaToCloud(account);
   return { ok: true, account };
 }
 export function resetProgress() {
