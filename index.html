@@ -405,8 +405,28 @@
     <p>ASTRAVIA dimainkan menyamping (landscape).<br/>Putar HP ke posisi menyamping untuk masuk.</p>
   </div>
 </div>
+<script type="module">
+  const cdn = "https://www.gstatic." + "com/firebasejs/10.12.2/";
+  const { initializeApp } = await import(cdn + "firebase-app.js");
+  const { getAuth } = await import(cdn + "firebase-auth.js");
+  const { getFirestore } = await import(cdn + "firebase-firestore.js");
 
+  const firebaseConfig = {
+    apiKey: "AIzaSyCfRQIzosbs4CXTOlrvHQ_AB4phD8RgYuw",
+    authDomain: "astravia-game." + "firebaseapp.com",
+    projectId: "astravia-game",
+    storageBucket: "astravia-game.firebasestorage.app",
+    messagingSenderId: "627476497626",
+    appId: "1:627476497626:web:b88e811be7451df90491e3"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  window.firebaseAuth = getAuth(app);
+  window.firebaseDB = getFirestore(app);
+  console.log("Firebase Astravia berhasil terhubung!");
+</script>
 <script type="module" src="js/main.js?v=138"></script>
+
 <script type="module" src="js/menu.js?v=5"></script>
 <script type="module" src="js/extras.js?v=2"></script>
 <script type="module" src="js/inbox.js?v=2"></script>
